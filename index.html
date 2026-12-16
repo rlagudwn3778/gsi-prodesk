@@ -393,7 +393,16 @@
   </div>
 
   <div class="card">
-    <div class="card-hd"><div class="card-title">📰 종목별 주요 이슈</div><span class="badge" id="newsSymBadge">US100</span></div>
+    <div class="card-hd"><div class="card-title">📰 종목별 주요 이슈</div><span class="badge" id="newsSymBadge">전체 실시간</span></div>
+    <div class="tf-row" id="newsTabs" style="margin-bottom:8px; flex-wrap:wrap; gap:4px;">
+      <button class="tf-btn active" onclick="setNewsSym('ALL', this)">전체</button>
+      <button class="tf-btn" onclick="setNewsSym('US100', this)">나스닥</button>
+      <button class="tf-btn" onclick="setNewsSym('XAUUSD', this)">골드</button>
+      <button class="tf-btn" onclick="setNewsSym('US30', this)">다우</button>
+      <button class="tf-btn" onclick="setNewsSym('WTI', this)">오일</button>
+      <button class="tf-btn" onclick="setNewsSym('BTCUSD', this)">비트</button>
+      <button class="tf-btn" onclick="setNewsSym('EURUSD', this)">유로</button>
+    </div>
     <div class="news-list" id="newsList"></div>
   </div>
 
@@ -541,7 +550,7 @@ const PLATFORM_PRESETS = {
 
 let state = {
   uid: new URLSearchParams(window.location.search).get('uid') || '',
-  sym: 'US100', tf: '5m', preset: 'alphaview', platform: 'TV', dir: 'LONG',
+  sym: 'US100', tf: '5m', preset: 'alphaview', platform: 'TV', dir: 'LONG', newsSym: 'ALL',
   tpSlMode: 'auto', rr: 2.0, slMult: 1.0, riskPct: 0.05,
   curLots: 68.0, goalLots: 100.0, quote: null,
   customPresets: [], locked: false,
@@ -669,9 +678,40 @@ function selectSym(id) {
   renderSymbolStrip();
   const s = SYMBOLS.find(x => x.id === id);
   document.getElementById('symDesc').textContent = s.desc;
-  document.getElementById('newsSymBadge').textContent = s.name;
-  document.getElementById('newsList').innerHTML = s.news.map(n => `<div class="news-item"><div class="news-tag">#${n.tag}</div><div>${n.txt}</div></div>`).join('');
   fetchQuote();
+}
+
+function setNewsSym(ns, btn) {
+  state.newsSym = ns;
+  document.querySelectorAll('#newsTabs .tf-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  const s = SYMBOLS.find(x => x.id === ns);
+  document.getElementById('newsSymBadge').textContent = ns === 'ALL' ? '전체 실시간' : (s ? s.name : ns);
+  renderNews();
+}
+
+async function renderNews() {
+  const ns = state.newsSym || 'ALL';
+  const s = SYMBOLS.find(x => x.id === ns);
+  const fallback = ns === 'ALL'
+    ? [SYMBOLS[0].news[0], SYMBOLS[1].news[0], SYMBOLS[4].news[0]]
+    : (s ? s.news : SYMBOLS[0].news);
+  let html = '';
+  try {
+    const r = await fetch(`api/news?sym=${ns}`);
+    const d = await r.json();
+    if (d.ok && d.items && d.items.length) {
+      html = d.items.map(n => `
+        <a href="${n.link}" target="_blank" rel="noopener" style="display:block; text-decoration:none; color:inherit;" class="news-item">
+          <div class="news-tag">#${n.publisher} · ${n.time}</div>
+          <div>${n.title}</div>
+        </a>`).join('');
+    }
+  } catch (e) {}
+  if (!html) {
+    html = fallback.map(n => `<div class="news-item"><div class="news-tag">#${n.tag}</div><div>${n.txt}</div></div>`).join('');
+  }
+  document.getElementById('newsList').innerHTML = html;
 }
 
 function setTf(tf, btn) {
@@ -1170,6 +1210,7 @@ async function toggleStaff(staffId, action) {
   renderSymbolStrip();
   updateLotsUI();
   selectSym('US100');
+  renderNews();
   setInterval(fetchQuote, 6000);
 })();
 </script>
