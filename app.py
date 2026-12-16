@@ -4,6 +4,7 @@ import random
 import sqlite3
 import string
 from datetime import datetime, timedelta, timezone
+from urllib.parse import unquote
 from flask import Flask, jsonify, request, send_from_directory
 import requests
 
@@ -313,7 +314,7 @@ def get_license():
 
 @app.get("/api/admin/list")
 def admin_list():
-    staff_id = request.headers.get("X-Staff-Id", "")
+    staff_id = unquote(request.headers.get("X-Staff-Id", ""))
     passcode = request.headers.get("X-Staff-Pass", "")
     if not verify_staff_or_master(staff_id, passcode):
         return jsonify(ok=False, error="직원 인증이 만료되었거나 차단되었습니다."), 401
@@ -399,7 +400,7 @@ def admin_toggle():
 @app.get("/api/quote")
 def quote():
     uid = request.args.get("uid", "").strip()
-    staff_id = request.headers.get("X-Staff-Id", "")
+    staff_id = unquote(request.headers.get("X-Staff-Id", ""))
     passcode = request.headers.get("X-Staff-Pass", "")
 
     if uid:
