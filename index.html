@@ -285,12 +285,6 @@
       <button class="tf-btn" onclick="setTf('60m', this)">60분</button>
     </div>
 
-    <div class="tf-row" id="platformBar" style="display:none; margin-bottom:8px;">
-      <button class="tf-btn active" onclick="setPlatform('TV', this)">트레이딩뷰 기준</button>
-      <button class="tf-btn" onclick="setPlatform('MTR', this)">MTR 기준</button>
-      <button class="tf-btn" onclick="setPlatform('MT5', this)">MT5 기준</button>
-    </div>
-
     <div class="preset-bar">
       <label>담당자 지표 프리셋</label>
       <select class="preset-select" id="presetSelect" onchange="onPresetChange()">
@@ -304,7 +298,7 @@
     <div class="chart-wrap">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:0 6px 2px;">
         <div class="ohlc-tip" id="ohlcTip" style="padding:0;">캔들을 터치하면 OHLC 표시</div>
-        <span id="pfBadge" style="font-size:9.5px; font-weight:800; color:var(--gold-strong);">트레이딩뷰 기준</span>
+        <span id="pfBadge" style="font-size:9.5px; font-weight:800; color:var(--gold-strong);">MTR 분석 기준 (참고가)</span>
       </div>
       <div id="indLegend" style="font-family:'JetBrains Mono',monospace; font-size:9.5px; padding:0 6px 4px; display:flex; flex-wrap:wrap; gap:8px; min-height:15px;"></div>
       <svg class="chart" id="chartSvg" viewBox="0 0 400 215" preserveAspectRatio="none"></svg>
@@ -398,7 +392,7 @@
     <a class="cta-btn cta-tg" id="tgLink" href="https://t.me/santagrandpa_note" target="_blank">✈️ 텔레그램 정보방</a>
   </div>
 
-  <div class="disclaimer">※ 본 화면은 GSI × Culture Capital 회원 전용 차트 분석 및 리스크 계산 보조 도구입니다. 모든 거래 판단과 최종 주문 실행 책임은 투자자 본인에게 있으며, 원금 손실이 발생할 수 있습니다.</div>
+  <div class="disclaimer">※ 본 화면은 GSI × Culture Capital MTR 회원 전용 차트 분석 및 리스크 계산 보조 도구입니다. 표기 시세는 시장 선물 참고 기준가로 MTR 실제 체결 호가와 일부 차이가 있을 수 있으며, 모든 거래 판단과 주문 실행 책임은 투자자 본인에게 있습니다.</div>
 </div>
 
 <!-- Team Leader Admin Modal -->
@@ -445,11 +439,9 @@
     <div id="adminIndTab" style="display:none; flex-direction:column; gap:8px;">
       <div style="display:grid; grid-template-columns:2fr 1fr; gap:6px;">
         <div class="fld"><label>지표 이름</label><input id="newIndName" placeholder="예: 나스닥 단타"></div>
-        <div class="fld"><label>기준 플랫폼</label>
+        <div class="fld"><label>기준</label>
           <select id="newIndPlatform">
-            <option value="트레이딩뷰">트레이딩뷰</option>
             <option value="MTR">MTR</option>
-            <option value="MT5">MT5</option>
           </select>
         </div>
       </div>
@@ -529,22 +521,11 @@ const BUILTIN_PRESETS = [
 
 const PLATFORM_PRESETS = {
   TV: [
-    { id: 'staff_ma_bb_macd', name: '⭐ 직원 세팅 (MA60/120 + BB0.5 + MACD)' },
-    { id: 'alphaview', name: 'AlphaView 추세 - 트레이딩뷰' },
-    { id: 'scalp', name: '볼린저밴드+RSI - 트레이딩뷰' },
-    { id: 'trend', name: 'EMA 추세 돌파 - 트레이딩뷰' },
-    { id: 'atr', name: 'ATR 변동성 - 트레이딩뷰' },
-  ],
-  MTR: [
-    { id: 'staff_ma_bb_macd', name: '⭐ 직원 세팅 (MA60/120 + BB0.5 + MACD)' },
+    { id: 'staff_ma_bb_macd', name: '⭐ MA60/120 + BB(60,0.5) + MACD - MTR' },
+    { id: 'alphaview', name: 'GSI AlphaView 추세 (EMA9) - MTR' },
     { id: 'mtr_ema', name: 'EMA 5/20 단타 - MTR', emaFast: 5, emaSlow: 20, bandMult: 0.35 },
-    { id: 'mtr_bb', name: '볼린저밴드 돌파 - MTR', emaFast: 9, emaSlow: 21, bandMult: 0.6 },
-    { id: 'mtr_mom', name: '모멘텀 변곡 - MTR', emaFast: 7, emaSlow: 14, bandMult: 0.25 },
-  ],
-  MT5: [
-    { id: 'mt5_sma', name: 'SMA 20/60 추세 - MT5', emaFast: 12, emaSlow: 26, bandMult: 0.0 },
-    { id: 'mt5_atr', name: 'ATR 스윙 채널 - MT5', emaFast: 8, emaSlow: 24, bandMult: 0.5 },
-    { id: 'mt5_scalp', name: '스캘핑 채널 - MT5', emaFast: 3, emaSlow: 10, bandMult: 0.3 },
+    { id: 'scalp', name: '볼린저밴드(20,2) 스캘핑 - MTR' },
+    { id: 'trend', name: 'EMA 추세 돌파 - MTR' },
   ],
 };
 
@@ -609,7 +590,7 @@ async function doStaffLogin() {
   sessionStorage.setItem('gsi_role', d.role);
   document.getElementById('staffGateOverlay').classList.remove('show');
   document.getElementById('gearBtn').style.display = 'flex';
-  if (d.role === 'master') { document.getElementById('tabMasterBtn').style.display = 'block'; document.getElementById('tabOverviewBtn').style.display = 'block'; document.getElementById('platformBar').style.display = 'flex'; refreshPresetDropdown(); }
+  if (d.role === 'master') { document.getElementById('tabMasterBtn').style.display = 'block'; document.getElementById('tabOverviewBtn').style.display = 'block'; refreshPresetDropdown(); }
   document.getElementById('staffBadge').textContent = d.staffName;
   document.getElementById('trialTxt').textContent = `🛡️ 임직원 인증 완료 (${d.staffName})`;
   document.getElementById('expDateTxt').textContent = d.role === 'master' ? 'MASTER' : 'STAFF';
@@ -630,7 +611,7 @@ async function checkLicense() {
         if (ld.ok) {
           state.role = ld.role;
           document.getElementById('gearBtn').style.display = 'flex';
-          if (ld.role === 'master') { document.getElementById('tabMasterBtn').style.display = 'block'; document.getElementById('tabOverviewBtn').style.display = 'block'; document.getElementById('platformBar').style.display = 'flex'; refreshPresetDropdown(); }
+          if (ld.role === 'master') { document.getElementById('tabMasterBtn').style.display = 'block'; document.getElementById('tabOverviewBtn').style.display = 'block'; refreshPresetDropdown(); }
           document.getElementById('staffBadge').textContent = ld.staffName;
           document.getElementById('trialTxt').textContent = `🛡️ 임직원 인증 완료 (${ld.staffName})`;
           document.getElementById('expDateTxt').textContent = ld.role === 'master' ? 'MASTER' : 'STAFF';
@@ -835,7 +816,7 @@ function renderChart() {
 
   const n = candles.length, stepX = 278 / n, closes = candles.map(c => c[1]);
   const allCloses = q.all_closes || closes;
-  const allPfPresets = [].concat(PLATFORM_PRESETS.MTR, PLATFORM_PRESETS.MT5);
+  const allPfPresets = PLATFORM_PRESETS.TV;
   const customP = state.customPresets.find(p => p.id === state.preset) || allPfPresets.find(p => p.id === state.preset);
   const macdWrap = document.getElementById('macdWrap');
   const fmtL = v => Number(v).toLocaleString(undefined, { minimumFractionDigits: lvl.dec, maximumFractionDigits: lvl.dec });
