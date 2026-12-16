@@ -395,7 +395,8 @@
       <button class="seg-btn active" id="tabCustBtn" onclick="switchAdminTab('cust')">고객 발급</button>
       <button class="seg-btn" id="tabIndBtn" onclick="switchAdminTab('ind')">지표 추가</button>
       <button class="seg-btn" id="tabListBtn" onclick="switchAdminTab('list')">고객 목록</button>
-      <button class="seg-btn" id="tabMasterBtn" onclick="switchAdminTab('master')" style="display:none;">👑 직원 비번</button>
+      <button class="seg-btn" id="tabMasterBtn" onclick="switchAdminTab('master')" style="display:none;">👑 직원</button>
+      <button class="seg-btn" id="tabOverviewBtn" onclick="switchAdminTab('overview')" style="display:none;">📊 현황</button>
     </div>
 
     <div id="adminCustTab" style="display:flex; flex-direction:column; gap:8px;">
@@ -438,7 +439,19 @@
     </div>
 
     <div id="adminListTab" style="display:none; flex-direction:column; gap:7px;">
+      <select id="custStaffFilter" onchange="renderCustomerList()" style="padding:8px 10px; border-radius:9px; border:1px solid var(--border); background:rgba(0,0,0,0.35); color:var(--text); font-size:12px;">
+        <option value="">전체 담당자 보기</option>
+      </select>
       <div id="custListBox" style="display:flex; flex-direction:column; gap:7px;">불러오는 중...</div>
+    </div>
+
+    <div id="adminOverviewTab" style="display:none; flex-direction:column; gap:8px;">
+      <div style="font-size:11.5px; color:var(--gold-strong); font-weight:700;">📊 지사 전체 현황 · 직원 활동 로그</div>
+      <div id="ovSummaryBox" style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px;"></div>
+      <div style="font-size:11px; color:var(--muted); font-weight:700;">직원별 발급 실적</div>
+      <div id="ovStaffBox" style="display:flex; flex-direction:column; gap:5px;"></div>
+      <div style="font-size:11px; color:var(--muted); font-weight:700;">최근 활동 로그</div>
+      <div id="ovLogBox" style="display:flex; flex-direction:column; gap:4px; max-height:180px; overflow-y:auto;"></div>
     </div>
 
     <div id="adminMasterTab" style="display:none; flex-direction:column; gap:8px;">
@@ -531,7 +544,7 @@ async function doStaffLogin() {
   sessionStorage.setItem('gsi_role', d.role);
   document.getElementById('staffGateOverlay').classList.remove('show');
   document.getElementById('gearBtn').style.display = 'flex';
-  if (d.role === 'master') document.getElementById('tabMasterBtn').style.display = 'block';
+  if (d.role === 'master') { document.getElementById('tabMasterBtn').style.display = 'block'; document.getElementById('tabOverviewBtn').style.display = 'block'; }
   document.getElementById('staffBadge').textContent = d.staffName;
   document.getElementById('trialTxt').textContent = `🛡️ 임직원 인증 완료 (${d.staffName})`;
   document.getElementById('expDateTxt').textContent = d.role === 'master' ? 'MASTER' : 'STAFF';
@@ -552,7 +565,7 @@ async function checkLicense() {
         if (ld.ok) {
           state.role = ld.role;
           document.getElementById('gearBtn').style.display = 'flex';
-          if (ld.role === 'master') document.getElementById('tabMasterBtn').style.display = 'block';
+          if (ld.role === 'master') { document.getElementById('tabMasterBtn').style.display = 'block'; document.getElementById('tabOverviewBtn').style.display = 'block'; }
           document.getElementById('staffBadge').textContent = ld.staffName;
           document.getElementById('trialTxt').textContent = `🛡️ 임직원 인증 완료 (${ld.staffName})`;
           document.getElementById('expDateTxt').textContent = ld.role === 'master' ? 'MASTER' : 'STAFF';
@@ -781,7 +794,7 @@ function openStaffModal() { document.getElementById('staffModal').classList.add(
 function closeStaffModal() { document.getElementById('staffModal').classList.remove('show'); }
 
 function switchAdminTab(tab) {
-  ['cust', 'ind', 'list', 'master'].forEach(t => {
+  ['cust', 'ind', 'list', 'master', 'overview'].forEach(t => {
     const el = document.getElementById('admin' + t[0].toUpperCase() + t.slice(1) + 'Tab');
     const btn = document.getElementById('tab' + t[0].toUpperCase() + t.slice(1) + 'Btn');
     if (el) el.style.display = (t === tab) ? 'flex' : 'none';
@@ -789,6 +802,7 @@ function switchAdminTab(tab) {
   });
   if (tab === 'list') loadCustomerList();
   if (tab === 'master') loadStaffList();
+  if (tab === 'overview') loadOverview();
 }
 
 async function saveCustomer() {
@@ -831,16 +845,31 @@ async function addNewPreset() {
   }
 }
 
+let cachedCustomers = [];
+
 async function loadCustomerList() {
   const r = await fetch('api/admin/list', { headers: { 'X-Staff-Id': encodeURIComponent(state.staffId), 'X-Staff-Pass': state.passcode } });
   const d = await r.json();
   const box = document.getElementById('custListBox');
   if (!d.ok) { box.textContent = d.error; return; }
-  if (!d.items.length) { box.textContent = '아직 등록된 고객이 없습니다.'; return; }
-  box.innerHTML = d.items.map(it => `
+  cachedCustomers = d.items || [];
+  const creators = [...new Set(cachedCustomers.map(x => x.createdBy || 'MASTER'))];
+  const sel = document.getElementById('custStaffFilter');
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">전체 담당자 보기</option>' + creators.map(c => `<option value="${c}">${c}</option>`).join('');
+  if (creators.includes(prev)) sel.value = prev;
+  renderCustomerList();
+}
+
+function renderCustomerList() {
+  const box = document.getElementById('custListBox');
+  const f = document.getElementById('custStaffFilter').value;
+  const list = f ? cachedCustomers.filter(x => (x.createdBy || 'MASTER') === f) : cachedCustomers;
+  if (!list.length) { box.textContent = '해당 조건의 고객이 없습니다.'; return; }
+  box.innerHTML = list.map(it => `
     <div class="cust-row">
       <div style="display:flex; justify-content:space-between;">
-        <strong>${it.uid} (${it.staffName})</strong>
+        <strong>${it.uid} (${it.createdBy || it.staffName})</strong>
         <span style="color:${it.active ? '#10b981' : '#f43f5e'};">${it.active ? '활성' : (it.locked ? '정지됨' : '만료')} · ${it.expiresAt}</span>
       </div>
       <div class="cust-actions">
@@ -852,6 +881,28 @@ async function loadCustomerList() {
       </div>
     </div>
   `).join('');
+}
+
+async function loadOverview() {
+  const r = await fetch('api/master/overview', { headers: { 'X-Master-Pin': state.passcode } });
+  const d = await r.json();
+  if (!d.ok) return;
+  document.getElementById('ovSummaryBox').innerHTML = `
+    <div class="cust-row" style="text-align:center;"><span style="color:var(--muted);">전체</span><strong style="font-size:15px;">${d.summary.total}명</strong></div>
+    <div class="cust-row" style="text-align:center;"><span style="color:var(--green);">활성</span><strong style="font-size:15px;color:var(--green);">${d.summary.active}명</strong></div>
+    <div class="cust-row" style="text-align:center;"><span style="color:var(--red);">정지/만료</span><strong style="font-size:15px;color:var(--red);">${d.summary.inactive}명</strong></div>
+  `;
+  document.getElementById('ovStaffBox').innerHTML = d.byStaff.length ? d.byStaff.map(s => `
+    <div class="cust-row" style="flex-direction:row; justify-content:space-between; align-items:center;">
+      <strong>${s.staffId}</strong>
+      <span>총 ${s.total}명 (<span style="color:var(--green);">활성 ${s.active}</span> · <span style="color:var(--red);">비활성 ${s.inactive}</span>)</span>
+    </div>
+  `).join('') : '<div style="font-size:11px;color:var(--muted);">아직 발급 내역이 없습니다.</div>';
+  document.getElementById('ovLogBox').innerHTML = d.logs.length ? d.logs.map(l => `
+    <div style="font-size:11px; padding:5px 8px; border-radius:8px; background:rgba(255,255,255,0.03); border:1px solid var(--border);">
+      <span style="color:var(--muted);">[${l.time}]</span> <strong style="color:var(--gold-strong);">${l.staffId}</strong> · ${l.action} · ${l.detail}
+    </div>
+  `).join('') : '<div style="font-size:11px;color:var(--muted);">활동 로그가 없습니다.</div>';
 }
 
 async function toggleCust(uid, action) {
