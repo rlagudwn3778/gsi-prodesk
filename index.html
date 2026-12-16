@@ -511,23 +511,23 @@
 
 <script>
 const SYMBOLS = [
-  { id: 'US100', name: 'US100', sub: '나스닥', desc: '나스닥 100 지수선물 (NQ)', base: 25920, dec: 2, ptVal: 20, news: [
-    { tag: '거시지표', txt: '미 10년물 국채금리 안정세에 기술주 선물 저가 매수세 유입' },
+  { id: 'US100', name: 'US100', sub: '나스닥', desc: '나스닥 100 지수 (MTR)', base: 26020, dec: 2, ptVal: 1, news: [
+    { tag: '거시지표', txt: '미 10년물 국채금리 안정세에 기술주 저가 매수세 유입' },
     { tag: '수급동향', txt: '나스닥 핵심 지지 부근 기관 방어 매물 확인, 변동성 확대 주의' }
   ]},
-  { id: 'XAUUSD', name: 'XAUUSD', sub: '골드', desc: '국제 금 선물 (XAU)', base: 3715, dec: 2, ptVal: 100, news: [
-    { tag: '원자재', txt: '달러 인덱스 약보합 흐름 속 금 현물·선물 동반 강세 유지' }
+  { id: 'XAUUSD', name: 'XAUUSD', sub: '골드', desc: '국제 금 현물 (MTR)', base: 3686, dec: 2, ptVal: 1, news: [
+    { tag: '원자재', txt: '달러 인덱스 약보합 흐름 속 금 현물 강세 유지' }
   ]},
-  { id: 'US30', name: 'US30', sub: '다우', desc: '다우존스 30 선물 (YM)', base: 44120, dec: 2, ptVal: 5, news: [
+  { id: 'US30', name: 'US30', sub: '다우', desc: '다우존스 30 지수 (MTR)', base: 44120, dec: 2, ptVal: 1, news: [
     { tag: '순환매', txt: '산업재·금융주 중심 견조한 흐름, 장중 눌림 매수 유효' }
   ]},
-  { id: 'WTI', name: 'WTI', sub: '오일', desc: '서부텍사스산 원유 (CL)', base: 70.45, dec: 2, ptVal: 1000, news: [
+  { id: 'WTI', name: 'WTI', sub: '오일', desc: '서부텍사스산 원유 (MTR)', base: 76.10, dec: 2, ptVal: 1, news: [
     { tag: '에너지', txt: '미 원유 재고 감소 전망에 하방 경직성 확보' }
   ]},
-  { id: 'BTCUSD', name: 'BTCUSD', sub: '비트코인', desc: '비트코인 현물 지수 (BTC)', base: 98450, dec: 2, ptVal: 1, news: [
+  { id: 'BTCUSD', name: 'BTCUSD', sub: '비트코인', desc: '비트코인 달러 (MTR)', base: 44970, dec: 2, ptVal: 1, news: [
     { tag: '디지털자산', txt: '현물 ETF 순유입 지속, 주요 저항선 돌파 시도' }
   ]},
-  { id: 'EURUSD', name: 'EURUSD', sub: '유로/달러', desc: '유로/달러 외환 (EUR)', base: 1.0542, dec: 4, ptVal: 100000, news: [
+  { id: 'EURUSD', name: 'EURUSD', sub: '유로/달러', desc: '유로/달러 외환 (MTR)', base: 1.0740, dec: 5, ptVal: 100000, news: [
     { tag: '외환', txt: '유럽중앙은행(ECB) 금리 경로 경계감에 박스권 등락 지속' }
   ]},
 ];
@@ -848,11 +848,12 @@ function recalc() {
 
   const bal = Math.max(100, parseFloat(document.getElementById('balInput').value) || 5000);
   const riskUsd = bal * state.riskPct;
-  const slMove = Math.max(lvl.slDist, symObj.base * 0.0005);
-  let totalLot = Math.min(Math.max(riskUsd / (slMove * (symObj.ptVal * 0.1)), 0.10), 15.0);
+  const slMove = Math.max(Math.abs(lvl.entry - lvl.sl), symObj.base * 0.0005);
+  const tpMove = Math.abs(lvl.tp - lvl.entry);
+  let totalLot = Math.min(Math.max(riskUsd / (slMove * symObj.ptVal), 0.01), 50.0);
   totalLot = +totalLot.toFixed(2);
   const firstLot = +(totalLot * 0.4).toFixed(2);
-  const expUsd = Math.round(riskUsd * lvl.rr);
+  const expUsd = Math.round(totalLot * tpMove * symObj.ptVal);
   document.getElementById('lotTotal').textContent = `${totalLot.toFixed(2)} Lot`;
   document.getElementById('lotSplit').textContent = `1차 ${firstLot.toFixed(2)} · 분할 ${(totalLot - firstLot).toFixed(2)}`;
   document.getElementById('expProfit').textContent = `+$${expUsd.toLocaleString()}`;
