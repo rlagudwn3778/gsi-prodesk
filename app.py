@@ -25,6 +25,9 @@ SYMBOL_MAP = {
     "EURUSD": "EURUSD=X",
 }
 
+MTR_CANDLE_CACHE = {}
+MTR_QUOTE_CACHE = {}
+
 MTR_INTERVAL_MAP = {
     "1m": ("M1", 86400 * 1000),
     "5m": ("M5", 86400 * 1000 * 3),
@@ -574,41 +577,56 @@ def quote():
             return None
         mtr_tf, span_ms = MTR_INTERVAL_MAP.get(tf, ("M5", 86400 * 1000 * 3))
         headers = {"Authorization": f"Bearer {token}"}
-        now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
-        all_c = []
-        chunk_to = now_ms
-        step_ms = span_ms // 2
-        for _ in range(3):
-            chunk_from = chunk_to - step_ms
-            r = requests.get(
-                f"https://trader-api.match-trader.com/v1/candles?symbol={sym}&interval={mtr_tf}&from={chunk_from}&to={chunk_to}",
-                headers=headers,
-                timeout=6,
-            )
-            if r.status_code != 200:
-                break
-            rows = r.json().get("candles", [])
-            if not rows:
-                break
-            all_c = rows + all_c
-            chunk_to = rows[0]["timestamp"] - 1
-            if len(all_c) >= 260:
-                break
-        if not all_c:
-            return None
-        seen_ts = set()
-        candles = []
-        for c in sorted(all_c, key=lambda x: x["timestamp"]):
-            if c["timestamp"] in seen_ts:
-                continue
-            seen_ts.add(c["timestamp"])
-            candles.append((float(c["open"]), float(c["close"]), float(c["high"]), float(c["low"])))
-        qr = requests.get(f"https://trader-api.match-trader.com/v1/quotes?symbol={sym}", headers=headers, timeout=5)
-        p = candles[-1][1]
-        if qr.status_code == 200:
-            qs = qr.json().get("quotes", [])
-            if qs and qs[0].get("bid") is not None:
-                p = float(qs[0]["bid"])
+        now_ts = datetime.now(timezone.utc).timestamp()
+        ckey = f"{sym}:{tf}"
+        cached_c = MTR_CANDLE_CACHE.get(ckey)
+        if cached_c and (now_ts - cached_c["ts"] < 15):
+            candles = cached_c["candles"]
+        else:
+            now_ms = int(now_ts * 1000)
+            all_c = []
+            chunk_to = now_ms
+            step_ms = span_ms // 2
+            for _ in range(2):
+                chunk_from = chunk_to - step_ms
+                r = requests.get(
+                    f"https://trader-api.match-trader.com/v1/candles?symbol={sym}&interval={mtr_tf}&from={chunk_from}&to={chunk_to}",
+                    headers=headers,
+                    timeout=6,
+                )
+                if r.status_code != 200:
+                    break
+                rows = r.json().get("candles", [])
+                if not rows:
+                    break
+                all_c = rows + all_c
+                chunk_to = rows[0]["timestamp"] - 1
+            if not all_c:
+                if cached_c:
+                    candles = cached_c["candles"]
+                else:
+                    return None
+            else:
+                seen_ts = set()
+                candles = []
+                for c in sorted(all_c, key=lambda x: x["timestamp"]):
+                    if c["timestamp"] in seen_ts:
+                        continue
+                    seen_ts.add(c["timestamp"])
+                    candles.append((float(c["open"]), float(c["close"]), float(c["high"]), float(c["low"])))
+                MTR_CANDLE_CACHE[ckey] = {"ts": now_ts, "candles": candles}
+
+        qcache = MTR_QUOTE_CACHE.get(sym)
+        if qcache and (now_ts - qcache["ts"] < 4):
+            p = qcache["price"]
+        else:
+            p = candles[-1][1]
+            qr = requests.get(f"https://trader-api.match-trader.com/v1/quotes?symbol={sym}", headers=headers, timeout=5)
+            if qr.status_code == 200:
+                qs = qr.json().get("quotes", [])
+                if qs and qs[0].get("bid") is not None:
+                    p = float(qs[0]["bid"])
+            MTR_QUOTE_CACHE[sym] = {"ts": now_ts, "price": p}
         pc = candles[-2][1] if len(candles) >= 2 else p
         cp = round(((p - pc) / pc) * 100, 2) if pc else 0.0
         return candles, p, cp
