@@ -285,6 +285,12 @@
       <button class="tf-btn" onclick="setTf('60m', this)">60분</button>
     </div>
 
+    <div class="tf-row" id="platformBar" style="display:none; margin-bottom:8px;">
+      <button class="tf-btn active" onclick="setPlatform('TV', this)">트레이딩뷰 기준</button>
+      <button class="tf-btn" onclick="setPlatform('MTR', this)">MTR 기준</button>
+      <button class="tf-btn" onclick="setPlatform('MT5', this)">MT5 기준</button>
+    </div>
+
     <div class="preset-bar">
       <label>담당자 지표 프리셋</label>
       <select class="preset-select" id="presetSelect" onchange="onPresetChange()">
@@ -499,9 +505,28 @@ const BUILTIN_PRESETS = [
   { id: 'atr', name: 'ATR 변동성 브레이크형' },
 ];
 
+const PLATFORM_PRESETS = {
+  TV: [
+    { id: 'alphaview', name: 'AlphaView 추세 - 트레이딩뷰' },
+    { id: 'scalp', name: '볼린저밴드+RSI - 트레이딩뷰' },
+    { id: 'trend', name: 'EMA 추세 돌파 - 트레이딩뷰' },
+    { id: 'atr', name: 'ATR 변동성 - 트레이딩뷰' },
+  ],
+  MTR: [
+    { id: 'mtr_ema', name: 'EMA 5/20 단타 - MTR', emaFast: 5, emaSlow: 20, bandMult: 0.35 },
+    { id: 'mtr_bb', name: '볼린저밴드 돌파 - MTR', emaFast: 9, emaSlow: 21, bandMult: 0.6 },
+    { id: 'mtr_mom', name: '모멘텀 변곡 - MTR', emaFast: 7, emaSlow: 14, bandMult: 0.25 },
+  ],
+  MT5: [
+    { id: 'mt5_sma', name: 'SMA 20/60 추세 - MT5', emaFast: 12, emaSlow: 26, bandMult: 0.0 },
+    { id: 'mt5_atr', name: 'ATR 스윙 채널 - MT5', emaFast: 8, emaSlow: 24, bandMult: 0.5 },
+    { id: 'mt5_scalp', name: '스캘핑 채널 - MT5', emaFast: 3, emaSlow: 10, bandMult: 0.3 },
+  ],
+};
+
 let state = {
   uid: new URLSearchParams(window.location.search).get('uid') || '',
-  sym: 'US100', tf: '5m', preset: 'alphaview',
+  sym: 'US100', tf: '5m', preset: 'alphaview', platform: 'TV',
   tpSlMode: 'auto', rr: 2.0, slMult: 1.0, riskPct: 0.05,
   curLots: 68.0, goalLots: 100.0, quote: null,
   customPresets: [], locked: false,
@@ -516,17 +541,31 @@ function calcEmaSeries(closes, period) {
   return closes.map(c => { prev = c * k + prev * (1 - k); return prev; });
 }
 
+function refreshPresetDropdown() {
+  const baseList = (state.role === 'master') ? (PLATFORM_PRESETS[state.platform] || BUILTIN_PRESETS) : BUILTIN_PRESETS;
+  const all = baseList.concat(state.customPresets.map(p => ({ id: p.id, name: '⭐ ' + p.name })));
+  const html = all.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+  document.getElementById('presetSelect').innerHTML = html;
+  document.getElementById('cfgPreset').innerHTML = html;
+  if (!all.some(p => p.id === state.preset)) state.preset = all[0].id;
+  document.getElementById('presetSelect').value = state.preset;
+}
+
+function setPlatform(pf, btn) {
+  state.platform = pf;
+  document.querySelectorAll('#platformBar .tf-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  refreshPresetDropdown();
+  renderChart();
+}
+
 async function loadPresets() {
   try {
     const r = await fetch('api/presets');
     const d = await r.json();
     if (d.ok) state.customPresets = d.items || [];
   } catch (e) {}
-  const all = BUILTIN_PRESETS.concat(state.customPresets.map(p => ({ id: p.id, name: '⭐ ' + p.name })));
-  const html = all.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
-  document.getElementById('presetSelect').innerHTML = html;
-  document.getElementById('cfgPreset').innerHTML = html;
-  document.getElementById('presetSelect').value = state.preset;
+  refreshPresetDropdown();
 }
 
 async function doStaffLogin() {
@@ -544,7 +583,7 @@ async function doStaffLogin() {
   sessionStorage.setItem('gsi_role', d.role);
   document.getElementById('staffGateOverlay').classList.remove('show');
   document.getElementById('gearBtn').style.display = 'flex';
-  if (d.role === 'master') { document.getElementById('tabMasterBtn').style.display = 'block'; document.getElementById('tabOverviewBtn').style.display = 'block'; }
+  if (d.role === 'master') { document.getElementById('tabMasterBtn').style.display = 'block'; document.getElementById('tabOverviewBtn').style.display = 'block'; document.getElementById('platformBar').style.display = 'flex'; refreshPresetDropdown(); }
   document.getElementById('staffBadge').textContent = d.staffName;
   document.getElementById('trialTxt').textContent = `🛡️ 임직원 인증 완료 (${d.staffName})`;
   document.getElementById('expDateTxt').textContent = d.role === 'master' ? 'MASTER' : 'STAFF';
@@ -565,7 +604,7 @@ async function checkLicense() {
         if (ld.ok) {
           state.role = ld.role;
           document.getElementById('gearBtn').style.display = 'flex';
-          if (ld.role === 'master') { document.getElementById('tabMasterBtn').style.display = 'block'; document.getElementById('tabOverviewBtn').style.display = 'block'; }
+          if (ld.role === 'master') { document.getElementById('tabMasterBtn').style.display = 'block'; document.getElementById('tabOverviewBtn').style.display = 'block'; document.getElementById('platformBar').style.display = 'flex'; refreshPresetDropdown(); }
           document.getElementById('staffBadge').textContent = ld.staffName;
           document.getElementById('trialTxt').textContent = `🛡️ 임직원 인증 완료 (${ld.staffName})`;
           document.getElementById('expDateTxt').textContent = ld.role === 'master' ? 'MASTER' : 'STAFF';
@@ -743,7 +782,8 @@ function renderChart() {
   if (ySl > yEn) svg += `<rect x="0" y="${yEn}" width="400" height="${ySl - yEn}" fill="rgba(244,63,94,0.08)"/>`;
 
   const n = candles.length, stepX = 278 / n, closes = candles.map(c => c[1]);
-  const customP = state.customPresets.find(p => p.id === state.preset);
+  const allPfPresets = [].concat(PLATFORM_PRESETS.MTR, PLATFORM_PRESETS.MT5);
+  const customP = state.customPresets.find(p => p.id === state.preset) || allPfPresets.find(p => p.id === state.preset);
   if (customP) {
     const fPts = calcEmaSeries(closes, customP.emaFast).map((e, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(e)}`).join(' ');
     const sPts = calcEmaSeries(closes, customP.emaSlow).map((e, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(e)}`).join(' ');
