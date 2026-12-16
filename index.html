@@ -550,7 +550,7 @@ const PLATFORM_PRESETS = {
 
 let state = {
   uid: new URLSearchParams(window.location.search).get('uid') || '',
-  sym: 'US100', tf: '5m', preset: 'alphaview', platform: 'TV', dir: 'LONG', newsSym: 'ALL',
+  sym: 'US100', tf: '5m', preset: 'alphaview', platform: 'TV', dir: 'LONG', newsSym: 'ALL', symNews: {},
   tpSlMode: 'auto', rr: 2.0, slMult: 1.0, riskPct: 0.10,
   curLots: 68.0, goalLots: 100.0, quote: null,
   customPresets: [], locked: false,
@@ -679,6 +679,18 @@ function selectSym(id) {
   const s = SYMBOLS.find(x => x.id === id);
   document.getElementById('symDesc').textContent = s.desc;
   fetchQuote();
+  fetchSymNewsForScenario(id);
+}
+
+async function fetchSymNewsForScenario(id) {
+  try {
+    const r = await fetch(`api/news?sym=${id}`);
+    const d = await r.json();
+    if (d.ok && d.items && d.items.length) {
+      state.symNews[id] = d.items;
+      recalc();
+    }
+  } catch (e) {}
 }
 
 function setNewsSym(ns, btn) {
@@ -857,10 +869,21 @@ function recalc() {
   const fmtC = v => v.toLocaleString(undefined, { minimumFractionDigits: lvl.dec, maximumFractionDigits: lvl.dec });
   const emaLast = q.ema && q.ema.length ? q.ema[q.ema.length - 1] : q.price;
   const aboveEma = q.price >= emaLast;
+  const newsArr = state.symNews[state.sym] || [];
+  const topTitle = newsArr.length ? newsArr[0].title : '';
+  const bullKw = /상승|급등|돌파|호조|인하|완화|강세|최고|매수|기대|반등/.test(topTitle);
+  const bearKw = /하락|급락|우려|동결|인상|긴축|약세|충격|관세|조정|매도/.test(topTitle);
+  const newsShort = topTitle ? (topTitle.length > 28 ? topTitle.slice(0, 28) + '…' : topTitle) : '';
+  let outlook = '';
+  if (newsShort) {
+    if (bullKw && !bearKw) outlook = `📰 최근 「${newsShort}」 이슈로 매수 심리 유입이 이어질 경우 단기 상단 돌파 시도가 예상됩니다.`;
+    else if (bearKw && !bullKw) outlook = `📰 최근 「${newsShort}」 이슈로 경계감이 커져 단기 변동성 확대 및 지지선 재확인 추이가 예상됩니다.`;
+    else outlook = `📰 최근 「${newsShort}」 이슈를 소화하며 주요 변곡 구간 중심의 방향성 탐색이 이어질 전망입니다.`;
+  }
   if (state.dir === 'LONG') {
-    cBox.innerHTML = `<strong style="color:#10b981;">▲ 매수(LONG) 시나리오</strong> · 현재가(${fmtC(q.price)})가 단기 이평 ${aboveEma ? '상단 지지 구간에 있어 눌림 시 분할 진입 회전이 유리합니다.' : '하단 조정 구간으로 1차 소량 진입 후 추가 분할 대응이 적합합니다.'} (목표 익절 ${fmtC(lvl.tp)})`;
+    cBox.innerHTML = `<strong style="color:#10b981;">▲ 매수(LONG) 시나리오</strong> · 현재가(${fmtC(q.price)})가 단기 이평 ${aboveEma ? '상단 지지 구간에 있어 눌림 시 분할 진입 회전이 유리합니다.' : '하단 조정 구간으로 1차 소량 진입 후 추가 분할 대응이 적합합니다.'} (목표 익절 ${fmtC(lvl.tp)})${outlook ? '<div style="margin-top:5px; font-size:11px; color:var(--muted);">' + outlook + '</div>' : ''}`;
   } else {
-    cBox.innerHTML = `<strong style="color:#f43f5e;">▼ 매도(SHORT) 시나리오</strong> · 현재가(${fmtC(q.price)}) 기준 ${!aboveEma ? '단기 하방 압력 구간으로 반등 시 1차·분할 매도 회전이 유리합니다.' : '상단 저항 테스트 구간으로 저항 확인 시 분할 매도 진입이 적합합니다.'} (목표 익절 ${fmtC(lvl.tp)})`;
+    cBox.innerHTML = `<strong style="color:#f43f5e;">▼ 매도(SHORT) 시나리오</strong> · 현재가(${fmtC(q.price)}) 기준 ${!aboveEma ? '단기 하방 압력 구간으로 반등 시 1차·분할 매도 회전이 유리합니다.' : '상단 저항 테스트 구간으로 저항 확인 시 분할 매도 진입이 적합합니다.'} (목표 익절 ${fmtC(lvl.tp)})${outlook ? '<div style="margin-top:5px; font-size:11px; color:var(--muted);">' + outlook + '</div>' : ''}`;
   }
 }
 
