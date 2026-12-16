@@ -25,6 +25,13 @@ SYMBOL_MAP = {
     "EURUSD": "EURUSD=X",
 }
 
+MTR_INTERVAL_MAP = {
+    "1m": ("M1", 86400 * 1000),
+    "5m": ("M5", 86400 * 1000 * 3),
+    "15m": ("M15", 86400 * 1000 * 7),
+    "60m": ("H1", 86400 * 1000 * 20),
+}
+
 INTERVAL_MAP = {
     "1m": ("1m", "5d"),
     "5m": ("5m", "5d"),
@@ -559,23 +566,72 @@ def quote():
     tf = request.args.get("tf", "5m")
     yf_sym = SYMBOL_MAP.get(sym, "NQ=F")
     interval, rng = INTERVAL_MAP.get(tf, ("5m", "1d"))
-    dec = 4 if sym == "EURUSD" else 2
+    dec = 5 if sym == "EURUSD" else 2
+
+    def fetch_mtr():
+        token = os.environ.get("MTR_TRADER_API_TOKEN", "").strip()
+        if not token:
+            return None
+        mtr_tf, span_ms = MTR_INTERVAL_MAP.get(tf, ("M5", 86400 * 1000 * 3))
+        headers = {"Authorization": f"Bearer {token}"}
+        now_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+        all_c = []
+        chunk_to = now_ms
+        step_ms = span_ms // 2
+        for _ in range(3):
+            chunk_from = chunk_to - step_ms
+            r = requests.get(
+                f"https://trader-api.match-trader.com/v1/candles?symbol={sym}&interval={mtr_tf}&from={chunk_from}&to={chunk_to}",
+                headers=headers,
+                timeout=6,
+            )
+            if r.status_code != 200:
+                break
+            rows = r.json().get("candles", [])
+            if not rows:
+                break
+            all_c = rows + all_c
+            chunk_to = rows[0]["timestamp"] - 1
+            if len(all_c) >= 260:
+                break
+        if not all_c:
+            return None
+        seen_ts = set()
+        candles = []
+        for c in sorted(all_c, key=lambda x: x["timestamp"]):
+            if c["timestamp"] in seen_ts:
+                continue
+            seen_ts.add(c["timestamp"])
+            candles.append((float(c["open"]), float(c["close"]), float(c["high"]), float(c["low"])))
+        qr = requests.get(f"https://trader-api.match-trader.com/v1/quotes?symbol={sym}", headers=headers, timeout=5)
+        p = candles[-1][1]
+        if qr.status_code == 200:
+            qs = qr.json().get("quotes", [])
+            if qs and qs[0].get("bid") is not None:
+                p = float(qs[0]["bid"])
+        pc = candles[-2][1] if len(candles) >= 2 else p
+        cp = round(((p - pc) / pc) * 100, 2) if pc else 0.0
+        return candles, p, cp
 
     try:
-        url = f"https://query1.finance.yahoo.com/v8/finance/chart/{yf_sym}?interval={interval}&range={rng}"
-        resp = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=6)
-        resp.raise_for_status()
-        data = resp.json()["chart"]["result"][0]
-        meta = data["meta"]
-        price = float(meta["regularMarketPrice"])
-        prev_close = float(meta.get("chartPreviousClose") or price)
-        chg_pct = round(((price - prev_close) / prev_close) * 100, 2) if prev_close else 0.0
+        mtr_res = fetch_mtr()
+        if mtr_res:
+            raw_candles, price, chg_pct = mtr_res
+        else:
+            url = f"https://query1.finance.yahoo.com/v8/finance/chart/{yf_sym}?interval={interval}&range={rng}"
+            resp = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=6)
+            resp.raise_for_status()
+            data = resp.json()["chart"]["result"][0]
+            meta = data["meta"]
+            price = float(meta["regularMarketPrice"])
+            prev_close = float(meta.get("chartPreviousClose") or price)
+            chg_pct = round(((price - prev_close) / prev_close) * 100, 2) if prev_close else 0.0
 
-        q = data["indicators"]["quote"][0]
-        raw_candles = []
-        for o, c, h, l in zip(q.get("open", []), q.get("close", []), q.get("high", []), q.get("low", [])):
-            if None not in (o, c, h, l):
-                raw_candles.append((float(o), float(c), float(h), float(l)))
+            q = data["indicators"]["quote"][0]
+            raw_candles = []
+            for o, c, h, l in zip(q.get("open", []), q.get("close", []), q.get("high", []), q.get("low", [])):
+                if None not in (o, c, h, l):
+                    raw_candles.append((float(o), float(c), float(h), float(l)))
         raw_candles = raw_candles[-300:]
         if not raw_candles:
             raise ValueError("no candles")
