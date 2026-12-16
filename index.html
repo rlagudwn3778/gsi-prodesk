@@ -566,7 +566,7 @@ function calcEmaSeries(closes, period) {
 }
 
 function refreshPresetDropdown() {
-  const baseList = (state.role === 'master') ? (PLATFORM_PRESETS[state.platform] || BUILTIN_PRESETS) : BUILTIN_PRESETS;
+  const baseList = PLATFORM_PRESETS.TV;
   const all = baseList.concat(state.customPresets.map(p => ({ id: p.id, name: '⭐ ' + p.name })));
   const html = all.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
   document.getElementById('presetSelect').innerHTML = html;
