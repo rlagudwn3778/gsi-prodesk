@@ -157,7 +157,9 @@ def row_to_dict(row):
 
 @app.get("/")
 def home():
-    return send_from_directory(".", "index.html")
+    resp = send_from_directory(".", "index.html")
+    resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    return resp
 
 
 @app.get("/api/load")
