@@ -792,7 +792,7 @@ function setTf(tf, btn) {
   fetchQuote();
 }
 
-function onPresetChange() { state.preset = document.getElementById('presetSelect').value; renderChart(); }
+function onPresetChange() { state.preset = document.getElementById('presetSelect').value; recalc(); renderChart(); }
 
 function setTpSlMode(mode) {
   state.tpSlMode = mode;
@@ -869,6 +869,24 @@ function getEffectiveLevels() {
   const q = state.quote;
   if (!q) return null;
   const dec = q.dec;
+  if (state.preset === 'jeju04_bb60_macd' && state.tpSlMode === 'auto') {
+    const allC = q.all_closes || q.raw_candles.map(c => c[1]);
+    const j = calcJeju04Signal(allC, q.raw_candles.length);
+    const rr = 1.0;
+    if (j.active && j.lastDir === state.dir) {
+      const slDist = Math.max(Math.abs(j.lastEntry - j.lastSl), 0.0001);
+      return { entry: +j.lastEntry.toFixed(dec), tp: +j.lastTp.toFixed(dec), sl: +j.lastSl.toFixed(dec), rr, slDist, dec };
+    }
+    const n = j.bbLo.length;
+    const entry = +q.price.toFixed(dec);
+    const bbBound = state.dir === 'LONG' ? j.bbLo[n - 1] : j.bbUp[n - 1];
+    const slDist = +Math.max(Math.abs(entry - bbBound), q.atr * 0.6).toFixed(dec);
+    if (state.dir === 'LONG') {
+      return { entry, tp: +(entry + slDist * rr).toFixed(dec), sl: +(entry - slDist).toFixed(dec), rr, slDist, dec };
+    } else {
+      return { entry, tp: +(entry - slDist * rr).toFixed(dec), sl: +(entry + slDist).toFixed(dec), rr, slDist, dec };
+    }
+  }
   const entry = state.dir === 'LONG' ? q.entry : +(q.price + Math.abs(q.price - q.entry) * 0.6).toFixed(dec);
   const baseDist = Math.max(q.atr * 1.35, Math.abs(q.price - q.sl));
   const slDist = state.tpSlMode === 'auto' ? Math.abs(q.entry - q.sl) : baseDist * state.slMult;
@@ -978,6 +996,7 @@ function calcJeju04Signal(allCloses, showN) {
   const signals = new Array(len).fill(null);
   let longWaitBar = null, shortWaitBar = null;
   let pos = 0, entryPrice = 0, takeProfit = 0;
+  let lastDir = 'LONG', lastEntry = 0, lastSl = 0, lastTp = 0;
 
   for (let i = 1; i < len; i++) {
     const close = allCloses[i];
@@ -1016,6 +1035,7 @@ function calcJeju04Signal(allCloses, showN) {
         entryPrice = close;
         takeProfit = entryPrice + (entryPrice - lo) * 1.0;
         pos = 1;
+        lastDir = 'LONG'; lastEntry = entryPrice; lastSl = lo; lastTp = takeProfit;
         const hidden = maReady && close > sma120[i] && close > sma240[i];
         signals[i] = hidden ? 'HIDDEN_LONG' : 'LONG';
         longWaitBar = null; shortWaitBar = null;
@@ -1023,6 +1043,7 @@ function calcJeju04Signal(allCloses, showN) {
         entryPrice = close;
         takeProfit = entryPrice - (up - entryPrice) * 1.0;
         pos = -1;
+        lastDir = 'SHORT'; lastEntry = entryPrice; lastSl = up; lastTp = takeProfit;
         const hidden = maReady && close < sma120[i] && close < sma240[i];
         signals[i] = hidden ? 'HIDDEN_SHORT' : 'SHORT';
         longWaitBar = null; shortWaitBar = null;
@@ -1037,6 +1058,8 @@ function calcJeju04Signal(allCloses, showN) {
     sma120: sma120.slice(-showN),
     sma240: sma240.slice(-showN),
     signals: signals.slice(-showN),
+    active: pos !== 0,
+    lastDir, lastEntry, lastSl, lastTp,
   };
 }
 
@@ -1105,7 +1128,7 @@ function renderChart() {
         postCandleSvg += `<text x="${x}" y="${py}" text-anchor="middle" fill="#ef4444" font-size="8" font-weight="900">✕SL</text>`;
       }
     });
-    renderMacd(q, n, stepX);
+    renderMacd(q, n, stepX, true);
   } else if (state.preset === 'staff_ma_bb_macd' && q.ma60 && q.ma120) {
     macdWrap.style.display = 'block';
     document.getElementById('subIndTitle').textContent = 'MACD (12, 26, 9)';
@@ -1188,8 +1211,8 @@ function renderChart() {
   document.getElementById('chartSvg').innerHTML = svg;
 }
 
-function renderMacd(q, n, stepX) {
-  const all = (q.macdLine || []).concat(q.macdSig || [], q.macdHist || [0]);
+function renderMacd(q, n, stepX, sigOnly = false) {
+  const all = (sigOnly ? [] : (q.macdLine || [])).concat(q.macdSig || [], q.macdHist || [0]);
   const maxAbs = Math.max(0.0001, ...all.map(Math.abs));
   const midY = 36;
   const toMY = v => +(midY - (v / maxAbs) * 30).toFixed(1);
@@ -1202,8 +1225,8 @@ function renderMacd(q, n, stepX) {
   });
   const mPts = (q.macdLine || []).map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toMY(v)}`).join(' ');
   const sPts = (q.macdSig || []).map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toMY(v)}`).join(' ');
-  msvg += `<polyline fill="none" stroke="#38bdf8" stroke-width="1.3" points="${mPts}"/>`;
-  msvg += `<polyline fill="none" stroke="#f59e0b" stroke-width="1.3" points="${sPts}"/>`;
+  if (!sigOnly) msvg += `<polyline fill="none" stroke="#38bdf8" stroke-width="1.3" points="${mPts}"/>`;
+  msvg += `<polyline fill="none" stroke="#f59e0b" stroke-width="1.5" points="${sPts}"/>`;
   document.getElementById('macdSvg').innerHTML = msvg;
 }
 
