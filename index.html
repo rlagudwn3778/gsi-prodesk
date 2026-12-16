@@ -592,7 +592,10 @@ let state = {
   ownerStaff: '',
 };
 
-const JEJU04_PRESET = { id: 'jeju04_bb60_macd', name: '🎯 [제주04 전용] BB60 + MACD Signal V1.1' };
+const JEJU04_PRESET = () => ({
+  id: 'jeju04_bb60_macd',
+  name: (state.staffId || state.role === 'master') ? '🎯 [제주04 전용] BB60 + MACD Signal V1.1' : '🎯 BB60 + MACD Signal V1.1'
+});
 
 function hasJeju04Access() {
   return state.staffId === '제주04' || state.ownerStaff === '제주04' || state.role === 'master';
@@ -606,7 +609,7 @@ function calcEmaSeries(closes, period) {
 
 function refreshPresetDropdown() {
   let baseList = PLATFORM_PRESETS.TV.slice();
-  if (hasJeju04Access()) baseList = [JEJU04_PRESET].concat(baseList);
+  if (hasJeju04Access()) baseList = [JEJU04_PRESET()].concat(baseList);
   const all = baseList.concat(state.customPresets.map(p => ({ id: p.id, name: '⭐ ' + p.name })));
   const html = all.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
   document.getElementById('presetSelect').innerHTML = html;
