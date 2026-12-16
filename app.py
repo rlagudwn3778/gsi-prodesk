@@ -47,7 +47,23 @@ def get_db():
             cur_lots REAL NOT NULL DEFAULT 0.0,
             expires_at TEXT NOT NULL,
             locked INTEGER NOT NULL DEFAULT 0,
+            created_by TEXT NOT NULL DEFAULT 'MASTER',
             updated_at TEXT NOT NULL
+        )
+        """
+    )
+    cols = [r[1] for r in conn.execute("PRAGMA table_info(licenses)").fetchall()]
+    if "created_by" not in cols:
+        conn.execute("ALTER TABLE licenses ADD COLUMN created_by TEXT NOT NULL DEFAULT 'MASTER'")
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS activity_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            staff_id TEXT NOT NULL,
+            staff_name TEXT NOT NULL,
+            action TEXT NOT NULL,
+            detail TEXT NOT NULL,
+            created_at TEXT NOT NULL
         )
         """
     )
@@ -103,6 +119,19 @@ def get_db():
     return conn
 
 
+def log_activity(staff_id, staff_name, action, detail):
+    try:
+        conn = get_db()
+        conn.execute(
+            "INSERT INTO activity_logs (staff_id, staff_name, action, detail, created_at) VALUES (?, ?, ?, ?, ?)",
+            (staff_id or "MASTER", staff_name or "캡틴(마스터)", action, detail, datetime.now(KST).strftime("%m-%d %H:%M")),
+        )
+        conn.commit()
+        conn.close()
+    except Exception:
+        pass
+
+
 def verify_staff_or_master(staff_id, passcode):
     if passcode == MASTER_PIN:
         return {"role": "master", "staffId": "MASTER", "staffName": "캡틴(마스터)"}
@@ -152,6 +181,7 @@ def row_to_dict(row):
         "expired": expired,
         "active": active,
         "reason": reason,
+        "createdBy": row["created_by"] if "created_by" in row.keys() else "MASTER",
     }
 
 
@@ -175,7 +205,44 @@ def staff_login():
     auth = verify_staff_or_master(staff_id, passcode)
     if not auth:
         return jsonify(ok=False, error="직원 코드 또는 비밀번호가 올바르지 않거나 차단된 계정입니다."), 401
+    log_activity(auth["staffId"], auth["staffName"], "로그인", "시스템 접속")
     return jsonify(ok=True, **auth)
+
+
+@app.get("/api/master/overview")
+def master_overview():
+    pin = request.headers.get("X-Master-Pin", "")
+    if pin != MASTER_PIN:
+        return jsonify(ok=False, error="캡틴 마스터 비밀번호가 필요합니다."), 401
+    conn = get_db()
+    lic_rows = conn.execute("SELECT * FROM licenses ORDER BY updated_at DESC").fetchall()
+    log_rows = conn.execute("SELECT * FROM activity_logs ORDER BY id DESC LIMIT 40").fetchall()
+    preset_cnt = conn.execute("SELECT COUNT(*) FROM presets").fetchone()[0]
+    conn.close()
+
+    items = [row_to_dict(r) for r in lic_rows]
+    total = len(items)
+    active_cnt = sum(1 for x in items if x["active"])
+    by_staff = {}
+    for x in items:
+        cb = x.get("createdBy") or "MASTER"
+        if cb not in by_staff:
+            by_staff[cb] = {"staffId": cb, "total": 0, "active": 0, "inactive": 0}
+        by_staff[cb]["total"] += 1
+        if x["active"]:
+            by_staff[cb]["active"] += 1
+        else:
+            by_staff[cb]["inactive"] += 1
+
+    return jsonify(
+        ok=True,
+        summary={"total": total, "active": active_cnt, "inactive": total - active_cnt, "presets": preset_cnt},
+        byStaff=sorted(by_staff.values(), key=lambda x: x["total"], reverse=True),
+        logs=[
+            {"staffId": r["staff_id"], "action": r["action"], "detail": r["detail"], "time": r["created_at"]}
+            for r in log_rows
+        ],
+    )
 
 
 @app.get("/api/master/staff/list")
@@ -291,6 +358,7 @@ def add_preset():
     )
     conn.commit()
     conn.close()
+    log_activity(auth["staffId"], auth["staffName"], "지표 추가", f"{name} (EMA {ema_fast}/{ema_slow})")
     return jsonify(ok=True, item={"id": pid, "name": name, "emaFast": ema_fast, "emaSlow": ema_slow, "bandMult": band_mult})
 
 
@@ -329,7 +397,8 @@ def admin_list():
 @app.post("/api/admin/save")
 def admin_save():
     data = request.get_json(silent=True) or {}
-    if not verify_staff_or_master(data.get("staffId", ""), data.get("passcode", "")):
+    auth = verify_staff_or_master(data.get("staffId", ""), data.get("passcode", ""))
+    if not auth:
         return jsonify(ok=False, error="직원 인증이 만료되었거나 차단되었습니다."), 401
     uid = (data.get("uid") or "").strip()
     if not uid:
@@ -341,8 +410,8 @@ def admin_save():
     conn = get_db()
     conn.execute(
         """
-        INSERT INTO licenses (uid, staff_name, kakao, tg, preset, custom_ind, goal_lots, cur_lots, expires_at, locked, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
+        INSERT INTO licenses (uid, staff_name, kakao, tg, preset, custom_ind, goal_lots, cur_lots, expires_at, locked, created_by, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
         ON CONFLICT(uid) DO UPDATE SET
             staff_name=excluded.staff_name,
             kakao=excluded.kakao,
@@ -364,19 +433,22 @@ def admin_save():
             float(data.get("goalLots", 100)),
             float(data.get("curLots", 0)),
             expires_at,
+            auth["staffId"],
             now.isoformat(),
         ),
     )
     conn.commit()
     row = conn.execute("SELECT * FROM licenses WHERE uid = ?", (uid,)).fetchone()
     conn.close()
+    log_activity(auth["staffId"], auth["staffName"], "고객 발급", f"{uid} ({int(days)}일)")
     return jsonify(ok=True, item=row_to_dict(row))
 
 
 @app.post("/api/admin/toggle")
 def admin_toggle():
     data = request.get_json(silent=True) or {}
-    if not verify_staff_or_master(data.get("staffId", ""), data.get("passcode", "")):
+    auth = verify_staff_or_master(data.get("staffId", ""), data.get("passcode", ""))
+    if not auth:
         return jsonify(ok=False, error="직원 인증이 만료되었거나 차단되었습니다."), 401
     uid = (data.get("uid") or "").strip()
     action = data.get("action")
@@ -396,6 +468,7 @@ def admin_toggle():
         conn.execute("UPDATE licenses SET locked = 0, expires_at = ?, updated_at = ? WHERE uid = ?", (new_exp, now.isoformat(), uid))
     conn.commit()
     conn.close()
+    log_activity(auth["staffId"], auth["staffName"], "상태 변경", f"{uid} → {action}")
     return jsonify(ok=True)
 
 
