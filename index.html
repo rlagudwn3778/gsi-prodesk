@@ -349,7 +349,7 @@
   <div class="card">
     <div class="card-hd">
       <div class="card-title">⚡ 공격형 포지션 · 예상 수익률</div>
-      <span class="badge" id="riskLabel">공격형 5.0%</span>
+      <span class="badge" id="riskLabel">공격형 10.0%</span>
     </div>
     <div style="font-size:10.5px; color:var(--muted); margin-bottom:5px;">계좌 잔고 ($)</div>
     <div class="bal-row">
@@ -361,9 +361,9 @@
       </div>
     </div>
     <div class="seg-row" style="margin-bottom:0;">
-      <button class="seg-btn" onclick="setRisk(0.015, '안정형 1.5%', this)">안정형</button>
-      <button class="seg-btn" onclick="setRisk(0.03, '균형형 3.0%', this)">균형형</button>
-      <button class="seg-btn active" onclick="setRisk(0.05, '공격형 5.0%', this)">공격형 🔥</button>
+      <button class="seg-btn" onclick="setRisk(0.03, '안정형 3.0%', this)">안정형</button>
+      <button class="seg-btn" onclick="setRisk(0.06, '균형형 6.0%', this)">균형형</button>
+      <button class="seg-btn active" onclick="setRisk(0.10, '공격형 10.0%', this)">공격형 🔥</button>
     </div>
     <div class="stat-grid">
       <div class="stat-box highlight">
@@ -551,7 +551,7 @@ const PLATFORM_PRESETS = {
 let state = {
   uid: new URLSearchParams(window.location.search).get('uid') || '',
   sym: 'US100', tf: '5m', preset: 'alphaview', platform: 'TV', dir: 'LONG', newsSym: 'ALL',
-  tpSlMode: 'auto', rr: 2.0, slMult: 1.0, riskPct: 0.05,
+  tpSlMode: 'auto', rr: 2.0, slMult: 1.0, riskPct: 0.10,
   curLots: 68.0, goalLots: 100.0, quote: null,
   customPresets: [], locked: false,
   staffId: sessionStorage.getItem('gsi_sid') || '',
