@@ -285,6 +285,11 @@
       <button class="tf-btn" onclick="setTf('60m', this)">60분</button>
     </div>
 
+    <div class="tf-row" style="margin-bottom:8px;">
+      <button class="tf-btn active" id="dirLongBtn" onclick="setDir('LONG')" style="border-color:rgba(16,185,129,0.45); color:#10b981; background:rgba(16,185,129,0.14);">▲ 매수 (LONG)</button>
+      <button class="tf-btn" id="dirShortBtn" onclick="setDir('SHORT')">▼ 매도 (SHORT)</button>
+    </div>
+
     <div class="preset-bar">
       <label>담당자 지표 프리셋</label>
       <select class="preset-select" id="presetSelect" onchange="onPresetChange()">
@@ -306,6 +311,9 @@
         <div id="subIndTitle" style="font-family:'JetBrains Mono',monospace; font-size:9.5px; color:#8b9bb4; padding:0 6px;">MACD (12, 26, 9)</div>
         <svg id="macdSvg" viewBox="0 0 400 72" preserveAspectRatio="none" style="width:100%; height:72px; display:block;"></svg>
       </div>
+    </div>
+    <div id="dirCommentBox" style="margin-top:8px; padding:9px 11px; border-radius:11px; background:rgba(229,193,88,0.08); border:1px solid var(--gold-border); font-size:11.5px; color:var(--text);">
+      💡 시세 분석 중...
     </div>
   </div>
 
@@ -368,6 +376,7 @@
         <div class="stat-sub" id="expRoi">계좌 대비 +0.0%</div>
       </div>
     </div>
+    <div id="depositNudge" style="margin-top:8px; font-size:11px; color:var(--gold-strong); padding:7px 10px; border-radius:9px; background:rgba(229,193,88,0.07); border:1px dashed var(--gold-border); display:none;"></div>
   </div>
 
   <div class="card">
@@ -531,7 +540,7 @@ const PLATFORM_PRESETS = {
 
 let state = {
   uid: new URLSearchParams(window.location.search).get('uid') || '',
-  sym: 'US100', tf: '5m', preset: 'alphaview', platform: 'TV',
+  sym: 'US100', tf: '5m', preset: 'alphaview', platform: 'TV', dir: 'LONG',
   tpSlMode: 'auto', rr: 2.0, slMult: 1.0, riskPct: 0.05,
   curLots: 68.0, goalLots: 100.0, quote: null,
   customPresets: [], locked: false,
@@ -730,14 +739,33 @@ async function fetchQuote() {
   } catch (e) {}
 }
 
+function setDir(d) {
+  state.dir = d;
+  const lb = document.getElementById('dirLongBtn'), sb = document.getElementById('dirShortBtn');
+  if (d === 'LONG') {
+    lb.style.cssText = 'border-color:rgba(16,185,129,0.45); color:#10b981; background:rgba(16,185,129,0.14);';
+    sb.style.cssText = '';
+  } else {
+    sb.style.cssText = 'border-color:rgba(244,63,94,0.45); color:#f43f5e; background:rgba(244,63,94,0.14);';
+    lb.style.cssText = '';
+  }
+  recalc();
+  renderChart();
+}
+
 function getEffectiveLevels() {
   const q = state.quote;
   if (!q) return null;
-  const dec = q.dec, entry = q.entry;
+  const dec = q.dec;
+  const entry = state.dir === 'LONG' ? q.entry : +(q.price + Math.abs(q.price - q.entry) * 0.6).toFixed(dec);
   const baseDist = Math.max(q.atr * 1.35, Math.abs(q.price - q.sl));
-  const slDist = state.tpSlMode === 'auto' ? Math.abs(entry - q.sl) : baseDist * state.slMult;
+  const slDist = state.tpSlMode === 'auto' ? Math.abs(q.entry - q.sl) : baseDist * state.slMult;
   const rr = state.tpSlMode === 'auto' ? 2.0 : state.rr;
-  return { entry, tp: +(entry + slDist * rr).toFixed(dec), sl: +(entry - slDist).toFixed(dec), rr, slDist, dec };
+  if (state.dir === 'LONG') {
+    return { entry, tp: +(entry + slDist * rr).toFixed(dec), sl: +(entry - slDist).toFixed(dec), rr, slDist, dec };
+  } else {
+    return { entry, tp: +(entry - slDist * rr).toFixed(dec), sl: +(entry + slDist).toFixed(dec), rr, slDist, dec };
+  }
 }
 
 function recalc() {
@@ -764,6 +792,24 @@ function recalc() {
   document.getElementById('lotSplit').textContent = `1차 ${firstLot.toFixed(2)} · 분할 ${(totalLot - firstLot).toFixed(2)}`;
   document.getElementById('expProfit').textContent = `+$${expUsd.toLocaleString()}`;
   document.getElementById('expRoi').textContent = `계좌 대비 +${((expUsd / bal) * 100).toFixed(1)}%`;
+
+  const nudge = document.getElementById('depositNudge');
+  if (bal < 3000) {
+    nudge.style.display = 'block';
+    nudge.textContent = `💡 $3,000 이상 운용 시 분할 진입 여유폭이 넓어져 권장 랏수 확대 및 월 ${state.goalLots} Lot 달성이 훨씬 수월합니다.`;
+  } else {
+    nudge.style.display = 'none';
+  }
+
+  const cBox = document.getElementById('dirCommentBox');
+  const fmtC = v => v.toLocaleString(undefined, { minimumFractionDigits: lvl.dec, maximumFractionDigits: lvl.dec });
+  const emaLast = q.ema && q.ema.length ? q.ema[q.ema.length - 1] : q.price;
+  const aboveEma = q.price >= emaLast;
+  if (state.dir === 'LONG') {
+    cBox.innerHTML = `<strong style="color:#10b981;">▲ 매수(LONG) 시나리오</strong> · 현재가(${fmtC(q.price)})가 단기 이평 ${aboveEma ? '상단 지지 구간에 있어 눌림 시 분할 진입 회전이 유리합니다.' : '하단 조정 구간으로 1차 소량 진입 후 추가 분할 대응이 적합합니다.'} (목표 익절 ${fmtC(lvl.tp)})`;
+  } else {
+    cBox.innerHTML = `<strong style="color:#f43f5e;">▼ 매도(SHORT) 시나리오</strong> · 현재가(${fmtC(q.price)}) 기준 ${!aboveEma ? '단기 하방 압력 구간으로 반등 시 1차·분할 매도 회전이 유리합니다.' : '상단 저항 테스트 구간으로 저항 확인 시 분할 매도 진입이 적합합니다.'} (목표 익절 ${fmtC(lvl.tp)})`;
+  }
 }
 
 function showOhlc(idx) {
@@ -811,8 +857,13 @@ function renderChart() {
   let legendHtml = '';
 
   for (let g = 30; g <= 180; g += 38) svg += `<line x1="0" y1="${g}" x2="400" y2="${g}" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>`;
-  if (yEn > yTp) svg += `<rect x="0" y="${yTp}" width="400" height="${yEn - yTp}" fill="rgba(16,185,129,0.08)"/>`;
-  if (ySl > yEn) svg += `<rect x="0" y="${yEn}" width="400" height="${ySl - yEn}" fill="rgba(244,63,94,0.08)"/>`;
+  if (state.dir === 'LONG') {
+    if (yEn > yTp) svg += `<rect x="0" y="${yTp}" width="400" height="${yEn - yTp}" fill="rgba(16,185,129,0.08)"/>`;
+    if (ySl > yEn) svg += `<rect x="0" y="${yEn}" width="400" height="${ySl - yEn}" fill="rgba(244,63,94,0.08)"/>`;
+  } else {
+    if (yTp > yEn) svg += `<rect x="0" y="${yEn}" width="400" height="${yTp - yEn}" fill="rgba(16,185,129,0.08)"/>`;
+    if (yEn > ySl) svg += `<rect x="0" y="${ySl}" width="400" height="${yEn - ySl}" fill="rgba(244,63,94,0.08)"/>`;
+  }
 
   const n = candles.length, stepX = 278 / n, closes = candles.map(c => c[1]);
   const allCloses = q.all_closes || closes;
