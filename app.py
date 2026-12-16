@@ -1,10 +1,12 @@
 import json
 import os
 import random
+import re
 import sqlite3
 import string
+import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
-from urllib.parse import unquote
+from urllib.parse import quote, unquote
 from flask import Flask, jsonify, request, send_from_directory
 import requests
 
@@ -489,30 +491,49 @@ def admin_toggle():
     return jsonify(ok=True)
 
 
+NEWS_QUERY_MAP = {
+    "ALL": "나스닥 금값 비트코인 증시",
+    "US100": "나스닥 선물 연준",
+    "XAUUSD": "국제 금값 시세",
+    "US30": "다우존스 미국 증시",
+    "WTI": "국제유가 WTI",
+    "BTCUSD": "비트코인 시세",
+    "EURUSD": "유로 달러 환율",
+}
+
+
 @app.get("/api/news")
 def get_news():
     sym = request.args.get("sym", "ALL")
-    targets = ["NQ=F", "GC=F", "BTC-USD"] if sym == "ALL" else [SYMBOLS.get(sym, SYMBOLS["US100"])["yf"]]
+    q_txt = NEWS_QUERY_MAP.get(sym, NEWS_QUERY_MAP["ALL"])
     items = []
-    for q in targets:
-        try:
-            url = f"https://query1.finance.yahoo.com/v1/finance/search?q={q}&quotesCount=0&newsCount=4"
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(req, timeout=4) as resp:
-                data = json.loads(resp.read().decode("utf-8"))
-            for n in data.get("news", [])[:3]:
-                ts = n.get("providerPublishTime")
-                tstr = datetime.fromtimestamp(ts, KST).strftime("%m/%d %H:%M") if ts else ""
-                items.append({
-                    "title": n.get("title", ""),
-                    "publisher": n.get("publisher", "Market"),
-                    "time": tstr,
-                    "link": n.get("link", ""),
-                    "sym": q,
-                })
-        except Exception:
-            pass
-    return jsonify(ok=True, sym=sym, items=items[:6])
+    try:
+        url = f"https://news.google.com/rss/search?q={quote(q_txt)}&hl=ko&gl=KR&ceid=KR:ko"
+        r = requests.get(url, headers={"User-Agent": "Mozilla/5.0"}, timeout=5)
+        r.raise_for_status()
+        root = ET.fromstring(r.content)
+        for item in root.findall("./channel/item")[:5]:
+            title = (item.findtext("title") or "").strip()
+            pub_el = item.find("source")
+            publisher = pub_el.text.strip() if pub_el is not None and pub_el.text else "경제뉴스"
+            if " - " in title:
+                title = title.rsplit(" - ", 1)[0].strip()
+            desc_raw = item.findtext("description") or ""
+            summary = re.sub(r"<[^>]+>", " ", desc_raw)
+            summary = re.sub(r"\s+", " ", summary).strip()
+            if len(summary) > 120:
+                summary = summary[:117] + "..."
+            pub_date = item.findtext("pubDate") or ""
+            tstr = pub_date[5:16] if len(pub_date) > 16 else ""
+            items.append({
+                "title": title,
+                "publisher": publisher,
+                "time": tstr,
+                "summary": summary or title,
+            })
+    except Exception:
+        pass
+    return jsonify(ok=True, sym=sym, items=items)
 
 
 @app.get("/api/quote")
