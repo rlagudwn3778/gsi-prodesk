@@ -576,7 +576,7 @@ def quote():
         for o, c, h, l in zip(q.get("open", []), q.get("close", []), q.get("high", []), q.get("low", [])):
             if None not in (o, c, h, l):
                 raw_candles.append((float(o), float(c), float(h), float(l)))
-        raw_candles = raw_candles[-165:]
+        raw_candles = raw_candles[-300:]
         if not raw_candles:
             raise ValueError("no candles")
 
