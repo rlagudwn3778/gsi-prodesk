@@ -386,10 +386,17 @@ def get_license():
 def admin_list():
     staff_id = unquote(request.headers.get("X-Staff-Id", ""))
     passcode = request.headers.get("X-Staff-Pass", "")
-    if not verify_staff_or_master(staff_id, passcode):
+    auth = verify_staff_or_master(staff_id, passcode)
+    if not auth:
         return jsonify(ok=False, error="직원 인증이 만료되었거나 차단되었습니다."), 401
     conn = get_db()
-    rows = conn.execute("SELECT * FROM licenses ORDER BY updated_at DESC").fetchall()
+    if auth["role"] == "master":
+        rows = conn.execute("SELECT * FROM licenses ORDER BY updated_at DESC").fetchall()
+    else:
+        rows = conn.execute(
+            "SELECT * FROM licenses WHERE created_by = ? ORDER BY updated_at DESC",
+            (auth["staffId"],),
+        ).fetchall()
     conn.close()
     return jsonify(ok=True, items=[row_to_dict(r) for r in rows])
 
@@ -457,6 +464,9 @@ def admin_toggle():
     if not row:
         conn.close()
         return jsonify(ok=False, error="not found"), 404
+    if auth["role"] != "master" and row["created_by"] != auth["staffId"]:
+        conn.close()
+        return jsonify(ok=False, error="본인이 등록한 고객만 제어할 수 있습니다."), 403
     now = datetime.now(KST)
     if action == "lock":
         conn.execute("UPDATE licenses SET locked = 1, updated_at = ? WHERE uid = ?", (now.isoformat(), uid))

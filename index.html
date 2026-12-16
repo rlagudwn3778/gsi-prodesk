@@ -853,11 +853,17 @@ async function loadCustomerList() {
   const box = document.getElementById('custListBox');
   if (!d.ok) { box.textContent = d.error; return; }
   cachedCustomers = d.items || [];
-  const creators = [...new Set(cachedCustomers.map(x => x.createdBy || 'MASTER'))];
   const sel = document.getElementById('custStaffFilter');
-  const prev = sel.value;
-  sel.innerHTML = '<option value="">전체 담당자 보기</option>' + creators.map(c => `<option value="${c}">${c}</option>`).join('');
-  if (creators.includes(prev)) sel.value = prev;
+  if (state.role === 'master') {
+    sel.style.display = 'block';
+    const creators = [...new Set(cachedCustomers.map(x => x.createdBy || 'MASTER'))];
+    const prev = sel.value;
+    sel.innerHTML = '<option value="">전체 담당자 보기</option>' + creators.map(c => `<option value="${c}">${c}</option>`).join('');
+    if (creators.includes(prev)) sel.value = prev;
+  } else {
+    sel.style.display = 'none';
+    sel.value = '';
+  }
   renderCustomerList();
 }
 
