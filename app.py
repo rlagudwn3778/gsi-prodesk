@@ -208,6 +208,27 @@ def home():
     return resp
 
 
+@app.get("/manifest.webmanifest")
+def manifest_file():
+    resp = send_from_directory(".", "manifest.webmanifest", mimetype="application/manifest+json")
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
+
+
+@app.get("/icon-192.png")
+def icon_192():
+    resp = send_from_directory(".", "icon-192.png", mimetype="image/png")
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
+
+
+@app.get("/icon-512.png")
+def icon_512():
+    resp = send_from_directory(".", "icon-512.png", mimetype="image/png")
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
+
+
 @app.get("/api/load")
 def load():
     return jsonify(ok=True)

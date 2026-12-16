@@ -3,6 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="GSI Pro-Desk">
+<meta name="theme-color" content="#060911">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
 <title>GSI × Culture Capital · Pro-Desk</title>
 <style>
   :root {
@@ -257,6 +263,7 @@
       </div>
     </div>
     <div class="top-actions">
+      <button class="gear-btn" id="installBtn" onclick="openInstallModal()" title="바탕화면 앱 추가" style="font-size:11px; padding:5px 8px; width:auto; display:none;">📲 앱 추가</button>
       <span class="pill-uid" id="uidPill">STAFF</span>
       <button class="gear-btn" id="gearBtn" onclick="openStaffModal()" title="팀장 관리자" style="display:none;">⚙️</button>
     </div>
@@ -506,6 +513,30 @@
     </div>
 
     <button class="btn-soft" onclick="closeStaffModal()">닫기</button>
+  </div>
+</div>
+
+<div class="modal-bg" id="installModal" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal-box" style="max-width:400px;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div style="font-size:15px; font-weight:800; color:var(--gold-strong);">📲 폰 바탕화면에 앱으로 추가</div>
+      <button class="btn-soft" onclick="document.getElementById('installModal').classList.remove('show')" style="padding:4px 9px; font-size:11px;">✕</button>
+    </div>
+    <div style="font-size:12px; color:var(--muted); line-height:1.55;">
+      별도 설치 없이 현재 전용창 링크 그대로 바탕화면에 <b>GSI Pro-Desk</b> 아이콘을 추가하면, 다음부터 주소창 없는 전체화면 앱으로 바로 열립니다.
+    </div>
+    <button class="btn-soft gold" id="nativeInstallBtn" onclick="triggerNativeInstall()" style="display:none; padding:11px;">⚡ 원터치로 바탕화면에 추가하기</button>
+    <div style="background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:11px; padding:11px; font-size:12px; line-height:1.6;">
+      <div style="font-weight:700; color:#fff; margin-bottom:4px;">🍎 아이폰 (Safari)</div>
+      1. 화면 하단 <b>공유 아이콘(⬆️)</b> 터치<br>
+      2. 아래로 내려 <b>「홈 화면에 추가」</b> → 오른쪽 위 <b>「추가」</b>
+    </div>
+    <div style="background:rgba(255,255,255,0.04); border:1px solid var(--border); border-radius:11px; padding:11px; font-size:12px; line-height:1.6;">
+      <div style="font-weight:700; color:#fff; margin-bottom:4px;">🤖 안드로이드 (Chrome · 삼성인터넷)</div>
+      1. 우측 상단 <b>점 3개(⋮)</b> 또는 하단 메뉴 터치<br>
+      2. <b>「홈 화면에 추가」</b> 또는 <b>「앱 설치」</b> 선택
+    </div>
+    <button class="btn-soft" onclick="document.getElementById('installModal').classList.remove('show')">닫기</button>
   </div>
 </div>
 
@@ -1238,7 +1269,32 @@ async function toggleStaff(staffId, action) {
   loadStaffList();
 }
 
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  const nb = document.getElementById('nativeInstallBtn');
+  if (nb) nb.style.display = 'block';
+});
+
+function openInstallModal() {
+  document.getElementById('installModal').classList.add('show');
+}
+
+async function triggerNativeInstall() {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  document.getElementById('installModal').classList.remove('show');
+}
+
 (async function init() {
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  if (!isStandalone) {
+    const ib = document.getElementById('installBtn');
+    if (ib) ib.style.display = 'inline-flex';
+  }
   await loadPresets();
   await checkLicense();
   renderSymbolStrip();
