@@ -12,7 +12,7 @@ import requests
 
 app = Flask(__name__, static_folder=".")
 
-DB_PATH = os.environ.get("GSI_DB_PATH", "/tmp/gsi_licenses.db")
+DB_PATH = os.environ.get("GSI_DB_PATH") or ("/var/data/gsi_licenses.db" if os.path.isdir("/var/data") else "/tmp/gsi_licenses.db")
 MASTER_PIN = os.environ.get("GSI_MASTER_PIN", "51225875")
 KST = timezone(timedelta(hours=9))
 
