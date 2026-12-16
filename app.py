@@ -11,7 +11,7 @@ import requests
 app = Flask(__name__, static_folder=".")
 
 DB_PATH = os.environ.get("GSI_DB_PATH", "/tmp/gsi_licenses.db")
-MASTER_PIN = os.environ.get("GSI_MASTER_PIN", "captain2026")
+MASTER_PIN = os.environ.get("GSI_MASTER_PIN", "51225875")
 KST = timezone(timedelta(hours=9))
 
 SYMBOL_MAP = {
