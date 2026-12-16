@@ -302,10 +302,14 @@
     </div>
 
     <div class="chart-wrap">
-      <div class="ohlc-tip" id="ohlcTip">캔들을 터치하면 시가/고가/저가/종가가 표시됩니다</div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:0 6px 2px;">
+        <div class="ohlc-tip" id="ohlcTip" style="padding:0;">캔들을 터치하면 OHLC 표시</div>
+        <span id="pfBadge" style="font-size:9.5px; font-weight:800; color:var(--gold-strong);">트레이딩뷰 기준</span>
+      </div>
+      <div id="indLegend" style="font-family:'JetBrains Mono',monospace; font-size:9.5px; padding:0 6px 4px; display:flex; flex-wrap:wrap; gap:8px; min-height:15px;"></div>
       <svg class="chart" id="chartSvg" viewBox="0 0 400 215" preserveAspectRatio="none"></svg>
       <div id="macdWrap" style="display:none; border-top:1px solid rgba(255,255,255,0.08); margin-top:4px; padding-top:4px;">
-        <div style="font-family:'JetBrains Mono',monospace; font-size:9.5px; color:#8b9bb4; padding:0 6px;">MACD (12, 26, 9)</div>
+        <div id="subIndTitle" style="font-family:'JetBrains Mono',monospace; font-size:9.5px; color:#8b9bb4; padding:0 6px;">MACD (12, 26, 9)</div>
         <svg id="macdSvg" viewBox="0 0 400 72" preserveAspectRatio="none" style="width:100%; height:72px; display:block;"></svg>
       </div>
     </div>
@@ -439,11 +443,25 @@
     </div>
 
     <div id="adminIndTab" style="display:none; flex-direction:column; gap:8px;">
-      <div class="fld"><label>새 지표 프리셋 이름 (예: 박승민 팀장 단타)</label><input id="newIndName" placeholder="지표 이름 입력"></div>
+      <div style="display:grid; grid-template-columns:2fr 1fr; gap:6px;">
+        <div class="fld"><label>지표 이름</label><input id="newIndName" placeholder="예: 나스닥 단타"></div>
+        <div class="fld"><label>기준 플랫폼</label>
+          <select id="newIndPlatform">
+            <option value="트레이딩뷰">트레이딩뷰</option>
+            <option value="MTR">MTR</option>
+            <option value="MT5">MT5</option>
+          </select>
+        </div>
+      </div>
       <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
-        <div class="fld"><label>단기 EMA</label><input id="newIndFast" type="number" min="2" max="50" value="5"></div>
-        <div class="fld"><label>장기 EMA</label><input id="newIndSlow" type="number" min="5" max="120" value="20"></div>
-        <div class="fld"><label>밴드 폭(0=끔)</label><input id="newIndBand" type="number" min="0" max="3" step="0.1" value="0.4"></div>
+        <div class="fld"><label>이평선 방식</label><select id="newIndMaType"><option value="MA">단순(MA)</option><option value="EMA">지수(EMA)</option></select></div>
+        <div class="fld"><label>단기선 (0=끔)</label><input id="newIndFast" type="number" min="0" max="200" value="60"></div>
+        <div class="fld"><label>장기선 (0=끔)</label><input id="newIndSlow" type="number" min="0" max="200" value="120"></div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
+        <div class="fld"><label>볼밴 기간(0=끔)</label><input id="newIndBbPer" type="number" min="0" max="120" value="60"></div>
+        <div class="fld"><label>볼밴 배수</label><input id="newIndBand" type="number" min="0" max="4" step="0.1" value="0.5"></div>
+        <div class="fld"><label>하단 보조지표</label><select id="newIndSub"><option value="none">없음</option><option value="macd">MACD(12,26,9)</option><option value="rsi">RSI(14)</option></select></div>
       </div>
       <button class="btn-soft gold" onclick="addNewPreset()">프리셋 목록에 바로 추가</button>
     </div>
@@ -561,6 +579,8 @@ function setPlatform(pf, btn) {
   state.platform = pf;
   document.querySelectorAll('#platformBar .tf-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
+  const mapNm = { TV: '트레이딩뷰 기준', MTR: 'MTR 기준', MT5: 'MT5 기준' };
+  document.getElementById('pfBadge').textContent = mapNm[pf] || '트레이딩뷰 기준';
   refreshPresetDropdown();
   renderChart();
 }
@@ -771,6 +791,31 @@ function showOhlc(idx) {
   document.getElementById('ohlcTip').textContent = `시 ${c[0]} · 고 ${c[2]} · 저 ${c[3]} · 종 ${c[1]}`;
 }
 
+function calcSmaBbSeries(allCloses, period, mult, showN) {
+  const sma = [], up = [], lo = [];
+  for (let i = 0; i < allCloses.length; i++) {
+    const w = allCloses.slice(Math.max(0, i - period + 1), i + 1);
+    const m = w.reduce((a, b) => a + b, 0) / w.length;
+    const sd = Math.sqrt(w.reduce((a, x) => a + (x - m) ** 2, 0) / w.length);
+    sma.push(m); up.push(m + mult * sd); lo.push(m - mult * sd);
+  }
+  return { sma: sma.slice(-showN), up: up.slice(-showN), lo: lo.slice(-showN) };
+}
+
+function calcRsiSeries(allCloses, period, showN) {
+  const rsi = [50];
+  let avgG = 0, avgL = 0;
+  for (let i = 1; i < allCloses.length; i++) {
+    const ch = allCloses[i] - allCloses[i - 1];
+    const g = ch > 0 ? ch : 0, l = ch < 0 ? -ch : 0;
+    if (i <= period) { avgG += g / period; avgL += l / period; }
+    else { avgG = (avgG * (period - 1) + g) / period; avgL = (avgL * (period - 1) + l) / period; }
+    const rs = avgL === 0 ? 100 : avgG / avgL;
+    rsi.push(100 - 100 / (1 + rs));
+  }
+  return rsi.slice(-showN);
+}
+
 function renderChart() {
   const q = state.quote; if (!q) return;
   const lvl = getEffectiveLevels();
@@ -782,17 +827,22 @@ function renderChart() {
   const toY = v => +(196 - ((v - minV) / (maxV - minV)) * 176).toFixed(1);
   const yTp = toY(lvl.tp), yEn = toY(lvl.entry), ySl = toY(lvl.sl);
   let svg = '';
+  let legendHtml = '';
 
   for (let g = 30; g <= 180; g += 38) svg += `<line x1="0" y1="${g}" x2="400" y2="${g}" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>`;
   if (yEn > yTp) svg += `<rect x="0" y="${yTp}" width="400" height="${yEn - yTp}" fill="rgba(16,185,129,0.08)"/>`;
   if (ySl > yEn) svg += `<rect x="0" y="${yEn}" width="400" height="${ySl - yEn}" fill="rgba(244,63,94,0.08)"/>`;
 
   const n = candles.length, stepX = 278 / n, closes = candles.map(c => c[1]);
+  const allCloses = q.all_closes || closes;
   const allPfPresets = [].concat(PLATFORM_PRESETS.MTR, PLATFORM_PRESETS.MT5);
   const customP = state.customPresets.find(p => p.id === state.preset) || allPfPresets.find(p => p.id === state.preset);
   const macdWrap = document.getElementById('macdWrap');
+  const fmtL = v => Number(v).toLocaleString(undefined, { minimumFractionDigits: lvl.dec, maximumFractionDigits: lvl.dec });
+
   if (state.preset === 'staff_ma_bb_macd' && q.ma60 && q.ma120) {
     macdWrap.style.display = 'block';
+    document.getElementById('subIndTitle').textContent = 'MACD (12, 26, 9)';
     const ma60Pts = q.ma60.map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(v)}`).join(' ');
     const ma120Pts = q.ma120.map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(v)}`).join(' ');
     const bbUpPts = q.bbUp.map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(v)}`).join(' ');
@@ -801,31 +851,59 @@ function renderChart() {
     svg += `<polyline fill="none" stroke="#22c55e" stroke-width="1.1" points="${bbLoPts}"/>`;
     svg += `<polyline fill="none" stroke="#ec4899" stroke-width="1.6" points="${ma60Pts}"/>`;
     svg += `<polyline fill="none" stroke="#3b82f6" stroke-width="1.6" points="${ma120Pts}"/>`;
+    legendHtml = `<span style="color:#ec4899;">● MA60 ${fmtL(q.ma60[n-1])}</span><span style="color:#3b82f6;">● MA120 ${fmtL(q.ma120[n-1])}</span><span style="color:#22c55e;">● BB(60,0.5)</span>`;
     renderMacd(q, n, stepX);
+  } else if (customP) {
+    const cfg = customP.config || {};
+    const maType = cfg.maType || 'EMA';
+    const fastP = cfg.fast !== undefined ? cfg.fast : (customP.emaFast || 5);
+    const slowP = cfg.slow !== undefined ? cfg.slow : (customP.emaSlow || 20);
+    const bbPer = cfg.bbPer !== undefined ? cfg.bbPer : (customP.bandMult > 0 ? 20 : 0);
+    const bbMult = customP.bandMult || 0;
+    const sub = cfg.sub || 'none';
+
+    if (fastP > 0) {
+      const fArr = maType === 'MA' ? calcSmaBbSeries(allCloses, fastP, 0, n).sma : calcEmaSeries(allCloses, fastP).slice(-n);
+      svg += `<polyline fill="none" stroke="#ec4899" stroke-width="1.5" points="${fArr.map((e, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(e)}`).join(' ')}"/>`;
+      legendHtml += `<span style="color:#ec4899;">● ${maType}${fastP} ${fmtL(fArr[n-1])}</span>`;
+    }
+    if (slowP > 0) {
+      const sArr = maType === 'MA' ? calcSmaBbSeries(allCloses, slowP, 0, n).sma : calcEmaSeries(allCloses, slowP).slice(-n);
+      svg += `<polyline fill="none" stroke="#3b82f6" stroke-width="1.5" points="${sArr.map((e, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(e)}`).join(' ')}"/>`;
+      legendHtml += `<span style="color:#3b82f6;">● ${maType}${slowP} ${fmtL(sArr[n-1])}</span>`;
+    }
+    if (bbPer > 0 && bbMult > 0) {
+      const bb = calcSmaBbSeries(allCloses, bbPer, bbMult, n);
+      svg += `<polyline fill="none" stroke="#22c55e" stroke-width="1.1" points="${bb.up.map((e, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(e)}`).join(' ')}"/>`;
+      svg += `<polyline fill="none" stroke="#22c55e" stroke-width="1.1" points="${bb.lo.map((e, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(e)}`).join(' ')}"/>`;
+      legendHtml += `<span style="color:#22c55e;">● BB(${bbPer},${bbMult})</span>`;
+    }
+    if (sub === 'macd' && q.macdLine) {
+      macdWrap.style.display = 'block';
+      document.getElementById('subIndTitle').textContent = 'MACD (12, 26, 9)';
+      renderMacd(q, n, stepX);
+    } else if (sub === 'rsi') {
+      macdWrap.style.display = 'block';
+      const rArr = calcRsiSeries(allCloses, 14, n);
+      document.getElementById('subIndTitle').textContent = `RSI (14) · ${rArr[n-1].toFixed(1)}`;
+      renderRsi(rArr, stepX);
+    } else {
+      macdWrap.style.display = 'none';
+    }
   } else {
     macdWrap.style.display = 'none';
-  }
-  if (state.preset !== 'staff_ma_bb_macd' && customP && customP.emaFast) {
-    const fPts = calcEmaSeries(closes, customP.emaFast).map((e, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(e)}`).join(' ');
-    const sPts = calcEmaSeries(closes, customP.emaSlow).map((e, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(e)}`).join(' ');
-    svg += `<polyline fill="none" stroke="#f6d878" stroke-width="1.5" points="${fPts}"/>`;
-    svg += `<polyline fill="none" stroke="#38bdf8" stroke-width="1.4" points="${sPts}"/>`;
-    if (customP.bandMult > 0) {
-      const uPts = candles.map((c, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(c[2] + q.atr * customP.bandMult)}`).join(' ');
-      const lPts = candles.map((c, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(c[3] - q.atr * customP.bandMult)}`).join(' ');
-      svg += `<polyline fill="none" stroke="rgba(229,193,88,0.45)" stroke-width="1" stroke-dasharray="3 2" points="${uPts}"/>`;
-      svg += `<polyline fill="none" stroke="rgba(229,193,88,0.45)" stroke-width="1" stroke-dasharray="3 2" points="${lPts}"/>`;
+    if (state.preset === 'scalp') {
+      const bb = calcSmaBbSeries(allCloses, 20, 2.0, n);
+      svg += `<polyline fill="none" stroke="#22c55e" stroke-width="1.1" stroke-dasharray="3 2" points="${bb.up.map((e, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(e)}`).join(' ')}"/>`;
+      svg += `<polyline fill="none" stroke="#22c55e" stroke-width="1.1" stroke-dasharray="3 2" points="${bb.lo.map((e, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(e)}`).join(' ')}"/>`;
+      legendHtml = `<span style="color:#22c55e;">● BB(20, 2.0)</span>`;
+    } else if (q.ema && q.ema.length === n) {
+      const emaCol = state.preset === 'trend' ? '#f6d878' : '#38bdf8';
+      svg += `<polyline fill="none" stroke="${emaCol}" stroke-width="1.5" points="${q.ema.map((e, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(e)}`).join(' ')}"/>`;
+      legendHtml = `<span style="color:${emaCol};">● EMA9 ${fmtL(q.ema[n-1])}</span>`;
     }
-  } else if (state.preset !== 'staff_ma_bb_macd' && state.preset === 'scalp') {
-    const uPts = candles.map((c, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(c[2] + q.atr * 0.35)}`).join(' ');
-    const lPts = candles.map((c, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(c[3] - q.atr * 0.35)}`).join(' ');
-    svg += `<polyline fill="none" stroke="rgba(56,189,248,0.55)" stroke-width="1.2" stroke-dasharray="3 2" points="${uPts}"/>`;
-    svg += `<polyline fill="none" stroke="rgba(56,189,248,0.55)" stroke-width="1.2" stroke-dasharray="3 2" points="${lPts}"/>`;
-  } else if (state.preset !== 'staff_ma_bb_macd' && q.ema && q.ema.length === n) {
-    const emaCol = state.preset === 'trend' ? '#f6d878' : '#38bdf8';
-    const emaPts = q.ema.map((e, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(e)}`).join(' ');
-    svg += `<polyline fill="none" stroke="${emaCol}" stroke-width="1.5" points="${emaPts}"/>`;
   }
+  document.getElementById('indLegend').innerHTML = legendHtml;
 
   candles.forEach((c, i) => {
     const [o, cl, h, l] = c, x = 8 + i * stepX + stepX / 2, up = cl >= o, col = up ? '#10b981' : '#f43f5e';
@@ -860,6 +938,14 @@ function renderMacd(q, n, stepX) {
   msvg += `<polyline fill="none" stroke="#38bdf8" stroke-width="1.3" points="${mPts}"/>`;
   msvg += `<polyline fill="none" stroke="#f59e0b" stroke-width="1.3" points="${sPts}"/>`;
   document.getElementById('macdSvg').innerHTML = msvg;
+}
+
+function renderRsi(rArr, stepX) {
+  let rsvg = `<line x1="0" y1="20" x2="400" y2="20" stroke="rgba(244,63,94,0.3)" stroke-dasharray="3 2"/>`;
+  rsvg += `<line x1="0" y1="52" x2="400" y2="52" stroke="rgba(16,185,129,0.3)" stroke-dasharray="3 2"/>`;
+  const pts = rArr.map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${(66 - (v / 100) * 60).toFixed(1)}`).join(' ');
+  rsvg += `<polyline fill="none" stroke="#a855f7" stroke-width="1.5" points="${pts}"/>`;
+  document.getElementById('macdSvg').innerHTML = rsvg;
 }
 
 function updateLotsUI() {
@@ -905,12 +991,26 @@ async function saveCustomer() {
 }
 
 async function addNewPreset() {
+  const rawName = document.getElementById('newIndName').value.trim();
+  const pf = document.getElementById('newIndPlatform').value;
+  if (!rawName) return;
+  const fullName = `${rawName}-${pf}`;
+  const fast = Number(document.getElementById('newIndFast').value);
+  const slow = Number(document.getElementById('newIndSlow').value);
+  const bbPer = Number(document.getElementById('newIndBbPer').value);
+  const bandMult = parseFloat(document.getElementById('newIndBand').value);
   const body = {
     staffId: state.staffId, passcode: state.passcode,
-    name: document.getElementById('newIndName').value.trim(),
-    emaFast: Number(document.getElementById('newIndFast').value),
-    emaSlow: Number(document.getElementById('newIndSlow').value),
-    bandMult: parseFloat(document.getElementById('newIndBand').value),
+    name: fullName,
+    emaFast: fast,
+    emaSlow: slow,
+    bandMult: bandMult,
+    config: {
+      platform: pf,
+      maType: document.getElementById('newIndMaType').value,
+      fast, slow, bbPer,
+      sub: document.getElementById('newIndSub').value,
+    }
   };
   const r = await fetch('api/admin/preset/add', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const d = await r.json();

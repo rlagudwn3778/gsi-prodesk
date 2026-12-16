@@ -75,10 +75,14 @@ def get_db():
             ema_fast INTEGER NOT NULL DEFAULT 5,
             ema_slow INTEGER NOT NULL DEFAULT 20,
             band_mult REAL NOT NULL DEFAULT 0.4,
+            config_json TEXT NOT NULL DEFAULT '{}',
             created_at TEXT NOT NULL
         )
         """
     )
+    pcols = [r[1] for r in conn.execute("PRAGMA table_info(presets)").fetchall()]
+    if "config_json" not in pcols:
+        conn.execute("ALTER TABLE presets ADD COLUMN config_json TEXT NOT NULL DEFAULT '{}'")
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS staff_accounts (
@@ -323,19 +327,21 @@ def list_presets():
     conn = get_db()
     rows = conn.execute("SELECT * FROM presets ORDER BY created_at ASC").fetchall()
     conn.close()
-    return jsonify(
-        ok=True,
-        items=[
-            {
-                "id": r["id"],
-                "name": r["name"],
-                "emaFast": r["ema_fast"],
-                "emaSlow": r["ema_slow"],
-                "bandMult": r["band_mult"],
-            }
-            for r in rows
-        ],
-    )
+    out = []
+    for r in rows:
+        try:
+            cfg = json.loads(r["config_json"] or "{}") if "config_json" in r.keys() else {}
+        except Exception:
+            cfg = {}
+        out.append({
+            "id": r["id"],
+            "name": r["name"],
+            "emaFast": r["ema_fast"],
+            "emaSlow": r["ema_slow"],
+            "bandMult": r["band_mult"],
+            "config": cfg,
+        })
+    return jsonify(ok=True, items=out)
 
 
 @app.post("/api/admin/preset/add")
@@ -351,15 +357,16 @@ def add_preset():
     ema_fast = max(2, int(data.get("emaFast", 5)))
     ema_slow = max(3, int(data.get("emaSlow", 20)))
     band_mult = max(0.0, float(data.get("bandMult", 0.4)))
+    cfg = data.get("config") or {}
     conn = get_db()
     conn.execute(
-        "INSERT INTO presets (id, name, ema_fast, ema_slow, band_mult, created_at) VALUES (?, ?, ?, ?, ?, ?)",
-        (pid, name, ema_fast, ema_slow, band_mult, datetime.now(KST).isoformat()),
+        "INSERT INTO presets (id, name, ema_fast, ema_slow, band_mult, config_json, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (pid, name, ema_fast, ema_slow, band_mult, json.dumps(cfg, ensure_ascii=False), datetime.now(KST).isoformat()),
     )
     conn.commit()
     conn.close()
-    log_activity(auth["staffId"], auth["staffName"], "지표 추가", f"{name} (EMA {ema_fast}/{ema_slow})")
-    return jsonify(ok=True, item={"id": pid, "name": name, "emaFast": ema_fast, "emaSlow": ema_slow, "bandMult": band_mult})
+    log_activity(auth["staffId"], auth["staffName"], "지표 추가", f"{name}")
+    return jsonify(ok=True, item={"id": pid, "name": name, "emaFast": ema_fast, "emaSlow": ema_slow, "bandMult": band_mult, "config": cfg})
 
 
 @app.get("/api/license")
@@ -573,6 +580,7 @@ def quote():
             ok=True, live=True, sym=sym, yf_sym=yf_sym, tf=tf, dec=dec,
             price=round(price, dec), chg_pct=chg_pct, entry=entry, tp=tp, sl=sl, atr=round(atr, dec),
             raw_candles=[[round(o, dec), round(c, dec), round(h, dec), round(l, dec)] for (o, c, h, l) in vis_candles],
+            all_closes=[round(x, dec) for x in closes_all],
             ema=ema9,
             ma60=ma60[-show_n:],
             ma120=ma120[-show_n:],
