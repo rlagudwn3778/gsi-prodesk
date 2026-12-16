@@ -489,6 +489,32 @@ def admin_toggle():
     return jsonify(ok=True)
 
 
+@app.get("/api/news")
+def get_news():
+    sym = request.args.get("sym", "ALL")
+    targets = ["NQ=F", "GC=F", "BTC-USD"] if sym == "ALL" else [SYMBOLS.get(sym, SYMBOLS["US100"])["yf"]]
+    items = []
+    for q in targets:
+        try:
+            url = f"https://query1.finance.yahoo.com/v1/finance/search?q={q}&quotesCount=0&newsCount=4"
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, timeout=4) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            for n in data.get("news", [])[:3]:
+                ts = n.get("providerPublishTime")
+                tstr = datetime.fromtimestamp(ts, KST).strftime("%m/%d %H:%M") if ts else ""
+                items.append({
+                    "title": n.get("title", ""),
+                    "publisher": n.get("publisher", "Market"),
+                    "time": tstr,
+                    "link": n.get("link", ""),
+                    "sym": q,
+                })
+        except Exception:
+            pass
+    return jsonify(ok=True, sym=sym, items=items[:6])
+
+
 @app.get("/api/quote")
 def quote():
     uid = request.args.get("uid", "").strip()
