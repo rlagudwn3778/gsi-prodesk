@@ -604,7 +604,7 @@ let state = {
 
 const JEJU04_PRESET = () => ({
   id: 'jeju04_bb60_macd',
-  name: (state.staffId || state.role === 'master') ? '🎯 [제주04 전용] BB60 + MACD Signal V1.1' : '🎯 BB60 + MACD Signal V1.1'
+  name: (state.staffId || state.role === 'master') ? '🎯 [제주04 전용] BB60 + MACD Signal V1.4' : '🎯 BB60 + MACD Signal V1.4'
 });
 
 function hasJeju04Access() {
@@ -885,7 +885,7 @@ function getEffectiveLevels() {
   const dec = q.dec;
   if (state.preset === 'jeju04_bb60_macd' && state.tpSlMode === 'auto') {
     const allC = q.all_closes || q.raw_candles.map(c => c[1]);
-    const j = calcJeju04Signal(allC, q.raw_candles.length);
+    const j = calcJeju04Signal(allC, q.raw_candles.length, q.raw_candles);
     const rr = 1.0;
     if (j.hasSignal) {
       const slDist = Math.max(Math.abs(j.lastEntry - j.lastSl), 0.0001);
@@ -997,7 +997,7 @@ function calcRsiSeries(allCloses, period, showN) {
   return rsi.slice(-showN);
 }
 
-function calcJeju04Signal(allCloses, showN) {
+function calcJeju04Signal(allCloses, showN, rawCandles) {
   const len = allCloses.length;
   const bb = calcSmaBbSeries(allCloses, 60, 0.5, len);
   const sma120 = calcSmaBbSeries(allCloses, 120, 0, len).sma;
@@ -1007,7 +1007,9 @@ function calcJeju04Signal(allCloses, showN) {
   const macdLine = ema12.map((v, i) => v - ema26[i]);
   const signalLine = calcEmaSeries(macdLine, 9);
 
+  const rawStart = rawCandles ? (len - rawCandles.length) : len;
   const signals = new Array(len).fill(null);
+  const exitInfos = new Array(len).fill(null);
   const tpSegments = [];
   let activeSeg = null;
   let longWaitBar = null, shortWaitBar = null;
@@ -1017,16 +1019,29 @@ function calcJeju04Signal(allCloses, showN) {
   for (let i = 1; i < len; i++) {
     const close = allCloses[i];
     const prevClose = allCloses[i - 1];
+    const rc = (rawCandles && i >= rawStart) ? rawCandles[i - rawStart] : null;
+    const high = rc ? rc[2] : close;
+    const low = rc ? rc[3] : close;
     const up = bb.up[i], lo = bb.lo[i];
 
     if (pos === 1) {
       if (activeSeg) activeSeg.x2 = i;
-      if (close >= takeProfit) { pos = 0; activeSeg = null; }
-      else if (close < lo) { pos = 0; signals[i] = 'LONG_SL'; activeSeg = null; }
+      if (high >= takeProfit) {
+        pos = 0; activeSeg = null;
+        exitInfos[i] = { type: 'LONG TP', price: takeProfit };
+      } else if (close < lo) {
+        pos = 0; activeSeg = null;
+        exitInfos[i] = { type: 'LONG SL', price: close };
+      }
     } else if (pos === -1) {
       if (activeSeg) activeSeg.x2 = i;
-      if (close <= takeProfit) { pos = 0; activeSeg = null; }
-      else if (close > up) { pos = 0; signals[i] = 'SHORT_SL'; activeSeg = null; }
+      if (low <= takeProfit) {
+        pos = 0; activeSeg = null;
+        exitInfos[i] = { type: 'SHORT TP', price: takeProfit };
+      } else if (close > up) {
+        pos = 0; activeSeg = null;
+        exitInfos[i] = { type: 'SHORT SL', price: close };
+      }
     }
 
     if (pos === 0) {
@@ -1081,6 +1096,7 @@ function calcJeju04Signal(allCloses, showN) {
     sma120: sma120.slice(-showN),
     sma240: sma240.slice(-showN),
     signals: signals.slice(-showN),
+    exitInfos: exitInfos.slice(-showN),
     tpSegments: tpSegments.map(s => ({ x1: s.x1 - baseIdx, x2: s.x2 - baseIdx, tp: s.tp })).filter(s => s.x2 >= 0),
     active: pos !== 0,
     hasSignal: lastEntry > 0,
@@ -1163,8 +1179,8 @@ function renderChart() {
 
   if (state.preset === 'jeju04_bb60_macd') {
     macdWrap.style.display = 'block';
-    document.getElementById('subIndTitle').textContent = 'MACD (12, 26, 9) · BB60 Signal V1.1';
-    const jAll = calcJeju04Signal(allCloses, total);
+    document.getElementById('subIndTitle').textContent = 'MACD (12, 26, 9) · BB60 Signal V1.4';
+    const jAll = calcJeju04Signal(allCloses, total, allCandles);
     const j = {
       bbUp: jAll.bbUp.slice(start, end),
       bbMid: jAll.bbMid.slice(start, end),
@@ -1172,6 +1188,7 @@ function renderChart() {
       sma120: jAll.sma120.slice(start, end),
       sma240: jAll.sma240.slice(start, end),
       signals: jAll.signals.slice(start, end),
+      exitInfos: jAll.exitInfos.slice(start, end),
     };
     const upPts = j.bbUp.map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(v)}`);
     const loPts = j.bbLo.map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(v)}`);
@@ -1206,10 +1223,16 @@ function renderChart() {
       } else if (sig === 'HIDDEN_SHORT') {
         const py = Math.max(10, yh - 14);
         postCandleSvg += `<rect x="${x-24}" y="${py-7}" width="48" height="14" rx="3" fill="#facc15"/><text x="${x}" y="${py+2.5}" text-anchor="middle" fill="#111827" font-size="6.8" font-weight="900">H·SHORT</text>`;
-      } else if (sig === 'LONG_SL' || sig === 'SHORT_SL') {
-        const py = sig === 'LONG_SL' ? Math.max(12, yh - 10) : Math.min(204, yl + 10);
-        postCandleSvg += `<text x="${x}" y="${py}" text-anchor="middle" fill="#ef4444" font-size="8" font-weight="900">✕SL</text>`;
       }
+    });
+    j.exitInfos.forEach((ex, i) => {
+      if (!ex) return;
+      const x = +(8 + i * stepX + stepX / 2).toFixed(1);
+      const isTp = ex.type.endsWith('TP');
+      const bg = isTp ? '#16a34a' : '#dc2626';
+      const py = (ex.type === 'LONG TP' || ex.type === 'SHORT SL') ? Math.max(12, toY(ex.price) - 10) : Math.min(198, toY(ex.price) + 12);
+      const px = Math.min(340, Math.max(24, x));
+      postCandleSvg += `<rect x="${px-23}" y="${py-9}" width="46" height="18" rx="3" fill="${bg}"/><text x="${px}" y="${py-1.5}" text-anchor="middle" fill="#fff" font-size="6.2" font-weight="800">${ex.type}</text><text x="${px}" y="${py+6}" text-anchor="middle" fill="#fff" font-size="6" font-weight="700">${fmtL(ex.price)}</text>`;
     });
     renderMacd(qSlice, n, stepX, true);
   } else if (state.preset === 'staff_ma_bb_macd' && q.ma60 && q.ma120) {
