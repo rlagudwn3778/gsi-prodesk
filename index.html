@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>GSI × Culture Capital · Pro-Desk</title>
+<style>
+  :root {
+    --bg: #060911;
+    --bg-grad: radial-gradient(circle at 18% 0%, rgba(212,175,55,0.11), transparent 42%), radial-gradient(circle at 88% 12%, rgba(56,189,248,0.08), transparent 38%), #060911;
+    --panel: rgba(13, 19, 32, 0.88);
+    --panel-2: rgba(20, 28, 46, 0.78);
+    --border: rgba(255, 255, 255, 0.08);
+    --gold: #e5c158;
+    --gold-strong: #f6d878;
+    --gold-dim: rgba(229, 193, 88, 0.14);
+    --gold-border: rgba(229, 193, 88, 0.34);
+    --text: #f3f6fc;
+    --muted: #8b9bb4;
+    --green: #10b981;
+    --green-dim: rgba(16, 185, 129, 0.14);
+    --red: #f43f5e;
+    --red-dim: rgba(244, 63, 94, 0.14);
+    --blue: #38bdf8;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  body {
+    margin: 0;
+    background: var(--bg-grad);
+    color: var(--text);
+    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    padding: 14px 14px 36px;
+    line-height: 1.48;
+  }
+  .wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+
+  /* Header */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 12px 14px;
+    background: linear-gradient(135deg, rgba(20,27,45,0.95), rgba(10,14,24,0.95));
+    border: 1px solid var(--gold-border);
+    border-radius: 18px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.45);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .logo-box {
+    width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0;
+    background: linear-gradient(135deg, rgba(229,193,88,0.22), rgba(229,193,88,0.05));
+    border: 1px solid var(--gold-border);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .brand-title { font-size: 14px; font-weight: 800; letter-spacing: -0.2px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .brand-title .gold { color: var(--gold-strong); }
+  .brand-sub { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; margin-top: 2px; }
+  .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); display: inline-block; }
+  .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .pill-uid {
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700;
+    padding: 4px 8px; border-radius: 999px;
+    background: var(--gold-dim); color: var(--gold-strong); border: 1px solid var(--gold-border);
+  }
+  .gear-btn {
+    width: 32px; height: 32px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--panel-2); color: var(--text); font-size: 14px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  /* Symbol Strip */
+  .sym-strip {
+    display: flex; gap: 7px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none;
+  }
+  .sym-strip::-webkit-scrollbar { display: none; }
+  .sym-btn {
+    flex-shrink: 0; padding: 8px 12px; border-radius: 12px;
+    border: 1px solid var(--border); background: var(--panel);
+    color: var(--muted); font-size: 12px; font-weight: 700; cursor: pointer;
+    display: flex; flex-direction: column; align-items: flex-start; gap: 1px;
+    transition: all 0.15s ease;
+  }
+  .sym-btn span.sub { font-size: 10px; font-weight: 500; opacity: 0.78; }
+  .sym-btn.active {
+    background: linear-gradient(135deg, rgba(229,193,88,0.18), rgba(229,193,88,0.04));
+    border-color: var(--gold-border); color: var(--gold-strong);
+  }
+
+  /* Card */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 14px;
+    backdrop-filter: blur(12px);
+    position: relative;
+  }
+  .card.gold-card { border-color: var(--gold-border); }
+  .card-hd { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px; }
+  .card-title { font-size: 13px; font-weight: 800; color: var(--text); display: flex; align-items: center; gap: 6px; }
+  .badge {
+    font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px;
+    background: rgba(255,255,255,0.06); color: var(--muted); border: 1px solid var(--border);
+  }
+  .badge.gold { background: var(--gold-dim); color: var(--gold-strong); border-color: var(--gold-border); }
+  .badge.green { background: var(--green-dim); color: var(--green); border-color: rgba(16,185,129,0.3); }
+
+  /* Price Row */
+  .price-row { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 10px; gap: 8px; }
+  .price-big { font-family: 'JetBrains Mono', monospace; font-size: 23px; font-weight: 800; letter-spacing: -0.5px; font-variant-numeric: tabular-nums; }
+  .chg-pill {
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 700;
+    padding: 3px 8px; border-radius: 8px; margin-left: 6px; vertical-align: middle;
+  }
+  .chg-pill.up { background: var(--green-dim); color: var(--green); }
+  .chg-pill.dn { background: var(--red-dim); color: var(--red); }
+
+  /* Timeframe & Preset */
+  .tf-row { display: flex; gap: 5px; margin-bottom: 10px; }
+  .tf-btn {
+    flex: 1; padding: 6px 0; border-radius: 9px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.03); color: var(--muted);
+    font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .tf-btn.active { background: var(--gold-dim); border-color: var(--gold-border); color: var(--gold-strong); }
+
+  .preset-bar {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 8px 10px; border-radius: 11px; background: var(--panel-2); border: 1px solid var(--border);
+    margin-bottom: 10px;
+  }
+  .preset-bar label { font-size: 11px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+  .preset-select {
+    flex: 1; background: transparent; border: none; color: var(--gold-strong);
+    font-size: 12px; font-weight: 700; outline: none; text-align: right; cursor: pointer;
+  }
+  .preset-select option { background: #0f172a; color: #f8fafc; }
+
+  /* Chart SVG */
+  .chart-wrap {
+    background: linear-gradient(180deg, rgba(8,12,22,0.95), rgba(11,17,30,0.95));
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 14px;
+    padding: 8px 6px 4px;
+    position: relative;
+    overflow: hidden;
+  }
+  svg.chart { width: 100%; height: 215px; display: block; }
+
+  /* Lock Overlay */
+  .lock-overlay {
+    display: none; position: absolute; inset: 0; z-index: 10;
+    background: rgba(6, 9, 17, 0.86); backdrop-filter: blur(6px);
+    flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 20px;
+  }
+  .lock-overlay.show { display: flex; }
+  .lock-icon { font-size: 28px; margin-bottom: 6px; }
+  .lock-title { font-size: 14px; font-weight: 800; color: var(--gold-strong); margin-bottom: 4px; }
+  .lock-desc { font-size: 12px; color: var(--muted); max-width: 280px; }
+
+  /* TP/SL Control Panel */
+  .seg-row { display: flex; gap: 6px; background: rgba(0,0,0,0.28); padding: 4px; border-radius: 11px; border: 1px solid var(--border); margin-bottom: 10px; }
+  .seg-btn {
+    flex: 1; padding: 7px 6px; border: none; border-radius: 8px;
+    background: transparent; color: var(--muted); font-size: 11.5px; font-weight: 700; cursor: pointer;
+  }
+  .seg-btn.active { background: var(--gold-dim); color: var(--gold-strong); border: 1px solid var(--gold-border); }
+
+  .custom-tpsl { display: none; flex-direction: column; gap: 8px; padding: 10px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--border); margin-bottom: 10px; }
+  .custom-tpsl.show { display: flex; }
+  .rr-row { display: flex; gap: 6px; }
+  .rr-btn {
+    flex: 1; padding: 6px 0; border-radius: 8px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.03); color: var(--muted); font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+  .rr-btn.active { background: var(--green-dim); border-color: rgba(16,185,129,0.4); color: var(--green); }
+
+  .slider-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 11px; color: var(--muted); }
+  .slider-row input[type=range] { flex: 1; accent-color: var(--gold); cursor: pointer; }
+
+  /* Key Levels Grid */
+  .lvl-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .lvl-box {
+    padding: 9px 8px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--border);
+    text-align: center;
+  }
+  .lvl-box.tp { border-color: rgba(16,185,129,0.28); }
+  .lvl-box.sl { border-color: rgba(244,63,94,0.28); }
+  .lvl-lbl { font-size: 10px; color: var(--muted); font-weight: 600; }
+  .lvl-val { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; font-weight: 800; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .lvl-box.tp .lvl-val { color: var(--green); }
+  .lvl-box.sl .lvl-val { color: var(--red); }
+
+  /* Balance & Lot Calc */
+  .bal-row { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .bal-input-wrap {
+    flex: 1; display: flex; align-items: center; gap: 6px;
+    padding: 9px 12px; border-radius: 12px; background: rgba(0,0,0,0.32); border: 1px solid var(--gold-border);
+  }
+  .bal-input-wrap span { color: var(--gold-strong); font-family: 'JetBrains Mono', monospace; font-weight: 800; font-size: 14px; }
+  .bal-input {
+    width: 100%; background: transparent; border: none; color: var(--text);
+    font-family: 'JetBrains Mono', monospace; font-size: 15px; font-weight: 800; outline: none;
+  }
+  .quick-bals { display: flex; gap: 5px; }
+  .qbal-btn {
+    padding: 8px 9px; border-radius: 10px; border: 1px solid var(--border);
+    background: var(--panel-2); color: var(--muted); font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; font-weight: 700; cursor: pointer;
+  }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
+  .stat-box {
+    padding: 11px; border-radius: 13px; background: var(--panel-2); border: 1px solid var(--border);
+  }
+  .stat-box.highlight { border-color: var(--gold-border); background: linear-gradient(135deg, rgba(229,193,88,0.12), rgba(20,28,46,0.85)); }
+  .stat-lbl { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .stat-val { font-family: 'JetBrains Mono', monospace; font-size: 16px; font-weight: 800; margin-top: 3px; font-variant-numeric: tabular-nums; }
+  .stat-sub { font-size: 10.5px; color: var(--muted); margin-top: 2px; }
+
+  /* Mission Bar */
+  .prog-track { height: 10px; background: rgba(255,255,255,0.07); border-radius: 999px; overflow: hidden; margin: 8px 0; }
+  .prog-fill {
+    height: 100%; border-radius: 999px;
+    background: linear-gradient(90deg, var(--gold), var(--green));
+    transition: width 0.3s ease;
+  }
+  .mission-actions { display: flex; gap: 8px; margin-top: 8px; }
+  .btn-soft {
+    flex: 1; padding: 9px 10px; border-radius: 11px; border: 1px solid var(--border);
+    background: var(--panel-2); color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer;
+  }
+  .btn-soft.gold { border-color: var(--gold-border); color: var(--gold-strong); background: var(--gold-dim); }
+
+  /* News */
+  .news-list { display: flex; flex-direction: column; gap: 7px; }
+  .news-item {
+    padding: 9px 11px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--border);
+    font-size: 12px;
+  }
+  .news-tag { font-size: 10px; font-weight: 700; color: var(--gold-strong); margin-bottom: 2px; }
+
+  /* CTA Row */
+  .cta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .cta-btn {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    padding: 13px 10px; border-radius: 14px; text-decoration: none;
+    font-size: 13px; font-weight: 800; text-align: center;
+  }
+  .cta-kakao { background: linear-gradient(135deg, #f6d878, #d4af37); color: #111827; }
+  .cta-tg { background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.38); color: #7dd3fc; }
+
+  .disclaimer {
+    font-size: 10.5px; color: #64748b; text-align: center; line-height: 1.5; padding: 4px 6px;
+  }
+
+  /* Staff Modal */
+  .modal-bg {
+    display: none; position: fixed; inset: 0; z-index: 50;
+    background: rgba(3, 6, 12, 0.82); backdrop-filter: blur(8px);
+    align-items: center; justify-content: center; padding: 16px;
+  }
+  .modal-bg.show { display: flex; }
+  .modal {
+    width: 100%; max-width: 440px; max-height: 88vh; overflow-y: auto;
+    background: #0d1424; border: 1px solid var(--gold-border); border-radius: 20px;
+    padding: 16px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .modal h3 { margin: 0; font-size: 15px; font-weight: 800; color: var(--gold-strong); }
+  .fld { display: flex; flex-direction: column; gap: 4px; }
+  .fld label { font-size: 11px; color: var(--muted); font-weight: 600; }
+  .fld input, .fld select {
+    padding: 9px 11px; border-radius: 10px; border: 1px solid var(--border);
+    background: rgba(0,0,0,0.35); color: var(--text); font-size: 12.5px; outline: none;
+  }
+  .share-box {
+    width: 100%; padding: 9px; border-radius: 10px; border: 1px dashed var(--gold-border);
+    background: rgba(229,193,88,0.06); color: var(--gold-strong);
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; word-break: break-all;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- Header -->
+  <div class="topbar">
+    <div class="brand">
+      <div class="logo-box">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+          <path d="M12 2L20 6.5V17.5L12 22L4 17.5V6.5L12 2Z" stroke="#f6d878" stroke-width="1.8"/>
+          <path d="M8 14L11 10.5L13.5 12.5L16.5 8.5" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title"><span class="gold">GSI</span> × Culture Capital <span class="badge gold">PRO-DESK</span></div>
+        <div class="brand-sub"><span class="live-dot" id="liveDot"></span> <span id="liveTxt">실시간 시세 연동 중</span> · <span id="staffBadge">전담팀</span></div>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span class="pill-uid" id="uidPill">VIP-1024</span>
+      <button class="gear-btn" onclick="openStaffModal()" title="팀장 개인설정 & 고객 링크 발급">⚙️</button>
+    </div>
+  </div>
+
+  <!-- 6-Symbol Strip -->
+  <div class="sym-strip" id="symStrip"></div>
+
+  <!-- Chart Card -->
+  <div class="card gold-card">
+    <div class="price-row">
+      <div>
+        <div style="font-size:11px; color:var(--muted); font-weight:600;" id="symDesc">나스닥 100 지수선물 (NQ)</div>
+        <div class="price-big"><span id="curPrice">--</span><span class="chg-pill up" id="chgPill">+0.00%</span></div>
+      </div>
+      <span class="badge green" id="signalBadge">모멘텀 매수 우위</span>
+    </div>
+
+    <div class="tf-row">
+      <button class="tf-btn" onclick="setTf('1m', this)">1분</button>
+      <button class="tf-btn active" onclick="setTf('5m', this)">5분</button>
+      <button class="tf-btn" onclick="setTf('15m', this)">15분</button>
+      <button class="tf-btn" onclick="setTf('60m', this)">60분</button>
+    </div>
+
+    <div class="preset-bar">
+      <label>담당자 지표 프리셋</label>
+      <select class="preset-select" id="presetSelect" onchange="onPresetChange()">
+        <option value="alphaview">GSI AlphaView 기본형 (EMA9 + 변곡)</option>
+        <option value="scalp">RSI + 볼린저밴드 단타형</option>
+        <option value="trend">이평선 추세 돌파형</option>
+        <option value="atr">ATR 변동성 브레이크형</option>
+        <option value="custom" id="customPresetOpt">⭐ 팀장 커스텀 지표</option>
+      </select>
+    </div>
+
+    <div class="chart-wrap">
+      <div class="lock-overlay" id="lockOverlay">
+        <div class="lock-icon">🔒</div>
+        <div class="lock-title">월간 거래량 기준 미달 (잠금 상태)</div>
+        <div class="lock-desc">이번 달 누적 거래량이 목표치에 도달하면 실시간 변곡·익절·손절 라인이 즉시 활성화됩니다.</div>
+      </div>
+      <svg class="chart" id="chartSvg" viewBox="0 0 400 215" preserveAspectRatio="none"></svg>
+    </div>
+  </div>
+
+  <!-- TP / SL Mode & Key Levels -->
+  <div class="card">
+    <div class="card-hd">
+      <div class="card-title">🎯 익절 · 손절 알고리즘 설정</div>
+      <span class="badge gold" id="rrDisplay">손익비 1 : 2.0</span>
+    </div>
+    <div class="seg-row">
+      <button class="seg-btn active" id="modeAutoBtn" onclick="setTpSlMode('auto')">자동 산출 (변동성·변곡)</button>
+      <button class="seg-btn" id="modeCustomBtn" onclick="setTpSlMode('custom')">직접 설정 (손익비·폭)</button>
+    </div>
+
+    <div class="custom-tpsl" id="customTpSlBox">
+      <div class="rr-row">
+        <button class="rr-btn" onclick="setRR(1.5, this)">1 : 1.5</button>
+        <button class="rr-btn active" onclick="setRR(2.0, this)">1 : 2.0</button>
+        <button class="rr-btn" onclick="setRR(2.5, this)">1 : 2.5</button>
+        <button class="rr-btn" onclick="setRR(3.0, this)">1 : 3.0</button>
+      </div>
+      <div class="slider-row">
+        <span>손절 폭</span>
+        <input type="range" id="slMultRange" min="0.6" max="1.8" step="0.1" value="1.0" oninput="onCustomChange()">
+        <span id="slMultLabel" style="font-family:'JetBrains Mono',monospace; color:var(--gold-strong);">1.0x</span>
+      </div>
+    </div>
+
+    <div class="lvl-grid">
+      <div class="lvl-box tp">
+        <div class="lvl-lbl">목표 익절(TP)</div>
+        <div class="lvl-val" id="tpVal">--</div>
+      </div>
+      <div class="lvl-box">
+        <div class="lvl-lbl">기준 진입가</div>
+        <div class="lvl-val" id="entryVal">--</div>
+      </div>
+      <div class="lvl-box sl">
+        <div class="lvl-lbl">리스크 손절(SL)</div>
+        <div class="lvl-val" id="slVal">--</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Lot & ROI Simulator -->
+  <div class="card">
+    <div class="card-hd">
+      <div class="card-title">⚡ 공격형 포지션 · 예상 수익률</div>
+      <span class="badge" id="riskLabel">공격형 5.0%</span>
+    </div>
+    <div class="bal-row">
+      <div class="bal-input-wrap">
+        <span>$</span>
+        <input class="bal-input" type="number" id="balInput" value="5000" min="100" step="100" oninput="recalc()">
+      </div>
+      <div class="quick-bals">
+        <button class="qbal-btn" onclick="setBal(1000)">1K</button>
+        <button class="qbal-btn" onclick="setBal(3000)">3K</button>
+        <button class="qbal-btn" onclick="setBal(10000)">10K</button>
+      </div>
+    </div>
+    <div class="seg-row" style="margin-bottom:0;">
+      <button class="seg-btn" onclick="setRisk(0.015, '안정형 1.5%', this)">안정형</button>
+      <button class="seg-btn" onclick="setRisk(0.03, '균형형 3.0%', this)">균형형</button>
+      <button class="seg-btn active" onclick="setRisk(0.05, '공격형 5.0%', this)">공격형 🔥</button>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-box highlight">
+        <div class="stat-lbl">권장 총 랏수 (1차+분할)</div>
+        <div class="stat-val" style="color:var(--gold-strong);" id="lotTotal">-- Lot</div>
+        <div class="stat-sub" id="lotSplit">1차 -- · 분할 --</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-lbl">익절 도달 시 예상 수익</div>
+        <div class="stat-val" style="color:var(--green);" id="expProfit">+$--</div>
+        <div class="stat-sub" id="expRoi">계좌 대비 +0.0%</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Monthly Volume Mission -->
+  <div class="card">
+    <div class="card-hd">
+      <div class="card-title">🏆 월간 Pro-Desk 유지 거래량</div>
+      <span class="badge gold" id="lotStatus">활성 유지 중</span>
+    </div>
+    <div style="display:flex; justify-content:space-between; font-size:12px; font-weight:700;">
+      <span>이번 달 누적 <span style="color:var(--gold-strong); font-family:'JetBrains Mono',monospace;" id="curLotsTxt">68.0</span> Lot</span>
+      <span style="color:var(--muted);">목표 <span id="goalLotsTxt">100.0</span> Lot</span>
+    </div>
+    <div class="prog-track"><div class="prog-fill" id="progFill" style="width:68%;"></div></div>
+    <div class="mission-actions">
+      <button class="btn-soft gold" onclick="addLots(5)">+ 5.0 Lot 체결 시뮬</button>
+      <button class="btn-soft" onclick="toggleLockPreview()">🔒 잠금 화면 미리보기</button>
+    </div>
+  </div>
+
+  <!-- News -->
+  <div class="card">
+    <div class="card-hd">
+      <div class="card-title">📰 종목별 주요 이슈</div>
+      <span class="badge" id="newsSymBadge">US100</span>
+    </div>
+    <div class="news-list" id="newsList"></div>
+  </div>
+
+  <!-- 24h Support & Telegram -->
+  <div class="cta-grid">
+    <a class="cta-btn cta-kakao" id="kakaoLink" href="https://open.kakao.com/o/sIJHrmZi" target="_blank">💬 24시 담당자 상담</a>
+    <a class="cta-btn cta-tg" id="tgLink" href="https://t.me/santagrandpa_note" target="_blank">✈️ 텔레그램 정보방</a>
+  </div>
+
+  <div class="disclaimer">
+    ※ 본 화면은 GSI × Culture Capital 회원 전용 차트 분석 및 리스크 계산 보조 도구입니다. 모든 거래 판단과 최종 주문 실행 책임은 투자자 본인에게 있으며, 원금 손실이 발생할 수 있습니다.
+  </div>
+</div>
+
+<!-- Staff Config Modal -->
+<div class="modal-bg" id="staffModal">
+  <div class="modal">
+    <h3>⚙️ 팀장 개인설정 & 고객 전용 링크 발급</h3>
+    <div class="fld">
+      <label>담당 팀장명</label>
+      <input id="cfgStaffName" value="GSI 전담팀">
+    </div>
+    <div class="fld">
+      <label>24시 담당자 상담 링크 (카톡/텔레그램)</label>
+      <input id="cfgKakao" value="https://open.kakao.com/o/sIJHrmZi">
+    </div>
+    <div class="fld">
+      <label>텔레그램 정보방 링크</label>
+      <input id="cfgTg" value="https://t.me/santagrandpa_note">
+    </div>
+    <div class="fld">
+      <label>기본 지표 프리셋</label>
+      <select id="cfgPreset">
+        <option value="alphaview">GSI AlphaView 기본형</option>
+        <option value="scalp">RSI + 볼린저밴드 단타형</option>
+        <option value="trend">이평선 추세 돌파형</option>
+        <option value="atr">ATR 변동성 브레이크형</option>
+        <option value="custom">⭐ 팀장 커스텀 지표 (아래 수치 사용)</option>
+      </select>
+    </div>
+    <div style="padding:10px; border-radius:12px; background:rgba(229,193,88,0.06); border:1px solid var(--gold-border); display:flex; flex-direction:column; gap:7px;">
+      <div style="font-size:11px; font-weight:800; color:var(--gold-strong);">⭐ 팀장 커스텀 지표 직접 설정</div>
+      <div class="fld">
+        <label>지표 이름</label>
+        <input id="cfgIndName" value="팀장 전용 추세+밴드">
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
+        <div class="fld"><label>단기 EMA</label><input id="cfgEmaFast" type="number" min="2" max="50" value="5"></div>
+        <div class="fld"><label>장기 EMA</label><input id="cfgEmaSlow" type="number" min="5" max="120" value="20"></div>
+        <div class="fld"><label>밴드 폭(0=끔)</label><input id="cfgBandMult" type="number" min="0" max="3" step="0.1" value="0.4"></div>
+      </div>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <div class="fld">
+        <label>고객 코드 (ID)</label>
+        <input id="cfgUid" value="VIP-1024">
+      </div>
+      <div class="fld">
+        <label>월 목표 랏수</label>
+        <input id="cfgGoal" type="number" value="100">
+      </div>
+    </div>
+    <div class="fld">
+      <label>고객 현재 누적 랏수</label>
+      <input id="cfgCurLots" type="number" value="68">
+    </div>
+    <div class="fld">
+      <label>생성된 고객 전용 링크 (복사해서 전달)</label>
+      <div class="share-box" id="shareUrlBox">설정을 저장하면 전용 링크가 생성됩니다.</div>
+    </div>
+    <div style="display:flex; gap:8px; margin-top:4px;">
+      <button class="btn-soft gold" onclick="applyStaffConfig()">적용 및 링크 생성</button>
+      <button class="btn-soft" onclick="closeStaffModal()">닫기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SYMBOLS = [
+  { id: 'US100', name: 'US100', sub: '나스닥', desc: '나스닥 100 지수선물 (NQ)', base: 25920, dec: 2, ptVal: 20, news: [
+    { tag: '거시지표', txt: '미 10년물 국채금리 안정세에 기술주 선물 저가 매수세 유입' },
+    { tag: '수급동향', txt: '나스닥 25,880pt 부근 기관 방어 매물 확인, 변동성 확대 주의' }
+  ]},
+  { id: 'XAUUSD', name: 'XAUUSD', sub: '골드', desc: '국제 금 선물 (XAU)', base: 3715, dec: 2, ptVal: 100, news: [
+    { tag: '원자재', txt: '달러 인덱스 약보합 흐름 속 금 현물·선물 동반 강세 유지' },
+    { tag: '핵심구간', txt: '3,700달러 심리적 지지선 안착 여부 주목' }
+  ]},
+  { id: 'US30', name: 'US30', sub: '다우', desc: '다우존스 30 선물 (YM)', base: 44120, dec: 2, ptVal: 5, news: [
+    { tag: '순환매', txt: '산업재·금융주 중심 견조한 흐름, 장중 눌림 매수 유효' }
+  ]},
+  { id: 'WTI', name: 'WTI', sub: '오일', desc: '서부텍사스산 원유 (CL)', base: 70.45, dec: 2, ptVal: 1000, news: [
+    { tag: '에너지', txt: '미 원유 재고 감소 전망에 70달러 하방 경직성 확보' }
+  ]},
+  { id: 'BTCUSD', name: 'BTCUSD', sub: '비트코인', desc: '비트코인 현물 지수 (BTC)', base: 98450, dec: 2, ptVal: 1, news: [
+    { tag: '디지털자산', txt: '현물 ETF 순유입 지속, 10만 달러 라운드피겨 돌파 시도' }
+  ]},
+  { id: 'EURUSD', name: 'EURUSD', sub: '유로/달러', desc: '유로/달러 외환 (EUR)', base: 1.0542, dec: 4, ptVal: 100000, news: [
+    { tag: '외환', txt: '유럽중앙은행(ECB) 금리 경로 경계감에 박스권 등락 지속' }
+  ]},
+];
+
+let state = {
+  sym: 'US100',
+  tf: '5m',
+  preset: 'alphaview',
+  tpSlMode: 'auto',
+  rr: 2.0,
+  slMult: 1.0,
+  riskPct: 0.05,
+  curLots: 68.0,
+  goalLots: 100.0,
+  lockPreview: false,
+  quote: null,
+  customInd: { name: '팀장 전용 추세+밴드', emaFast: 5, emaSlow: 20, bandMult: 0.4 },
+};
+
+function calcEmaSeries(closes, period) {
+  const k = 2 / (period + 1);
+  let prev = closes[0];
+  return closes.map(c => { prev = c * k + prev * (1 - k); return prev; });
+}
+
+function parseConfigFromUrl() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const cfgStr = params.get('cfg');
+    if (cfgStr) {
+      const cfg = JSON.parse(decodeURIComponent(escape(atob(cfgStr))));
+      if (cfg.staffName) { document.getElementById('staffBadge').textContent = cfg.staffName; document.getElementById('cfgStaffName').value = cfg.staffName; }
+      if (cfg.kakao) { document.getElementById('kakaoLink').href = cfg.kakao; document.getElementById('cfgKakao').value = cfg.kakao; }
+      if (cfg.tg) { document.getElementById('tgLink').href = cfg.tg; document.getElementById('cfgTg').value = cfg.tg; }
+      if (cfg.preset) { state.preset = cfg.preset; document.getElementById('presetSelect').value = cfg.preset; document.getElementById('cfgPreset').value = cfg.preset; }
+      if (cfg.uid) { document.getElementById('uidPill').textContent = cfg.uid; document.getElementById('cfgUid').value = cfg.uid; }
+      if (cfg.goal) { state.goalLots = Number(cfg.goal); document.getElementById('cfgGoal').value = cfg.goal; }
+      if (cfg.curLots !== undefined) { state.curLots = Number(cfg.curLots); document.getElementById('cfgCurLots').value = cfg.curLots; }
+      if (cfg.customInd) {
+        state.customInd = cfg.customInd;
+        document.getElementById('cfgIndName').value = cfg.customInd.name || '팀장 전용 지표';
+        document.getElementById('cfgEmaFast').value = cfg.customInd.emaFast || 5;
+        document.getElementById('cfgEmaSlow').value = cfg.customInd.emaSlow || 20;
+        document.getElementById('cfgBandMult').value = cfg.customInd.bandMult ?? 0.4;
+        document.getElementById('customPresetOpt').textContent = '⭐ ' + (cfg.customInd.name || '팀장 커스텀 지표');
+      }
+    }
+  } catch (e) {}
+}
+
+function renderSymbolStrip() {
+  const box = document.getElementById('symStrip');
+  box.innerHTML = SYMBOLS.map(s => `
+    <button class="sym-btn ${s.id === state.sym ? 'active' : ''}" onclick="selectSym('${s.id}')">
+      <span>${s.name}</span>
+      <span class="sub">${s.sub}</span>
+    </button>
+  `).join('');
+}
+
+function selectSym(id) {
+  state.sym = id;
+  renderSymbolStrip();
+  const s = SYMBOLS.find(x => x.id === id);
+  document.getElementById('symDesc').textContent = s.desc;
+  document.getElementById('newsSymBadge').textContent = s.name;
+  document.getElementById('newsList').innerHTML = s.news.map(n => `
+    <div class="news-item"><div class="news-tag">#${n.tag}</div><div>${n.txt}</div></div>
+  `).join('');
+  fetchQuote();
+}
+
+function setTf(tf, btn) {
+  state.tf = tf;
+  document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  fetchQuote();
+}
+
+function onPresetChange() {
+  state.preset = document.getElementById('presetSelect').value;
+  renderChart();
+}
+
+function setTpSlMode(mode) {
+  state.tpSlMode = mode;
+  document.getElementById('modeAutoBtn').classList.toggle('active', mode === 'auto');
+  document.getElementById('modeCustomBtn').classList.toggle('active', mode === 'custom');
+  document.getElementById('customTpSlBox').classList.toggle('show', mode === 'custom');
+  recalc();
+  renderChart();
+}
+
+function setRR(rr, btn) {
+  state.rr = rr;
+  document.querySelectorAll('.rr-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  onCustomChange();
+}
+
+function onCustomChange() {
+  state.slMult = parseFloat(document.getElementById('slMultRange').value);
+  document.getElementById('slMultLabel').textContent = state.slMult.toFixed(1) + 'x';
+  recalc();
+  renderChart();
+}
+
+function setBal(v) { document.getElementById('balInput').value = v; recalc(); }
+
+function setRisk(pct, lbl, btn) {
+  state.riskPct = pct;
+  document.getElementById('riskLabel').textContent = lbl;
+  btn.parentElement.querySelectorAll('.seg-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  recalc();
+}
+
+function makeFallbackQuote(symObj) {
+  const dec = symObj.dec;
+  const p = symObj.base;
+  const step = p * 0.0008;
+  const candles = [];
+  let cur = p - step * 4;
+  for (let i = 0; i < 24; i++) {
+    const drift = (Math.sin(i * 0.6) + 0.15) * step;
+    const o = cur;
+    const c = o + drift;
+    const h = Math.max(o, c) + step * 0.45;
+    const l = Math.min(o, c) - step * 0.45;
+    candles.push([+o.toFixed(dec), +c.toFixed(dec), +h.toFixed(dec), +l.toFixed(dec)]);
+    cur = c;
+  }
+  const ema = candles.map((c, idx) => +(c[1] * 0.9998 + (idx * step * 0.02)).toFixed(dec));
+  const atr = step * 1.4;
+  return {
+    live: false, sym: symObj.id, dec, price: +cur.toFixed(dec), chg_pct: 0.42,
+    entry: +(cur - step * 1.2).toFixed(dec),
+    tp: +(cur + atr * 2.2).toFixed(dec),
+    sl: +(cur - atr * 1.6).toFixed(dec),
+    atr, raw_candles: candles, ema
+  };
+}
+
+async function fetchQuote() {
+  const symObj = SYMBOLS.find(x => x.id === state.sym);
+  try {
+    const res = await fetch(`api/quote?sym=${state.sym}&tf=${state.tf}`);
+    if (!res.ok) throw new Error('offline');
+    const data = await res.json();
+    if (!data.ok) throw new Error('bad');
+    state.quote = data;
+    document.getElementById('liveDot').style.background = '#10b981';
+    document.getElementById('liveTxt').textContent = '실시간 시세 연동 중';
+  } catch (e) {
+    state.quote = makeFallbackQuote(symObj);
+    document.getElementById('liveDot').style.background = '#e5c158';
+    document.getElementById('liveTxt').textContent = '시뮬레이션 모드';
+  }
+  recalc();
+  renderChart();
+}
+
+function getEffectiveLevels() {
+  const q = state.quote;
+  if (!q) return null;
+  const dec = q.dec;
+  const entry = q.entry;
+  const baseDist = Math.max(q.atr * 1.35, Math.abs(q.price - q.sl));
+  const slDist = state.tpSlMode === 'auto' ? Math.abs(entry - q.sl) : baseDist * state.slMult;
+  const rr = state.tpSlMode === 'auto' ? 2.0 : state.rr;
+  const sl = +(entry - slDist).toFixed(dec);
+  const tp = +(entry + slDist * rr).toFixed(dec);
+  return { entry, tp, sl, rr, slDist, dec };
+}
+
+function recalc() {
+  const q = state.quote;
+  if (!q) return;
+  const lvl = getEffectiveLevels();
+  const symObj = SYMBOLS.find(x => x.id === state.sym);
+
+  document.getElementById('curPrice').textContent = q.price.toLocaleString(undefined, { minimumFractionDigits: lvl.dec, maximumFractionDigits: lvl.dec });
+  const chg = document.getElementById('chgPill');
+  chg.textContent = (q.chg_pct >= 0 ? '+' : '') + q.chg_pct.toFixed(2) + '%';
+  chg.className = 'chg-pill ' + (q.chg_pct >= 0 ? 'up' : 'dn');
+
+  document.getElementById('rrDisplay').textContent = `손익비 1 : ${lvl.rr.toFixed(1)}`;
+  document.getElementById('tpVal').textContent = lvl.tp.toLocaleString(undefined, { minimumFractionDigits: lvl.dec });
+  document.getElementById('entryVal').textContent = lvl.entry.toLocaleString(undefined, { minimumFractionDigits: lvl.dec });
+  document.getElementById('slVal').textContent = lvl.sl.toLocaleString(undefined, { minimumFractionDigits: lvl.dec });
+
+  const bal = Math.max(100, parseFloat(document.getElementById('balInput').value) || 5000);
+  const riskUsd = bal * state.riskPct;
+  const slMove = Math.max(lvl.slDist, symObj.base * 0.0005);
+  let rawLot = riskUsd / (slMove * (symObj.ptVal * 0.1));
+  rawLot = Math.min(Math.max(rawLot, 0.10), 15.0);
+  const totalLot = +rawLot.toFixed(2);
+  const firstLot = +(totalLot * 0.4).toFixed(2);
+  const secondLot = +(totalLot - firstLot).toFixed(2);
+  const expUsd = Math.round(riskUsd * lvl.rr);
+  const expPct = ((expUsd / bal) * 100).toFixed(1);
+
+  document.getElementById('lotTotal').textContent = `${totalLot.toFixed(2)} Lot`;
+  document.getElementById('lotSplit').textContent = `1차 ${firstLot.toFixed(2)} · 분할 ${secondLot.toFixed(2)}`;
+  document.getElementById('expProfit').textContent = `+$${expUsd.toLocaleString()}`;
+  document.getElementById('expRoi').textContent = `계좌 대비 +${expPct}%`;
+}
+
+function renderChart() {
+  const q = state.quote;
+  if (!q) return;
+  const lvl = getEffectiveLevels();
+  const candles = q.raw_candles;
+  const allVals = candles.flat().concat([lvl.tp, lvl.sl, lvl.entry]);
+  const hi = Math.max(...allVals);
+  const lo = Math.min(...allVals);
+  const pad = Math.max((hi - lo) * 0.08, 0.0001);
+  const maxV = hi + pad, minV = lo - pad;
+  const toY = v => +(196 - ((v - minV) / (maxV - minV)) * 176).toFixed(1);
+
+  const yTp = toY(lvl.tp), yEn = toY(lvl.entry), ySl = toY(lvl.sl);
+  let svg = '';
+
+  // Subtle horizontal grid
+  for (let g = 30; g <= 180; g += 38) {
+    svg += `<line x1="0" y1="${g}" x2="400" y2="${g}" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>`;
+  }
+
+  // Shaded TP & SL zones
+  if (yEn > yTp) svg += `<rect x="0" y="${yTp}" width="400" height="${yEn - yTp}" fill="rgba(16,185,129,0.08)"/>`;
+  if (ySl > yEn) svg += `<rect x="0" y="${yEn}" width="400" height="${ySl - yEn}" fill="rgba(244,63,94,0.08)"/>`;
+
+  // Indicator overlay by staff preset
+  const n = candles.length;
+  const stepX = 275 / n;
+  const closes = candles.map(c => c[1]);
+  if (state.preset === 'custom') {
+    const fast = calcEmaSeries(closes, Math.max(2, state.customInd.emaFast || 5));
+    const slow = calcEmaSeries(closes, Math.max(3, state.customInd.emaSlow || 20));
+    const fPts = fast.map((e, i) => `${(12 + i * stepX + stepX/2).toFixed(1)},${toY(e)}`).join(' ');
+    const sPts = slow.map((e, i) => `${(12 + i * stepX + stepX/2).toFixed(1)},${toY(e)}`).join(' ');
+    svg += `<polyline fill="none" stroke="#f6d878" stroke-width="1.6" points="${fPts}"/>`;
+    svg += `<polyline fill="none" stroke="#38bdf8" stroke-width="1.5" points="${sPts}"/>`;
+    if (state.customInd.bandMult > 0) {
+      const uPts = candles.map((c, i) => `${(12 + i * stepX + stepX/2).toFixed(1)},${toY(c[2] + q.atr * state.customInd.bandMult)}`).join(' ');
+      const lPts = candles.map((c, i) => `${(12 + i * stepX + stepX/2).toFixed(1)},${toY(c[3] - q.atr * state.customInd.bandMult)}`).join(' ');
+      svg += `<polyline fill="none" stroke="rgba(229,193,88,0.45)" stroke-width="1.1" stroke-dasharray="3 2" points="${uPts}"/>`;
+      svg += `<polyline fill="none" stroke="rgba(229,193,88,0.45)" stroke-width="1.1" stroke-dasharray="3 2" points="${lPts}"/>`;
+    }
+  } else if (state.preset === 'scalp') {
+    const upperPts = candles.map((c, i) => `${(12 + i * stepX + stepX/2).toFixed(1)},${toY(c[2] + q.atr * 0.35)}`).join(' ');
+    const lowerPts = candles.map((c, i) => `${(12 + i * stepX + stepX/2).toFixed(1)},${toY(c[3] - q.atr * 0.35)}`).join(' ');
+    svg += `<polyline fill="none" stroke="rgba(56,189,248,0.55)" stroke-width="1.2" stroke-dasharray="3 2" points="${upperPts}"/>`;
+    svg += `<polyline fill="none" stroke="rgba(56,189,248,0.55)" stroke-width="1.2" stroke-dasharray="3 2" points="${lowerPts}"/>`;
+  } else if (q.ema && q.ema.length === n) {
+    const emaColor = state.preset === 'trend' ? '#f6d878' : '#38bdf8';
+    const emaPts = q.ema.map((e, i) => `${(12 + i * stepX + stepX/2).toFixed(1)},${toY(e)}`).join(' ');
+    svg += `<polyline fill="none" stroke="${emaColor}" stroke-width="1.6" points="${emaPts}"/>`;
+  }
+
+  // Candles
+  candles.forEach((c, i) => {
+    const [o, cl, h, l] = c;
+    const x = 12 + i * stepX + stepX / 2;
+    const up = cl >= o;
+    const col = up ? '#10b981' : '#f43f5e';
+    const yo = toY(o), yc = toY(cl), yh = toY(h), yl = toY(l);
+    const top = Math.min(yo, yc);
+    const bh = Math.max(Math.abs(yo - yc), 2);
+    svg += `<line x1="${x}" y1="${yh}" x2="${x}" y2="${yl}" stroke="${col}" stroke-width="1.2"/>`;
+    svg += `<rect x="${x - 3.2}" y="${top}" width="6.4" height="${bh}" rx="1.2" fill="${col}"/>`;
+  });
+
+  // TP / Entry / SL Lines + Right Price Pills
+  const fmt = v => v.toLocaleString(undefined, { minimumFractionDigits: lvl.dec, maximumFractionDigits: lvl.dec });
+  svg += `<line x1="0" y1="${yTp}" x2="400" y2="${yTp}" stroke="#10b981" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+  svg += `<rect x="272" y="${Math.max(2, yTp - 9)}" width="124" height="18" rx="5" fill="#10b981"/>`;
+  svg += `<text x="334" y="${Math.max(14, yTp + 3)}" text-anchor="middle" fill="#06120e" font-size="9" font-weight="800" font-family="JetBrains Mono">익절 ${fmt(lvl.tp)}</text>`;
+
+  svg += `<line x1="0" y1="${yEn}" x2="400" y2="${yEn}" stroke="#94a3b8" stroke-width="1.1" stroke-dasharray="2 2"/>`;
+  svg += `<rect x="282" y="${yEn - 8}" width="114" height="16" rx="4" fill="#334155"/>`;
+  svg += `<text x="339" y="${yEn + 3}" text-anchor="middle" fill="#f8fafc" font-size="9" font-weight="700" font-family="JetBrains Mono">진입 ${fmt(lvl.entry)}</text>`;
+
+  svg += `<line x1="0" y1="${ySl}" x2="400" y2="${ySl}" stroke="#f43f5e" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+  svg += `<rect x="272" y="${Math.min(195, ySl - 9)}" width="124" height="18" rx="5" fill="#f43f5e"/>`;
+  svg += `<text x="334" y="${Math.min(207, ySl + 3)}" text-anchor="middle" fill="#ffffff" font-size="9" font-weight="800" font-family="JetBrains Mono">손절 ${fmt(lvl.sl)}</text>`;
+
+  document.getElementById('chartSvg').innerHTML = svg;
+}
+
+function updateLotsUI() {
+  const pct = Math.min(100, (state.curLots / Math.max(1, state.goalLots)) * 100);
+  document.getElementById('curLotsTxt').textContent = state.curLots.toFixed(1);
+  document.getElementById('goalLotsTxt').textContent = state.goalLots.toFixed(1);
+  document.getElementById('progFill').style.width = pct + '%';
+  const met = state.curLots >= state.goalLots;
+  document.getElementById('lotStatus').textContent = met ? '목표 달성 · VIP' : `목표까지 ${(state.goalLots - state.curLots).toFixed(1)} Lot`;
+}
+
+function addLots(n) { state.curLots += n; updateLotsUI(); }
+
+function toggleLockPreview() {
+  state.lockPreview = !state.lockPreview;
+  document.getElementById('lockOverlay').classList.toggle('show', state.lockPreview);
+}
+
+function openStaffModal() { document.getElementById('staffModal').classList.add('show'); }
+function closeStaffModal() { document.getElementById('staffModal').classList.remove('show'); }
+
+function applyStaffConfig() {
+  const cfg = {
+    staffName: document.getElementById('cfgStaffName').value.trim() || 'GSI 전담팀',
+    kakao: document.getElementById('cfgKakao').value.trim() || 'https://open.kakao.com/o/sIJHrmZi',
+    tg: document.getElementById('cfgTg').value.trim() || 'https://t.me/santagrandpa_note',
+    preset: document.getElementById('cfgPreset').value,
+    uid: document.getElementById('cfgUid').value.trim() || 'VIP-1024',
+    goal: Number(document.getElementById('cfgGoal').value) || 100,
+    curLots: Number(document.getElementById('cfgCurLots').value) || 0,
+    customInd: {
+      name: document.getElementById('cfgIndName').value.trim() || '팀장 전용 지표',
+      emaFast: Math.max(2, Number(document.getElementById('cfgEmaFast').value) || 5),
+      emaSlow: Math.max(3, Number(document.getElementById('cfgEmaSlow').value) || 20),
+      bandMult: Math.max(0, parseFloat(document.getElementById('cfgBandMult').value) || 0),
+    }
+  };
+  state.customInd = cfg.customInd;
+  document.getElementById('customPresetOpt').textContent = '⭐ ' + cfg.customInd.name;
+  document.getElementById('staffBadge').textContent = cfg.staffName;
+  document.getElementById('kakaoLink').href = cfg.kakao;
+  document.getElementById('tgLink').href = cfg.tg;
+  state.preset = cfg.preset;
+  document.getElementById('presetSelect').value = cfg.preset;
+  document.getElementById('uidPill').textContent = cfg.uid;
+  state.goalLots = cfg.goal;
+  state.curLots = cfg.curLots;
+  updateLotsUI();
+  renderChart();
+
+  const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(cfg))));
+  const baseUrl = window.location.href.split('?')[0];
+  document.getElementById('shareUrlBox').textContent = `${baseUrl}?cfg=${encoded}`;
+}
+
+parseConfigFromUrl();
+renderSymbolStrip();
+updateLotsUI();
+selectSym('US100');
+setInterval(fetchQuote, 6000);
+</script>
+</body>
+</html>
