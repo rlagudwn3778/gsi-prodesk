@@ -887,9 +887,9 @@ function getEffectiveLevels() {
     const allC = q.all_closes || q.raw_candles.map(c => c[1]);
     const j = calcJeju04Signal(allC, q.raw_candles.length);
     const rr = 1.0;
-    if (j.active && j.lastDir === state.dir) {
+    if (j.hasSignal) {
       const slDist = Math.max(Math.abs(j.lastEntry - j.lastSl), 0.0001);
-      return { entry: +j.lastEntry.toFixed(dec), tp: +j.lastTp.toFixed(dec), sl: +j.lastSl.toFixed(dec), rr, slDist, dec };
+      return { entry: +j.lastEntry.toFixed(dec), tp: +j.lastTp.toFixed(dec), sl: +j.lastSl.toFixed(dec), rr, slDist, dec, sigDir: j.lastDir, sigActive: j.active };
     }
     const n = j.bbLo.length;
     const entry = +q.price.toFixed(dec);
@@ -1008,6 +1008,8 @@ function calcJeju04Signal(allCloses, showN) {
   const signalLine = calcEmaSeries(macdLine, 9);
 
   const signals = new Array(len).fill(null);
+  const tpSegments = [];
+  let activeSeg = null;
   let longWaitBar = null, shortWaitBar = null;
   let pos = 0, entryPrice = 0, takeProfit = 0;
   let lastDir = 'LONG', lastEntry = 0, lastSl = 0, lastTp = 0;
@@ -1018,11 +1020,13 @@ function calcJeju04Signal(allCloses, showN) {
     const up = bb.up[i], lo = bb.lo[i];
 
     if (pos === 1) {
-      if (close >= takeProfit) { pos = 0; }
-      else if (close < lo) { pos = 0; signals[i] = 'LONG_SL'; }
+      if (activeSeg) activeSeg.x2 = i;
+      if (close >= takeProfit) { pos = 0; activeSeg = null; }
+      else if (close < lo) { pos = 0; signals[i] = 'LONG_SL'; activeSeg = null; }
     } else if (pos === -1) {
-      if (close <= takeProfit) { pos = 0; }
-      else if (close > up) { pos = 0; signals[i] = 'SHORT_SL'; }
+      if (activeSeg) activeSeg.x2 = i;
+      if (close <= takeProfit) { pos = 0; activeSeg = null; }
+      else if (close > up) { pos = 0; signals[i] = 'SHORT_SL'; activeSeg = null; }
     }
 
     if (pos === 0) {
@@ -1050,6 +1054,8 @@ function calcJeju04Signal(allCloses, showN) {
         takeProfit = entryPrice + (entryPrice - lo) * 1.0;
         pos = 1;
         lastDir = 'LONG'; lastEntry = entryPrice; lastSl = lo; lastTp = takeProfit;
+        activeSeg = { x1: i, x2: i, tp: takeProfit };
+        tpSegments.push(activeSeg);
         const hidden = maReady && close > sma120[i] && close > sma240[i];
         signals[i] = hidden ? 'HIDDEN_LONG' : 'LONG';
         longWaitBar = null; shortWaitBar = null;
@@ -1058,6 +1064,8 @@ function calcJeju04Signal(allCloses, showN) {
         takeProfit = entryPrice - (up - entryPrice) * 1.0;
         pos = -1;
         lastDir = 'SHORT'; lastEntry = entryPrice; lastSl = up; lastTp = takeProfit;
+        activeSeg = { x1: i, x2: i, tp: takeProfit };
+        tpSegments.push(activeSeg);
         const hidden = maReady && close < sma120[i] && close < sma240[i];
         signals[i] = hidden ? 'HIDDEN_SHORT' : 'SHORT';
         longWaitBar = null; shortWaitBar = null;
@@ -1065,6 +1073,7 @@ function calcJeju04Signal(allCloses, showN) {
     }
   }
 
+  const baseIdx = len - showN;
   return {
     bbUp: bb.up.slice(-showN),
     bbMid: bb.sma.slice(-showN),
@@ -1072,7 +1081,9 @@ function calcJeju04Signal(allCloses, showN) {
     sma120: sma120.slice(-showN),
     sma240: sma240.slice(-showN),
     signals: signals.slice(-showN),
+    tpSegments: tpSegments.map(s => ({ x1: s.x1 - baseIdx, x2: s.x2 - baseIdx, tp: s.tp })).filter(s => s.x2 >= 0),
     active: pos !== 0,
+    hasSignal: lastEntry > 0,
     lastDir, lastEntry, lastSl, lastTp,
   };
 }
@@ -1171,6 +1182,13 @@ function renderChart() {
     svg += `<polyline fill="none" stroke="#14b8a6" stroke-width="1.4" points="${loPts.join(' ')}"/>`;
     svg += `<polyline fill="none" stroke="#3b82f6" stroke-width="1.6" points="${j.sma120.map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(v)}`).join(' ')}"/>`;
     svg += `<polyline fill="none" stroke="#ef4444" stroke-width="1.6" points="${j.sma240.map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(v)}`).join(' ')}"/>`;
+    jAll.tpSegments.forEach(s => {
+      const lx1 = Math.max(0, s.x1 - start), lx2 = Math.min(n - 1, s.x2 - start);
+      if (lx2 >= 0 && lx1 < n && s.x2 >= start) {
+        const px1 = (8 + lx1 * stepX + stepX/2).toFixed(1), px2 = (8 + lx2 * stepX + stepX/2).toFixed(1), py = toY(s.tp);
+        postCandleSvg += `<line x1="${px1}" y1="${py}" x2="${px2}" y2="${py}" stroke="#84cc16" stroke-width="2"/>`;
+      }
+    });
     legendHtml = `<span style="color:#14b8a6;">● BB(60,0.5)</span><span style="color:#3b82f6;">● SMA120 ${fmtL(j.sma120[n-1])}</span><span style="color:#ef4444;">● SMA240 ${fmtL(j.sma240[n-1])}</span>`;
     j.signals.forEach((sig, i) => {
       if (!sig) return;
