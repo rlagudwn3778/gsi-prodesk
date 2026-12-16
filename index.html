@@ -649,7 +649,7 @@ async function fetchQuote() {
   if (!state.uid && !state.passcode) return;
   try {
     const res = await fetch(`api/quote?sym=${state.sym}&tf=${state.tf}&uid=${encodeURIComponent(state.uid)}`, {
-      headers: { 'X-Staff-Id': state.staffId, 'X-Staff-Pass': state.passcode }
+      headers: { 'X-Staff-Id': encodeURIComponent(state.staffId), 'X-Staff-Pass': state.passcode }
     });
     if (res.status === 401) {
       document.getElementById('staffGateOverlay').classList.add('show');
@@ -832,7 +832,7 @@ async function addNewPreset() {
 }
 
 async function loadCustomerList() {
-  const r = await fetch('api/admin/list', { headers: { 'X-Staff-Id': state.staffId, 'X-Staff-Pass': state.passcode } });
+  const r = await fetch('api/admin/list', { headers: { 'X-Staff-Id': encodeURIComponent(state.staffId), 'X-Staff-Pass': state.passcode } });
   const d = await r.json();
   const box = document.getElementById('custListBox');
   if (!d.ok) { box.textContent = d.error; return; }
