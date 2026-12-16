@@ -304,6 +304,10 @@
     <div class="chart-wrap">
       <div class="ohlc-tip" id="ohlcTip">캔들을 터치하면 시가/고가/저가/종가가 표시됩니다</div>
       <svg class="chart" id="chartSvg" viewBox="0 0 400 215" preserveAspectRatio="none"></svg>
+      <div id="macdWrap" style="display:none; border-top:1px solid rgba(255,255,255,0.08); margin-top:4px; padding-top:4px;">
+        <div style="font-family:'JetBrains Mono',monospace; font-size:9.5px; color:#8b9bb4; padding:0 6px;">MACD (12, 26, 9)</div>
+        <svg id="macdSvg" viewBox="0 0 400 72" preserveAspectRatio="none" style="width:100%; height:72px; display:block;"></svg>
+      </div>
     </div>
   </div>
 
@@ -507,12 +511,14 @@ const BUILTIN_PRESETS = [
 
 const PLATFORM_PRESETS = {
   TV: [
+    { id: 'staff_ma_bb_macd', name: '⭐ 직원 세팅 (MA60/120 + BB0.5 + MACD)' },
     { id: 'alphaview', name: 'AlphaView 추세 - 트레이딩뷰' },
     { id: 'scalp', name: '볼린저밴드+RSI - 트레이딩뷰' },
     { id: 'trend', name: 'EMA 추세 돌파 - 트레이딩뷰' },
     { id: 'atr', name: 'ATR 변동성 - 트레이딩뷰' },
   ],
   MTR: [
+    { id: 'staff_ma_bb_macd', name: '⭐ 직원 세팅 (MA60/120 + BB0.5 + MACD)' },
     { id: 'mtr_ema', name: 'EMA 5/20 단타 - MTR', emaFast: 5, emaSlow: 20, bandMult: 0.35 },
     { id: 'mtr_bb', name: '볼린저밴드 돌파 - MTR', emaFast: 9, emaSlow: 21, bandMult: 0.6 },
     { id: 'mtr_mom', name: '모멘텀 변곡 - MTR', emaFast: 7, emaSlow: 14, bandMult: 0.25 },
@@ -784,7 +790,22 @@ function renderChart() {
   const n = candles.length, stepX = 278 / n, closes = candles.map(c => c[1]);
   const allPfPresets = [].concat(PLATFORM_PRESETS.MTR, PLATFORM_PRESETS.MT5);
   const customP = state.customPresets.find(p => p.id === state.preset) || allPfPresets.find(p => p.id === state.preset);
-  if (customP) {
+  const macdWrap = document.getElementById('macdWrap');
+  if (state.preset === 'staff_ma_bb_macd' && q.ma60 && q.ma120) {
+    macdWrap.style.display = 'block';
+    const ma60Pts = q.ma60.map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(v)}`).join(' ');
+    const ma120Pts = q.ma120.map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(v)}`).join(' ');
+    const bbUpPts = q.bbUp.map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(v)}`).join(' ');
+    const bbLoPts = q.bbLo.map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(v)}`).join(' ');
+    svg += `<polyline fill="none" stroke="#22c55e" stroke-width="1.1" points="${bbUpPts}"/>`;
+    svg += `<polyline fill="none" stroke="#22c55e" stroke-width="1.1" points="${bbLoPts}"/>`;
+    svg += `<polyline fill="none" stroke="#ec4899" stroke-width="1.6" points="${ma60Pts}"/>`;
+    svg += `<polyline fill="none" stroke="#3b82f6" stroke-width="1.6" points="${ma120Pts}"/>`;
+    renderMacd(q, n, stepX);
+  } else {
+    macdWrap.style.display = 'none';
+  }
+  if (state.preset !== 'staff_ma_bb_macd' && customP && customP.emaFast) {
     const fPts = calcEmaSeries(closes, customP.emaFast).map((e, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(e)}`).join(' ');
     const sPts = calcEmaSeries(closes, customP.emaSlow).map((e, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(e)}`).join(' ');
     svg += `<polyline fill="none" stroke="#f6d878" stroke-width="1.5" points="${fPts}"/>`;
@@ -795,12 +816,12 @@ function renderChart() {
       svg += `<polyline fill="none" stroke="rgba(229,193,88,0.45)" stroke-width="1" stroke-dasharray="3 2" points="${uPts}"/>`;
       svg += `<polyline fill="none" stroke="rgba(229,193,88,0.45)" stroke-width="1" stroke-dasharray="3 2" points="${lPts}"/>`;
     }
-  } else if (state.preset === 'scalp') {
+  } else if (state.preset !== 'staff_ma_bb_macd' && state.preset === 'scalp') {
     const uPts = candles.map((c, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(c[2] + q.atr * 0.35)}`).join(' ');
     const lPts = candles.map((c, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(c[3] - q.atr * 0.35)}`).join(' ');
     svg += `<polyline fill="none" stroke="rgba(56,189,248,0.55)" stroke-width="1.2" stroke-dasharray="3 2" points="${uPts}"/>`;
     svg += `<polyline fill="none" stroke="rgba(56,189,248,0.55)" stroke-width="1.2" stroke-dasharray="3 2" points="${lPts}"/>`;
-  } else if (q.ema && q.ema.length === n) {
+  } else if (state.preset !== 'staff_ma_bb_macd' && q.ema && q.ema.length === n) {
     const emaCol = state.preset === 'trend' ? '#f6d878' : '#38bdf8';
     const emaPts = q.ema.map((e, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(e)}`).join(' ');
     svg += `<polyline fill="none" stroke="${emaCol}" stroke-width="1.5" points="${emaPts}"/>`;
@@ -820,6 +841,25 @@ function renderChart() {
   svg += `<line x1="0" y1="${ySl}" x2="400" y2="${ySl}" stroke="#f43f5e" stroke-width="1.4" stroke-dasharray="4 3"/>`;
   svg += `<rect x="282" y="${Math.min(195, ySl - 9)}" width="114" height="17" rx="4" fill="#f43f5e"/><text x="339" y="${Math.min(207, ySl + 3)}" text-anchor="middle" fill="#ffffff" font-size="8.8" font-weight="800" font-family="JetBrains Mono">손절 ${fmt(lvl.sl)}</text>`;
   document.getElementById('chartSvg').innerHTML = svg;
+}
+
+function renderMacd(q, n, stepX) {
+  const all = (q.macdLine || []).concat(q.macdSig || [], q.macdHist || [0]);
+  const maxAbs = Math.max(0.0001, ...all.map(Math.abs));
+  const midY = 36;
+  const toMY = v => +(midY - (v / maxAbs) * 30).toFixed(1);
+  let msvg = `<line x1="0" y1="${midY}" x2="400" y2="${midY}" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>`;
+  (q.macdHist || []).forEach((h, i) => {
+    const x = 8 + i * stepX + stepX / 2;
+    const y = toMY(h);
+    const col = h >= 0 ? 'rgba(16,185,129,0.75)' : 'rgba(244,63,94,0.75)';
+    msvg += `<rect x="${x - 2}" y="${Math.min(y, midY)}" width="4" height="${Math.max(1, Math.abs(y - midY))}" fill="${col}"/>`;
+  });
+  const mPts = (q.macdLine || []).map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toMY(v)}`).join(' ');
+  const sPts = (q.macdSig || []).map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toMY(v)}`).join(' ');
+  msvg += `<polyline fill="none" stroke="#38bdf8" stroke-width="1.3" points="${mPts}"/>`;
+  msvg += `<polyline fill="none" stroke="#f59e0b" stroke-width="1.3" points="${sPts}"/>`;
+  document.getElementById('macdSvg').innerHTML = msvg;
 }
 
 function updateLotsUI() {

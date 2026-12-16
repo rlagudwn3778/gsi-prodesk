@@ -24,10 +24,10 @@ SYMBOL_MAP = {
 }
 
 INTERVAL_MAP = {
-    "1m": ("1m", "1d"),
-    "5m": ("5m", "1d"),
-    "15m": ("15m", "5d"),
-    "60m": ("60m", "5d"),
+    "1m": ("1m", "5d"),
+    "5m": ("5m", "5d"),
+    "15m": ("15m", "1mo"),
+    "60m": ("60m", "1mo"),
 }
 
 
@@ -522,30 +522,65 @@ def quote():
         for o, c, h, l in zip(q.get("open", []), q.get("close", []), q.get("high", []), q.get("low", [])):
             if None not in (o, c, h, l):
                 raw_candles.append((float(o), float(c), float(h), float(l)))
-        raw_candles = raw_candles[-40:]
+        raw_candles = raw_candles[-165:]
         if not raw_candles:
             raise ValueError("no candles")
 
-        trs = [h - l for (_, _, h, l) in raw_candles[-12:]]
+        closes_all = [c[1] for c in raw_candles]
+
+        def calc_ema(vals, period):
+            k = 2.0 / (period + 1)
+            out = []
+            prev = vals[0]
+            for v in vals:
+                prev = v * k + prev * (1 - k)
+                out.append(prev)
+            return out
+
+        def calc_sma_bb(vals, period, mult):
+            sma, up, lo = [], [], []
+            for i in range(len(vals)):
+                w = vals[max(0, i - period + 1): i + 1]
+                m = sum(w) / len(w)
+                var = sum((x - m) ** 2 for x in w) / len(w)
+                sd = var ** 0.5
+                sma.append(round(m, dec))
+                up.append(round(m + mult * sd, dec))
+                lo.append(round(m - mult * sd, dec))
+            return sma, up, lo
+
+        ma60, bb_up, bb_lo = calc_sma_bb(closes_all, 60, 0.5)
+        ma120, _, _ = calc_sma_bb(closes_all, 120, 0.5)
+        ema12 = calc_ema(closes_all, 12)
+        ema26 = calc_ema(closes_all, 26)
+        macd_line = [a - b for a, b in zip(ema12, ema26)]
+        macd_sig = calc_ema(macd_line, 9)
+        macd_hist = [round(a - b, dec) for a, b in zip(macd_line, macd_sig)]
+
+        show_n = 45
+        vis_candles = raw_candles[-show_n:]
+        trs = [h - l for (_, _, h, l) in vis_candles[-12:]]
         atr = sum(trs) / len(trs) if trs else max(price * 0.001, 0.01)
-        recent_low = min(c[3] for c in raw_candles[-10:])
+        recent_low = min(c[3] for c in vis_candles[-10:])
         entry = round((recent_low + price) / 2, dec)
         sl_dist = max(round(atr * 1.35, dec), round(price - recent_low, dec) * 0.65)
         sl = round(entry - sl_dist, dec)
         tp = round(entry + sl_dist * 2.0, dec)
 
-        ema = []
-        k = 2 / 10.0
-        prev_e = raw_candles[0][1]
-        for c in raw_candles:
-            prev_e = c[1] * k + prev_e * (1 - k)
-            ema.append(prev_e)
+        ema9 = [round(x, dec) for x in calc_ema(closes_all, 9)[-show_n:]]
 
         return jsonify(
             ok=True, live=True, sym=sym, yf_sym=yf_sym, tf=tf, dec=dec,
             price=round(price, dec), chg_pct=chg_pct, entry=entry, tp=tp, sl=sl, atr=round(atr, dec),
-            raw_candles=[[round(o, dec), round(c, dec), round(h, dec), round(l, dec)] for (o, c, h, l) in raw_candles],
-            ema=[round(e, dec) for e in ema],
+            raw_candles=[[round(o, dec), round(c, dec), round(h, dec), round(l, dec)] for (o, c, h, l) in vis_candles],
+            ema=ema9,
+            ma60=ma60[-show_n:],
+            ma120=ma120[-show_n:],
+            bbUp=bb_up[-show_n:],
+            bbLo=bb_lo[-show_n:],
+            macdLine=[round(x, dec) for x in macd_line[-show_n:]],
+            macdSig=[round(x, dec) for x in macd_sig[-show_n:]],
+            macdHist=macd_hist[-show_n:],
         )
     except Exception as e:
         return jsonify(ok=False, error=str(e)), 502
