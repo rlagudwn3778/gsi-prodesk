@@ -589,7 +589,14 @@ let state = {
   staffId: sessionStorage.getItem('gsi_sid') || '',
   passcode: sessionStorage.getItem('gsi_spass') || '',
   role: sessionStorage.getItem('gsi_role') || '',
+  ownerStaff: '',
 };
+
+const JEJU04_PRESET = { id: 'jeju04_bb60_macd', name: '🎯 [제주04 전용] BB60 + MACD Signal V1.1' };
+
+function hasJeju04Access() {
+  return state.staffId === '제주04' || state.ownerStaff === '제주04' || state.role === 'master';
+}
 
 function calcEmaSeries(closes, period) {
   const k = 2 / (period + 1);
@@ -598,7 +605,8 @@ function calcEmaSeries(closes, period) {
 }
 
 function refreshPresetDropdown() {
-  const baseList = PLATFORM_PRESETS.TV;
+  let baseList = PLATFORM_PRESETS.TV.slice();
+  if (hasJeju04Access()) baseList = [JEJU04_PRESET].concat(baseList);
   const all = baseList.concat(state.customPresets.map(p => ({ id: p.id, name: '⭐ ' + p.name })));
   const html = all.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
   document.getElementById('presetSelect').innerHTML = html;
@@ -641,7 +649,9 @@ async function doStaffLogin() {
   sessionStorage.setItem('gsi_role', d.role);
   document.getElementById('staffGateOverlay').classList.remove('show');
   document.getElementById('gearBtn').style.display = 'flex';
-  if (d.role === 'master') { document.getElementById('tabMasterBtn').style.display = 'block'; document.getElementById('tabOverviewBtn').style.display = 'block'; refreshPresetDropdown(); }
+  if (d.role === 'master') { document.getElementById('tabMasterBtn').style.display = 'block'; document.getElementById('tabOverviewBtn').style.display = 'block'; }
+  if (d.staffId === '제주04') state.preset = 'jeju04_bb60_macd';
+  refreshPresetDropdown();
   document.getElementById('staffBadge').textContent = d.staffName;
   document.getElementById('trialTxt').textContent = `🛡️ 임직원 인증 완료 (${d.staffName})`;
   document.getElementById('expDateTxt').textContent = d.role === 'master' ? 'MASTER' : 'STAFF';
@@ -662,7 +672,9 @@ async function checkLicense() {
         if (ld.ok) {
           state.role = ld.role;
           document.getElementById('gearBtn').style.display = 'flex';
-          if (ld.role === 'master') { document.getElementById('tabMasterBtn').style.display = 'block'; document.getElementById('tabOverviewBtn').style.display = 'block'; refreshPresetDropdown(); }
+          if (ld.role === 'master') { document.getElementById('tabMasterBtn').style.display = 'block'; document.getElementById('tabOverviewBtn').style.display = 'block'; }
+          if (state.staffId === '제주04') state.preset = 'jeju04_bb60_macd';
+          refreshPresetDropdown();
           document.getElementById('staffBadge').textContent = ld.staffName;
           document.getElementById('trialTxt').textContent = `🛡️ 임직원 인증 완료 (${ld.staffName})`;
           document.getElementById('expDateTxt').textContent = ld.role === 'master' ? 'MASTER' : 'STAFF';
@@ -679,14 +691,15 @@ async function checkLicense() {
       return;
     }
     state.locked = false;
+    state.ownerStaff = d.createdBy || '';
     document.getElementById('lockOverlay').classList.remove('show');
     document.getElementById('uidPill').textContent = d.uid;
     document.getElementById('staffBadge').textContent = d.staffName;
     document.getElementById('kakaoLink').href = d.kakao;
     document.getElementById('lockKakaoLink').href = d.kakao;
     document.getElementById('tgLink').href = d.tg;
-    state.preset = d.preset || 'alphaview';
-    document.getElementById('presetSelect').value = state.preset;
+    state.preset = (d.createdBy === '제주04' && (!d.preset || d.preset === 'alphaview')) ? 'jeju04_bb60_macd' : (d.preset || 'alphaview');
+    refreshPresetDropdown();
     state.curLots = d.curLots;
     state.goalLots = d.goalLots;
     const days = Math.floor(d.remHours / 24);
@@ -949,6 +962,81 @@ function calcRsiSeries(allCloses, period, showN) {
   return rsi.slice(-showN);
 }
 
+function calcJeju04Signal(allCloses, showN) {
+  const len = allCloses.length;
+  const bb = calcSmaBbSeries(allCloses, 60, 0.5, len);
+  const sma120 = calcSmaBbSeries(allCloses, 120, 0, len).sma;
+  const sma240 = calcSmaBbSeries(allCloses, 240, 0, len).sma;
+  const ema12 = calcEmaSeries(allCloses, 12);
+  const ema26 = calcEmaSeries(allCloses, 26);
+  const macdLine = ema12.map((v, i) => v - ema26[i]);
+  const signalLine = calcEmaSeries(macdLine, 9);
+
+  const signals = new Array(len).fill(null);
+  let longWaitBar = null, shortWaitBar = null;
+  let pos = 0, entryPrice = 0, takeProfit = 0;
+
+  for (let i = 1; i < len; i++) {
+    const close = allCloses[i];
+    const prevClose = allCloses[i - 1];
+    const up = bb.up[i], lo = bb.lo[i];
+
+    if (pos === 1) {
+      if (close >= takeProfit) { pos = 0; }
+      else if (close < lo) { pos = 0; signals[i] = 'LONG_SL'; }
+    } else if (pos === -1) {
+      if (close <= takeProfit) { pos = 0; }
+      else if (close > up) { pos = 0; signals[i] = 'SHORT_SL'; }
+    }
+
+    if (pos === 0) {
+      const longBreak = prevClose <= bb.up[i - 1] && close > up;
+      const shortBreak = prevClose >= bb.lo[i - 1] && close < lo;
+      if (longBreak) { longWaitBar = i; shortWaitBar = null; }
+      if (shortBreak) { shortWaitBar = i; longWaitBar = null; }
+      if (longWaitBar !== null && (i - longWaitBar > 5 || close < lo)) longWaitBar = null;
+      if (shortWaitBar !== null && (i - shortWaitBar > 5 || close > up)) shortWaitBar = null;
+
+      const sigSlope = signalLine[i] - signalLine[i - 1];
+      const sigRising = i >= 2 && signalLine[i] > signalLine[i - 1] && signalLine[i - 1] > signalLine[i - 2];
+      const sigFalling = i >= 2 && signalLine[i] < signalLine[i - 1] && signalLine[i - 1] < signalLine[i - 2];
+      const longEta = (sigSlope > 0 && signalLine[i] < 0) ? -signalLine[i] / sigSlope : NaN;
+      const shortEta = (sigSlope < 0 && signalLine[i] > 0) ? -signalLine[i] / sigSlope : NaN;
+      const longMacdReady = signalLine[i] < 0 && sigRising && !isNaN(longEta) && longEta <= 2.0;
+      const shortMacdReady = signalLine[i] > 0 && sigFalling && !isNaN(shortEta) && shortEta <= 2.0;
+
+      const longEntry = longWaitBar !== null && longMacdReady && close > up;
+      const shortEntry = shortWaitBar !== null && shortMacdReady && close < lo;
+      const maReady = i >= 239;
+
+      if (longEntry) {
+        entryPrice = close;
+        takeProfit = entryPrice + (entryPrice - lo) * 1.0;
+        pos = 1;
+        const hidden = maReady && close > sma120[i] && close > sma240[i];
+        signals[i] = hidden ? 'HIDDEN_LONG' : 'LONG';
+        longWaitBar = null; shortWaitBar = null;
+      } else if (shortEntry) {
+        entryPrice = close;
+        takeProfit = entryPrice - (up - entryPrice) * 1.0;
+        pos = -1;
+        const hidden = maReady && close < sma120[i] && close < sma240[i];
+        signals[i] = hidden ? 'HIDDEN_SHORT' : 'SHORT';
+        longWaitBar = null; shortWaitBar = null;
+      }
+    }
+  }
+
+  return {
+    bbUp: bb.up.slice(-showN),
+    bbMid: bb.sma.slice(-showN),
+    bbLo: bb.lo.slice(-showN),
+    sma120: sma120.slice(-showN),
+    sma240: sma240.slice(-showN),
+    signals: signals.slice(-showN),
+  };
+}
+
 function renderChart() {
   const q = state.quote; if (!q) return;
   const lvl = getEffectiveLevels();
@@ -977,8 +1065,45 @@ function renderChart() {
   const customP = state.customPresets.find(p => p.id === state.preset) || allPfPresets.find(p => p.id === state.preset);
   const macdWrap = document.getElementById('macdWrap');
   const fmtL = v => Number(v).toLocaleString(undefined, { minimumFractionDigits: lvl.dec, maximumFractionDigits: lvl.dec });
+  let postCandleSvg = '';
 
-  if (state.preset === 'staff_ma_bb_macd' && q.ma60 && q.ma120) {
+  if (state.preset === 'jeju04_bb60_macd') {
+    macdWrap.style.display = 'block';
+    document.getElementById('subIndTitle').textContent = 'MACD (12, 26, 9) · BB60 Signal V1.1';
+    const j = calcJeju04Signal(allCloses, n);
+    const upPts = j.bbUp.map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(v)}`);
+    const loPts = j.bbLo.map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(v)}`);
+    const midPts = j.bbMid.map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(v)}`).join(' ');
+    svg += `<polygon fill="rgba(20,184,166,0.08)" points="${upPts.concat(loPts.slice().reverse()).join(' ')}"/>`;
+    svg += `<polyline fill="none" stroke="#14b8a6" stroke-width="1.4" points="${upPts.join(' ')}"/>`;
+    svg += `<polyline fill="none" stroke="rgba(20,184,166,0.55)" stroke-width="1" points="${midPts}"/>`;
+    svg += `<polyline fill="none" stroke="#14b8a6" stroke-width="1.4" points="${loPts.join(' ')}"/>`;
+    svg += `<polyline fill="none" stroke="#3b82f6" stroke-width="1.6" points="${j.sma120.map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(v)}`).join(' ')}"/>`;
+    svg += `<polyline fill="none" stroke="#ef4444" stroke-width="1.6" points="${j.sma240.map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(v)}`).join(' ')}"/>`;
+    legendHtml = `<span style="color:#14b8a6;">● BB(60,0.5)</span><span style="color:#3b82f6;">● SMA120 ${fmtL(j.sma120[n-1])}</span><span style="color:#ef4444;">● SMA240 ${fmtL(j.sma240[n-1])}</span>`;
+    j.signals.forEach((sig, i) => {
+      if (!sig) return;
+      const x = +(8 + i * stepX + stepX / 2).toFixed(1);
+      const yh = toY(candles[i][2]), yl = toY(candles[i][3]);
+      if (sig === 'LONG') {
+        const py = Math.min(200, yl + 14);
+        postCandleSvg += `<rect x="${x-16}" y="${py-8}" width="32" height="12" rx="3" fill="#10b981"/><text x="${x}" y="${py+1}" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="800">LONG</text>`;
+      } else if (sig === 'SHORT') {
+        const py = Math.max(10, yh - 14);
+        postCandleSvg += `<rect x="${x-18}" y="${py-6}" width="36" height="12" rx="3" fill="#ef4444"/><text x="${x}" y="${py+3}" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="800">SHORT</text>`;
+      } else if (sig === 'HIDDEN_LONG') {
+        const py = Math.min(198, yl + 14);
+        postCandleSvg += `<rect x="${x-22}" y="${py-8}" width="44" height="14" rx="3" fill="#facc15"/><text x="${x}" y="${py+1.5}" text-anchor="middle" fill="#111827" font-size="6.8" font-weight="900">H·LONG</text>`;
+      } else if (sig === 'HIDDEN_SHORT') {
+        const py = Math.max(10, yh - 14);
+        postCandleSvg += `<rect x="${x-24}" y="${py-7}" width="48" height="14" rx="3" fill="#facc15"/><text x="${x}" y="${py+2.5}" text-anchor="middle" fill="#111827" font-size="6.8" font-weight="900">H·SHORT</text>`;
+      } else if (sig === 'LONG_SL' || sig === 'SHORT_SL') {
+        const py = sig === 'LONG_SL' ? Math.max(12, yh - 10) : Math.min(204, yl + 10);
+        postCandleSvg += `<text x="${x}" y="${py}" text-anchor="middle" fill="#ef4444" font-size="8" font-weight="900">✕SL</text>`;
+      }
+    });
+    renderMacd(q, n, stepX);
+  } else if (state.preset === 'staff_ma_bb_macd' && q.ma60 && q.ma120) {
     macdWrap.style.display = 'block';
     document.getElementById('subIndTitle').textContent = 'MACD (12, 26, 9)';
     const ma60Pts = q.ma60.map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(v)}`).join(' ');
@@ -1048,6 +1173,7 @@ function renderChart() {
     const yo = toY(o), yc = toY(cl), yh = toY(h), yl = toY(l), bw = Math.max(2.6, stepX * 0.62);
     svg += `<g onclick="showOhlc(${i})" style="cursor:pointer;"><line x1="${x}" y1="${yh}" x2="${x}" y2="${yl}" stroke="${col}" stroke-width="1"/><rect x="${x - bw/2}" y="${Math.min(yo, yc)}" width="${bw}" height="${Math.max(Math.abs(yo - yc), 2)}" rx="1" fill="${col}"/></g>`;
   });
+  svg += postCandleSvg;
 
   const fmt = v => v.toLocaleString(undefined, { minimumFractionDigits: lvl.dec, maximumFractionDigits: lvl.dec });
   svg += `<line x1="0" y1="${yTp}" x2="400" y2="${yTp}" stroke="#10b981" stroke-width="1.4" stroke-dasharray="4 3"/>`;
