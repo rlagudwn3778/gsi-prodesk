@@ -312,6 +312,7 @@
         <div class="ohlc-tip" id="ohlcTip" style="padding:0;">캔들을 터치하면 OHLC 표시</div>
         <div style="display:flex; align-items:center; gap:4px;">
           <div id="chartPanCtrls" style="display:flex; align-items:center; gap:3px;">
+            <button class="btn-soft" id="tpSlVisBtn" onclick="toggleChartTpSl()" style="padding:2px 6px; font-size:9.5px; border-radius:6px; border-color:var(--gold-border); color:var(--gold-strong);">기준선 ON</button>
             <button class="btn-soft" onclick="zoomChart(-10)" style="padding:2px 7px; font-size:10px; border-radius:6px;">+</button>
             <button class="btn-soft" onclick="zoomChart(12)" style="padding:2px 7px; font-size:10px; border-radius:6px;">-</button>
             <button class="btn-soft" onclick="resetChartView()" style="padding:2px 6px; font-size:9.5px; border-radius:6px;">최신</button>
@@ -592,6 +593,7 @@ let state = {
   sym: 'US100', tf: '5m', preset: 'alphaview', platform: 'TV', dir: 'LONG', newsSym: 'ALL', symNews: {},
   tpSlMode: 'auto', rr: 2.0, slMult: 1.0, lotPer1k: 0.30,
   viewCount: 45, viewOffset: 0, _winStart: 0,
+  showTpSl: localStorage.getItem('gsi_show_tpsl') !== '0',
   curLots: 68.0, goalLots: 100.0, quote: null,
   customPresets: [], locked: false,
   staffId: sessionStorage.getItem('gsi_sid') || '',
@@ -1075,6 +1077,21 @@ function calcJeju04Signal(allCloses, showN) {
   };
 }
 
+function updateTpSlVisBtn() {
+  const b = document.getElementById('tpSlVisBtn');
+  if (!b) return;
+  b.textContent = state.showTpSl ? '기준선 ON' : '기준선 OFF';
+  b.style.borderColor = state.showTpSl ? 'var(--gold-border)' : 'var(--border)';
+  b.style.color = state.showTpSl ? 'var(--gold-strong)' : 'var(--muted)';
+}
+
+function toggleChartTpSl() {
+  state.showTpSl = !state.showTpSl;
+  localStorage.setItem('gsi_show_tpsl', state.showTpSl ? '1' : '0');
+  updateTpSlVisBtn();
+  renderChart();
+}
+
 function zoomChart(delta) {
   if (!state.quote) return;
   const total = state.quote.raw_candles.length;
@@ -1102,7 +1119,8 @@ function renderChart() {
   const start = total - win - off, end = total - off;
   state._winStart = start;
   const candles = allCandles.slice(start, end);
-  const allVals = candles.flat().concat(off === 0 ? [lvl.tp, lvl.sl, lvl.entry] : []);
+  const showLines = state.showTpSl && off === 0;
+  const allVals = candles.flat().concat(showLines ? [lvl.tp, lvl.sl, lvl.entry] : []);
   const hi = Math.max(...allVals), lo = Math.min(...allVals);
   const pad = Math.max((hi - lo) * 0.08, 0.0001);
   const maxV = hi + pad, minV = lo - pad;
@@ -1112,7 +1130,7 @@ function renderChart() {
   let legendHtml = '';
 
   for (let g = 30; g <= 180; g += 38) svg += `<line x1="0" y1="${g}" x2="400" y2="${g}" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>`;
-  if (off === 0) {
+  if (showLines) {
     if (state.dir === 'LONG') {
       if (yEn > yTp) svg += `<rect x="0" y="${yTp}" width="400" height="${yEn - yTp}" fill="rgba(16,185,129,0.08)"/>`;
       if (ySl > yEn) svg += `<rect x="0" y="${yEn}" width="400" height="${ySl - yEn}" fill="rgba(244,63,94,0.08)"/>`;
@@ -1122,7 +1140,7 @@ function renderChart() {
     }
   }
 
-  const n = candles.length, stepX = (off === 0 ? 278 : 384) / n;
+  const n = candles.length, stepX = (showLines ? 278 : 384) / n;
   const allCloses = q.all_closes || allCandles.map(c => c[1]);
   const slWin = arr => arr ? arr.slice(start, end) : [];
   const qSlice = { macdLine: slWin(q.macdLine), macdSig: slWin(q.macdSig), macdHist: slWin(q.macdHist) };
@@ -1252,7 +1270,7 @@ function renderChart() {
   });
   svg += postCandleSvg;
 
-  if (off === 0) {
+  if (showLines) {
     const fmt = v => v.toLocaleString(undefined, { minimumFractionDigits: lvl.dec, maximumFractionDigits: lvl.dec });
     svg += `<line x1="0" y1="${yTp}" x2="400" y2="${yTp}" stroke="#10b981" stroke-width="1.4" stroke-dasharray="4 3"/>`;
     svg += `<rect x="282" y="${Math.max(2, yTp - 9)}" width="114" height="17" rx="4" fill="#10b981"/><text x="339" y="${Math.max(14, yTp + 3)}" text-anchor="middle" fill="#06120e" font-size="8.8" font-weight="800" font-family="JetBrains Mono">익절 ${fmt(lvl.tp)}</text>`;
@@ -1540,6 +1558,7 @@ function bindChartPanZoom() {
 }
 
 (async function init() {
+  updateTpSlVisBtn();
   bindChartPanZoom();
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   if (!isStandalone) {
