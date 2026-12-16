@@ -73,6 +73,31 @@ def get_db():
         )
         """
     )
+    DEFAULT_STAFF = [
+        ("제주01", "제주01", "GSI-104821"),
+        ("제주02", "제주02", "GSI-209347"),
+        ("제주03", "제주03", "GSI-315692"),
+        ("제주04", "제주04", "GSI-428105"),
+        ("제주05", "제주05", "GSI-537419"),
+        ("제주06", "제주06", "GSI-649283"),
+        ("제주07", "제주07", "GSI-751904"),
+        ("골드스탁01", "골드스탁01", "GSI-812406"),
+        ("골드스탁02", "골드스탁02", "GSI-824915"),
+        ("골드스탁03", "골드스탁03", "GSI-837264"),
+        ("골드스탁04", "골드스탁04", "GSI-849531"),
+        ("골드스탁05", "골드스탁05", "GSI-851708"),
+        ("골드스탁06", "골드스탁06", "GSI-863942"),
+        ("골드스탁07", "골드스탁07", "GSI-875189"),
+        ("골드스탁08", "골드스탁08", "GSI-884620"),
+        ("골드스탁09", "골드스탁09", "GSI-892057"),
+        ("골드스탁10", "골드스탁10", "GSI-905318"),
+    ]
+    now_iso = datetime.now(KST).isoformat()
+    for sid, sname, spass in DEFAULT_STAFF:
+        conn.execute(
+            "INSERT OR IGNORE INTO staff_accounts (staff_id, staff_name, passcode, active, updated_at) VALUES (?, ?, ?, 1, ?)",
+            (sid, sname, spass, now_iso),
+        )
     conn.commit()
     return conn
 
