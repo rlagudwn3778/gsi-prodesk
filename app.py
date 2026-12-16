@@ -706,7 +706,7 @@ def quote():
         macd_sig = calc_ema(macd_line, 9)
         macd_hist = [round(a - b, dec) for a, b in zip(macd_line, macd_sig)]
 
-        show_n = 45
+        show_n = 200
         vis_candles = raw_candles[-show_n:]
         trs = [h - l for (_, _, h, l) in vis_candles[-12:]]
         atr = sum(trs) / len(trs) if trs else max(price * 0.001, 0.01)

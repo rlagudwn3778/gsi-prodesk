@@ -310,7 +310,14 @@
     <div class="chart-wrap">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:0 6px 2px;">
         <div class="ohlc-tip" id="ohlcTip" style="padding:0;">캔들을 터치하면 OHLC 표시</div>
-        <span id="pfBadge" style="font-size:9.5px; font-weight:800; color:var(--gold-strong);">MTR 분석 기준 (참고가)</span>
+        <div style="display:flex; align-items:center; gap:4px;">
+          <div id="chartPanCtrls" style="display:none; align-items:center; gap:3px;">
+            <button class="btn-soft" onclick="zoomChart(-10)" style="padding:2px 7px; font-size:10px; border-radius:6px;">+</button>
+            <button class="btn-soft" onclick="zoomChart(12)" style="padding:2px 7px; font-size:10px; border-radius:6px;">-</button>
+            <button class="btn-soft" onclick="resetChartView()" style="padding:2px 6px; font-size:9.5px; border-radius:6px;">최신</button>
+          </div>
+          <span id="pfBadge" style="font-size:9.5px; font-weight:800; color:var(--gold-strong);">MTR 분석 기준 (참고가)</span>
+        </div>
       </div>
       <div id="indLegend" style="font-family:'JetBrains Mono',monospace; font-size:9.5px; padding:0 6px 4px; display:flex; flex-wrap:wrap; gap:8px; min-height:15px;"></div>
       <svg class="chart" id="chartSvg" viewBox="0 0 400 215" preserveAspectRatio="none"></svg>
@@ -584,6 +591,7 @@ let state = {
   uid: new URLSearchParams(window.location.search).get('uid') || '',
   sym: 'US100', tf: '5m', preset: 'alphaview', platform: 'TV', dir: 'LONG', newsSym: 'ALL', symNews: {},
   tpSlMode: 'auto', rr: 2.0, slMult: 1.0, lotPer1k: 0.30,
+  viewCount: 45, viewOffset: 0, _winStart: 0,
   curLots: 68.0, goalLots: 100.0, quote: null,
   customPresets: [], locked: false,
   staffId: sessionStorage.getItem('gsi_sid') || '',
@@ -609,7 +617,11 @@ function calcEmaSeries(closes, period) {
 
 function refreshPresetDropdown() {
   let baseList = PLATFORM_PRESETS.TV.slice();
-  if (hasJeju04Access()) baseList = [JEJU04_PRESET()].concat(baseList);
+  if (hasJeju04Access()) {
+    baseList = [JEJU04_PRESET()].concat(baseList);
+    const pc = document.getElementById('chartPanCtrls');
+    if (pc) pc.style.display = 'flex';
+  }
   const all = baseList.concat(state.customPresets.map(p => ({ id: p.id, name: '⭐ ' + p.name })));
   const html = all.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
   document.getElementById('presetSelect').innerHTML = html;
@@ -723,6 +735,7 @@ function renderSymbolStrip() {
 
 function selectSym(id) {
   state.sym = id;
+  state.viewOffset = 0;
   renderSymbolStrip();
   const s = SYMBOLS.find(x => x.id === id);
   document.getElementById('symDesc').textContent = s.desc;
@@ -787,6 +800,7 @@ function toggleNewsBody(idx) {
 
 function setTf(tf, btn) {
   state.tf = tf;
+  state.viewOffset = 0;
   document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   fetchQuote();
@@ -953,7 +967,7 @@ function recalc() {
 }
 
 function showOhlc(idx) {
-  const c = state.quote?.raw_candles?.[idx];
+  const c = state.quote?.raw_candles?.[state._winStart + idx];
   if (!c) return;
   document.getElementById('ohlcTip').textContent = `시 ${c[0]} · 고 ${c[2]} · 저 ${c[3]} · 종 ${c[1]}`;
 }
@@ -1063,11 +1077,34 @@ function calcJeju04Signal(allCloses, showN) {
   };
 }
 
+function zoomChart(delta) {
+  if (!hasJeju04Access() || !state.quote) return;
+  const total = state.quote.raw_candles.length;
+  state.viewCount = Math.min(Math.max(18, state.viewCount + delta), Math.min(150, total));
+  state.viewOffset = Math.min(state.viewOffset, Math.max(0, total - state.viewCount));
+  renderChart();
+}
+
+function resetChartView() {
+  state.viewCount = 45;
+  state.viewOffset = 0;
+  renderChart();
+}
+
 function renderChart() {
   const q = state.quote; if (!q) return;
   const lvl = getEffectiveLevels();
-  const candles = q.raw_candles;
-  const allVals = candles.flat().concat([lvl.tp, lvl.sl, lvl.entry]);
+  const allCandles = q.raw_candles;
+  const total = allCandles.length;
+  const allowPan = hasJeju04Access();
+  const win = allowPan ? Math.min(state.viewCount, total) : Math.min(45, total);
+  const maxOff = Math.max(0, total - win);
+  const off = allowPan ? Math.min(Math.max(0, state.viewOffset), maxOff) : 0;
+  state.viewOffset = off;
+  const start = total - win - off, end = total - off;
+  state._winStart = start;
+  const candles = allCandles.slice(start, end);
+  const allVals = candles.flat().concat(off === 0 ? [lvl.tp, lvl.sl, lvl.entry] : []);
   const hi = Math.max(...allVals), lo = Math.min(...allVals);
   const pad = Math.max((hi - lo) * 0.08, 0.0001);
   const maxV = hi + pad, minV = lo - pad;
@@ -1077,16 +1114,20 @@ function renderChart() {
   let legendHtml = '';
 
   for (let g = 30; g <= 180; g += 38) svg += `<line x1="0" y1="${g}" x2="400" y2="${g}" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>`;
-  if (state.dir === 'LONG') {
-    if (yEn > yTp) svg += `<rect x="0" y="${yTp}" width="400" height="${yEn - yTp}" fill="rgba(16,185,129,0.08)"/>`;
-    if (ySl > yEn) svg += `<rect x="0" y="${yEn}" width="400" height="${ySl - yEn}" fill="rgba(244,63,94,0.08)"/>`;
-  } else {
-    if (yTp > yEn) svg += `<rect x="0" y="${yEn}" width="400" height="${yTp - yEn}" fill="rgba(16,185,129,0.08)"/>`;
-    if (yEn > ySl) svg += `<rect x="0" y="${ySl}" width="400" height="${yEn - ySl}" fill="rgba(244,63,94,0.08)"/>`;
+  if (off === 0) {
+    if (state.dir === 'LONG') {
+      if (yEn > yTp) svg += `<rect x="0" y="${yTp}" width="400" height="${yEn - yTp}" fill="rgba(16,185,129,0.08)"/>`;
+      if (ySl > yEn) svg += `<rect x="0" y="${yEn}" width="400" height="${ySl - yEn}" fill="rgba(244,63,94,0.08)"/>`;
+    } else {
+      if (yTp > yEn) svg += `<rect x="0" y="${yEn}" width="400" height="${yTp - yEn}" fill="rgba(16,185,129,0.08)"/>`;
+      if (yEn > ySl) svg += `<rect x="0" y="${ySl}" width="400" height="${yEn - ySl}" fill="rgba(244,63,94,0.08)"/>`;
+    }
   }
 
-  const n = candles.length, stepX = 278 / n, closes = candles.map(c => c[1]);
-  const allCloses = q.all_closes || closes;
+  const n = candles.length, stepX = (off === 0 ? 278 : 384) / n;
+  const allCloses = q.all_closes || allCandles.map(c => c[1]);
+  const slWin = arr => arr ? arr.slice(start, end) : [];
+  const qSlice = { macdLine: slWin(q.macdLine), macdSig: slWin(q.macdSig), macdHist: slWin(q.macdHist) };
   const allPfPresets = PLATFORM_PRESETS.TV;
   const customP = state.customPresets.find(p => p.id === state.preset) || allPfPresets.find(p => p.id === state.preset);
   const macdWrap = document.getElementById('macdWrap');
@@ -1096,7 +1137,15 @@ function renderChart() {
   if (state.preset === 'jeju04_bb60_macd') {
     macdWrap.style.display = 'block';
     document.getElementById('subIndTitle').textContent = 'MACD (12, 26, 9) · BB60 Signal V1.1';
-    const j = calcJeju04Signal(allCloses, n);
+    const jAll = calcJeju04Signal(allCloses, total);
+    const j = {
+      bbUp: jAll.bbUp.slice(start, end),
+      bbMid: jAll.bbMid.slice(start, end),
+      bbLo: jAll.bbLo.slice(start, end),
+      sma120: jAll.sma120.slice(start, end),
+      sma240: jAll.sma240.slice(start, end),
+      signals: jAll.signals.slice(start, end),
+    };
     const upPts = j.bbUp.map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(v)}`);
     const loPts = j.bbLo.map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(v)}`);
     const midPts = j.bbMid.map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(v)}`).join(' ');
@@ -1128,20 +1177,21 @@ function renderChart() {
         postCandleSvg += `<text x="${x}" y="${py}" text-anchor="middle" fill="#ef4444" font-size="8" font-weight="900">✕SL</text>`;
       }
     });
-    renderMacd(q, n, stepX, true);
+    renderMacd(qSlice, n, stepX, true);
   } else if (state.preset === 'staff_ma_bb_macd' && q.ma60 && q.ma120) {
     macdWrap.style.display = 'block';
     document.getElementById('subIndTitle').textContent = 'MACD (12, 26, 9)';
-    const ma60Pts = q.ma60.map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(v)}`).join(' ');
-    const ma120Pts = q.ma120.map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(v)}`).join(' ');
-    const bbUpPts = q.bbUp.map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(v)}`).join(' ');
-    const bbLoPts = q.bbLo.map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(v)}`).join(' ');
+    const ma60w = slWin(q.ma60), ma120w = slWin(q.ma120), bbUpw = slWin(q.bbUp), bbLow = slWin(q.bbLo);
+    const ma60Pts = ma60w.map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(v)}`).join(' ');
+    const ma120Pts = ma120w.map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(v)}`).join(' ');
+    const bbUpPts = bbUpw.map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(v)}`).join(' ');
+    const bbLoPts = bbLow.map((v, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(v)}`).join(' ');
     svg += `<polyline fill="none" stroke="#22c55e" stroke-width="1.1" points="${bbUpPts}"/>`;
     svg += `<polyline fill="none" stroke="#22c55e" stroke-width="1.1" points="${bbLoPts}"/>`;
     svg += `<polyline fill="none" stroke="#ec4899" stroke-width="1.6" points="${ma60Pts}"/>`;
     svg += `<polyline fill="none" stroke="#3b82f6" stroke-width="1.6" points="${ma120Pts}"/>`;
-    legendHtml = `<span style="color:#ec4899;">● MA60 ${fmtL(q.ma60[n-1])}</span><span style="color:#3b82f6;">● MA120 ${fmtL(q.ma120[n-1])}</span><span style="color:#22c55e;">● BB(60,0.5)</span>`;
-    renderMacd(q, n, stepX);
+    legendHtml = `<span style="color:#ec4899;">● MA60 ${fmtL(ma60w[n-1])}</span><span style="color:#3b82f6;">● MA120 ${fmtL(ma120w[n-1])}</span><span style="color:#22c55e;">● BB(60,0.5)</span>`;
+    renderMacd(qSlice, n, stepX);
   } else if (customP) {
     const cfg = customP.config || {};
     const maType = cfg.maType || 'EMA';
@@ -1152,17 +1202,18 @@ function renderChart() {
     const sub = cfg.sub || 'none';
 
     if (fastP > 0) {
-      const fArr = maType === 'MA' ? calcSmaBbSeries(allCloses, fastP, 0, n).sma : calcEmaSeries(allCloses, fastP).slice(-n);
+      const fArr = (maType === 'MA' ? calcSmaBbSeries(allCloses, fastP, 0, total).sma : calcEmaSeries(allCloses, fastP).slice(-total)).slice(start, end);
       svg += `<polyline fill="none" stroke="#ec4899" stroke-width="1.5" points="${fArr.map((e, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(e)}`).join(' ')}"/>`;
       legendHtml += `<span style="color:#ec4899;">● ${maType}${fastP} ${fmtL(fArr[n-1])}</span>`;
     }
     if (slowP > 0) {
-      const sArr = maType === 'MA' ? calcSmaBbSeries(allCloses, slowP, 0, n).sma : calcEmaSeries(allCloses, slowP).slice(-n);
+      const sArr = (maType === 'MA' ? calcSmaBbSeries(allCloses, slowP, 0, total).sma : calcEmaSeries(allCloses, slowP).slice(-total)).slice(start, end);
       svg += `<polyline fill="none" stroke="#3b82f6" stroke-width="1.5" points="${sArr.map((e, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(e)}`).join(' ')}"/>`;
       legendHtml += `<span style="color:#3b82f6;">● ${maType}${slowP} ${fmtL(sArr[n-1])}</span>`;
     }
     if (bbPer > 0 && bbMult > 0) {
-      const bb = calcSmaBbSeries(allCloses, bbPer, bbMult, n);
+      const bbAll = calcSmaBbSeries(allCloses, bbPer, bbMult, total);
+      const bb = { up: bbAll.up.slice(start, end), lo: bbAll.lo.slice(start, end) };
       svg += `<polyline fill="none" stroke="#22c55e" stroke-width="1.1" points="${bb.up.map((e, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(e)}`).join(' ')}"/>`;
       svg += `<polyline fill="none" stroke="#22c55e" stroke-width="1.1" points="${bb.lo.map((e, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(e)}`).join(' ')}"/>`;
       legendHtml += `<span style="color:#22c55e;">● BB(${bbPer},${bbMult})</span>`;
@@ -1170,10 +1221,10 @@ function renderChart() {
     if (sub === 'macd' && q.macdLine) {
       macdWrap.style.display = 'block';
       document.getElementById('subIndTitle').textContent = 'MACD (12, 26, 9)';
-      renderMacd(q, n, stepX);
+      renderMacd(qSlice, n, stepX);
     } else if (sub === 'rsi') {
       macdWrap.style.display = 'block';
-      const rArr = calcRsiSeries(allCloses, 14, n);
+      const rArr = calcRsiSeries(allCloses, 14, total).slice(start, end);
       document.getElementById('subIndTitle').textContent = `RSI (14) · ${rArr[n-1].toFixed(1)}`;
       renderRsi(rArr, stepX);
     } else {
@@ -1182,14 +1233,16 @@ function renderChart() {
   } else {
     macdWrap.style.display = 'none';
     if (state.preset === 'scalp') {
-      const bb = calcSmaBbSeries(allCloses, 20, 2.0, n);
+      const bbAll = calcSmaBbSeries(allCloses, 20, 2.0, total);
+      const bb = { up: bbAll.up.slice(start, end), lo: bbAll.lo.slice(start, end) };
       svg += `<polyline fill="none" stroke="#22c55e" stroke-width="1.1" stroke-dasharray="3 2" points="${bb.up.map((e, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(e)}`).join(' ')}"/>`;
       svg += `<polyline fill="none" stroke="#22c55e" stroke-width="1.1" stroke-dasharray="3 2" points="${bb.lo.map((e, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(e)}`).join(' ')}"/>`;
       legendHtml = `<span style="color:#22c55e;">● BB(20, 2.0)</span>`;
-    } else if (q.ema && q.ema.length === n) {
+    } else if (q.ema && q.ema.length === total) {
+      const emaW = slWin(q.ema);
       const emaCol = state.preset === 'trend' ? '#f6d878' : '#38bdf8';
-      svg += `<polyline fill="none" stroke="${emaCol}" stroke-width="1.5" points="${q.ema.map((e, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(e)}`).join(' ')}"/>`;
-      legendHtml = `<span style="color:${emaCol};">● EMA9 ${fmtL(q.ema[n-1])}</span>`;
+      svg += `<polyline fill="none" stroke="${emaCol}" stroke-width="1.5" points="${emaW.map((e, i) => `${(8 + i * stepX + stepX/2).toFixed(1)},${toY(e)}`).join(' ')}"/>`;
+      legendHtml = `<span style="color:${emaCol};">● EMA9 ${fmtL(emaW[n-1])}</span>`;
     }
   }
   document.getElementById('indLegend').innerHTML = legendHtml;
@@ -1201,13 +1254,15 @@ function renderChart() {
   });
   svg += postCandleSvg;
 
-  const fmt = v => v.toLocaleString(undefined, { minimumFractionDigits: lvl.dec, maximumFractionDigits: lvl.dec });
-  svg += `<line x1="0" y1="${yTp}" x2="400" y2="${yTp}" stroke="#10b981" stroke-width="1.4" stroke-dasharray="4 3"/>`;
-  svg += `<rect x="282" y="${Math.max(2, yTp - 9)}" width="114" height="17" rx="4" fill="#10b981"/><text x="339" y="${Math.max(14, yTp + 3)}" text-anchor="middle" fill="#06120e" font-size="8.8" font-weight="800" font-family="JetBrains Mono">익절 ${fmt(lvl.tp)}</text>`;
-  svg += `<line x1="0" y1="${yEn}" x2="400" y2="${yEn}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2 2"/>`;
-  svg += `<rect x="290" y="${yEn - 8}" width="106" height="15" rx="4" fill="#334155"/><text x="343" y="${yEn + 3}" text-anchor="middle" fill="#f8fafc" font-size="8.8" font-weight="700" font-family="JetBrains Mono">진입 ${fmt(lvl.entry)}</text>`;
-  svg += `<line x1="0" y1="${ySl}" x2="400" y2="${ySl}" stroke="#f43f5e" stroke-width="1.4" stroke-dasharray="4 3"/>`;
-  svg += `<rect x="282" y="${Math.min(195, ySl - 9)}" width="114" height="17" rx="4" fill="#f43f5e"/><text x="339" y="${Math.min(207, ySl + 3)}" text-anchor="middle" fill="#ffffff" font-size="8.8" font-weight="800" font-family="JetBrains Mono">손절 ${fmt(lvl.sl)}</text>`;
+  if (off === 0) {
+    const fmt = v => v.toLocaleString(undefined, { minimumFractionDigits: lvl.dec, maximumFractionDigits: lvl.dec });
+    svg += `<line x1="0" y1="${yTp}" x2="400" y2="${yTp}" stroke="#10b981" stroke-width="1.4" stroke-dasharray="4 3"/>`;
+    svg += `<rect x="282" y="${Math.max(2, yTp - 9)}" width="114" height="17" rx="4" fill="#10b981"/><text x="339" y="${Math.max(14, yTp + 3)}" text-anchor="middle" fill="#06120e" font-size="8.8" font-weight="800" font-family="JetBrains Mono">익절 ${fmt(lvl.tp)}</text>`;
+    svg += `<line x1="0" y1="${yEn}" x2="400" y2="${yEn}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2 2"/>`;
+    svg += `<rect x="290" y="${yEn - 8}" width="106" height="15" rx="4" fill="#334155"/><text x="343" y="${yEn + 3}" text-anchor="middle" fill="#f8fafc" font-size="8.8" font-weight="700" font-family="JetBrains Mono">진입 ${fmt(lvl.entry)}</text>`;
+    svg += `<line x1="0" y1="${ySl}" x2="400" y2="${ySl}" stroke="#f43f5e" stroke-width="1.4" stroke-dasharray="4 3"/>`;
+    svg += `<rect x="282" y="${Math.min(195, ySl - 9)}" width="114" height="17" rx="4" fill="#f43f5e"/><text x="339" y="${Math.min(207, ySl + 3)}" text-anchor="middle" fill="#ffffff" font-size="8.8" font-weight="800" font-family="JetBrains Mono">손절 ${fmt(lvl.sl)}</text>`;
+  }
   document.getElementById('chartSvg').innerHTML = svg;
 }
 
@@ -1441,7 +1496,55 @@ async function triggerNativeInstall() {
   document.getElementById('installModal').classList.remove('show');
 }
 
+function bindChartPanZoom() {
+  const els = [document.getElementById('chartSvg'), document.getElementById('macdSvg')];
+  let dragX = null, dragY = null, startOff = 0, lockedAxis = null;
+  els.forEach(el => {
+    if (!el) return;
+    el.addEventListener('touchstart', e => {
+      if (!hasJeju04Access() || e.touches.length !== 1) return;
+      dragX = e.touches[0].clientX; dragY = e.touches[0].clientY;
+      startOff = state.viewOffset; lockedAxis = null;
+    }, { passive: true });
+    el.addEventListener('touchmove', e => {
+      if (dragX === null || !hasJeju04Access() || !state.quote) return;
+      const dx = e.touches[0].clientX - dragX, dy = e.touches[0].clientY - dragY;
+      if (!lockedAxis && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) lockedAxis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+      if (lockedAxis === 'x') {
+        e.preventDefault();
+        const pxPerBar = Math.max(3, el.clientWidth / state.viewCount);
+        const deltaBars = Math.round(dx / pxPerBar);
+        const maxOff = Math.max(0, state.quote.raw_candles.length - Math.min(state.viewCount, state.quote.raw_candles.length));
+        const nextOff = Math.min(Math.max(0, startOff + deltaBars), maxOff);
+        if (nextOff !== state.viewOffset) { state.viewOffset = nextOff; renderChart(); }
+      }
+    }, { passive: false });
+    el.addEventListener('touchend', () => { dragX = null; lockedAxis = null; });
+    el.addEventListener('mousedown', e => {
+      if (!hasJeju04Access()) return;
+      dragX = e.clientX; startOff = state.viewOffset;
+    });
+    el.addEventListener('wheel', e => {
+      if (!hasJeju04Access()) return;
+      e.preventDefault();
+      zoomChart(e.deltaY > 0 ? 8 : -8);
+    }, { passive: false });
+  });
+  window.addEventListener('mousemove', e => {
+    if (dragX === null || !hasJeju04Access() || !state.quote) return;
+    const dx = e.clientX - dragX;
+    const svgEl = document.getElementById('chartSvg');
+    const pxPerBar = Math.max(3, (svgEl ? svgEl.clientWidth : 360) / state.viewCount);
+    const deltaBars = Math.round(dx / pxPerBar);
+    const maxOff = Math.max(0, state.quote.raw_candles.length - Math.min(state.viewCount, state.quote.raw_candles.length));
+    const nextOff = Math.min(Math.max(0, startOff + deltaBars), maxOff);
+    if (nextOff !== state.viewOffset) { state.viewOffset = nextOff; renderChart(); }
+  });
+  window.addEventListener('mouseup', () => { dragX = null; });
+}
+
 (async function init() {
+  bindChartPanZoom();
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   if (!isStandalone) {
     const ib = document.getElementById('installBtn');
