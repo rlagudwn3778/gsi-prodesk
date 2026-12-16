@@ -701,17 +701,28 @@ async function renderNews() {
     const r = await fetch(`api/news?sym=${ns}`);
     const d = await r.json();
     if (d.ok && d.items && d.items.length) {
-      html = d.items.map(n => `
-        <a href="${n.link}" target="_blank" rel="noopener" style="display:block; text-decoration:none; color:inherit;" class="news-item">
-          <div class="news-tag">#${n.publisher} · ${n.time}</div>
-          <div>${n.title}</div>
-        </a>`).join('');
+      html = d.items.map((n, idx) => `
+        <div class="news-item" style="cursor:pointer;" onclick="toggleNewsBody(${idx})">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <div class="news-tag">#${n.publisher}${n.time ? ' · ' + n.time : ''}</div>
+            <span style="font-size:10px; color:var(--gold-strong);">요약 ▼</span>
+          </div>
+          <div style="font-weight:600; color:var(--text);">${n.title}</div>
+          <div id="newsBody_${idx}" style="display:none; margin-top:6px; padding-top:6px; border-top:1px solid rgba(255,255,255,0.08); font-size:11.5px; color:var(--muted); line-height:1.5;">
+            ${n.summary}
+          </div>
+        </div>`).join('');
     }
   } catch (e) {}
   if (!html) {
     html = fallback.map(n => `<div class="news-item"><div class="news-tag">#${n.tag}</div><div>${n.txt}</div></div>`).join('');
   }
   document.getElementById('newsList').innerHTML = html;
+}
+
+function toggleNewsBody(idx) {
+  const el = document.getElementById('newsBody_' + idx);
+  if (el) el.style.display = el.style.display === 'none' ? 'block' : 'none';
 }
 
 function setTf(tf, btn) {
