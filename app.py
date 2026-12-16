@@ -1,6 +1,8 @@
 import json
 import os
+import random
 import sqlite3
+import string
 from datetime import datetime, timedelta, timezone
 from flask import Flask, jsonify, request, send_from_directory
 import requests
@@ -8,7 +10,7 @@ import requests
 app = Flask(__name__, static_folder=".")
 
 DB_PATH = os.environ.get("GSI_DB_PATH", "/tmp/gsi_licenses.db")
-ADMIN_PIN = os.environ.get("GSI_ADMIN_PIN", "gsi2026")
+MASTER_PIN = os.environ.get("GSI_MASTER_PIN", "captain2026")
 KST = timezone(timedelta(hours=9))
 
 SYMBOL_MAP = {
@@ -60,8 +62,35 @@ def get_db():
         )
         """
     )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS staff_accounts (
+            staff_id TEXT PRIMARY KEY,
+            staff_name TEXT NOT NULL,
+            passcode TEXT NOT NULL,
+            active INTEGER NOT NULL DEFAULT 1,
+            updated_at TEXT NOT NULL
+        )
+        """
+    )
     conn.commit()
     return conn
+
+
+def verify_staff_or_master(staff_id, passcode):
+    if passcode == MASTER_PIN:
+        return {"role": "master", "staffId": "MASTER", "staffName": "캡틴(마스터)"}
+    if not staff_id or not passcode:
+        return None
+    conn = get_db()
+    row = conn.execute(
+        "SELECT * FROM staff_accounts WHERE staff_id = ? AND passcode = ? AND active = 1",
+        (staff_id.strip(), passcode.strip()),
+    ).fetchone()
+    conn.close()
+    if not row:
+        return None
+    return {"role": "staff", "staffId": row["staff_id"], "staffName": row["staff_name"]}
 
 
 def row_to_dict(row):
@@ -78,12 +107,10 @@ def row_to_dict(row):
         reason = "담당자에 의해 이용이 정지되었습니다."
     elif expired:
         reason = "무료 체험(이용) 기간이 만료되었습니다."
-
     try:
         custom_ind = json.loads(row["custom_ind"] or "{}")
     except Exception:
         custom_ind = {}
-
     return {
         "uid": row["uid"],
         "staffName": row["staff_name"],
@@ -112,29 +139,116 @@ def load():
     return jsonify(ok=True)
 
 
+@app.post("/api/staff/login")
+def staff_login():
+    data = request.get_json(silent=True) or {}
+    staff_id = (data.get("staffId") or "").strip()
+    passcode = (data.get("passcode") or "").strip()
+    auth = verify_staff_or_master(staff_id, passcode)
+    if not auth:
+        return jsonify(ok=False, error="직원 코드 또는 비밀번호가 올바르지 않거나 차단된 계정입니다."), 401
+    return jsonify(ok=True, **auth)
+
+
+@app.get("/api/master/staff/list")
+def master_staff_list():
+    pin = request.headers.get("X-Master-Pin", "")
+    if pin != MASTER_PIN:
+        return jsonify(ok=False, error="캡틴 마스터 비밀번호가 필요합니다."), 401
+    conn = get_db()
+    rows = conn.execute("SELECT * FROM staff_accounts ORDER BY updated_at DESC").fetchall()
+    conn.close()
+    return jsonify(
+        ok=True,
+        items=[
+            {
+                "staffId": r["staff_id"],
+                "staffName": r["staff_name"],
+                "passcode": r["passcode"],
+                "active": bool(r["active"]),
+                "updatedAt": r["updated_at"][:16].replace("T", " "),
+            }
+            for r in rows
+        ],
+    )
+
+
+@app.post("/api/master/staff/issue")
+def master_staff_issue():
+    data = request.get_json(silent=True) or {}
+    if data.get("masterPin") != MASTER_PIN:
+        return jsonify(ok=False, error="캡틴 마스터 비밀번호가 필요합니다."), 401
+    staff_id = (data.get("staffId") or "").strip()
+    staff_name = (data.get("staffName") or "").strip() or staff_id
+    if not staff_id:
+        return jsonify(ok=False, error="직원 아이디(코드)를 입력해 주세요."), 400
+
+    code = "".join(random.choices(string.digits, k=6))
+    passcode = f"GSI-{code}"
+    now = datetime.now(KST).isoformat()
+    conn = get_db()
+    conn.execute(
+        """
+        INSERT INTO staff_accounts (staff_id, staff_name, passcode, active, updated_at)
+        VALUES (?, ?, ?, 1, ?)
+        ON CONFLICT(staff_id) DO UPDATE SET
+            staff_name=excluded.staff_name,
+            passcode=excluded.passcode,
+            active=1,
+            updated_at=excluded.updated_at
+        """,
+        (staff_id, staff_name, passcode, now),
+    )
+    conn.commit()
+    conn.close()
+    return jsonify(ok=True, staffId=staff_id, staffName=staff_name, passcode=passcode)
+
+
+@app.post("/api/master/staff/toggle")
+def master_staff_toggle():
+    data = request.get_json(silent=True) or {}
+    if data.get("masterPin") != MASTER_PIN:
+        return jsonify(ok=False, error="캡틴 마스터 비밀번호가 필요합니다."), 401
+    staff_id = (data.get("staffId") or "").strip()
+    action = data.get("action")
+    now = datetime.now(KST).isoformat()
+    conn = get_db()
+    if action == "block":
+        conn.execute("UPDATE staff_accounts SET active = 0, updated_at = ? WHERE staff_id = ?", (now, staff_id))
+    elif action == "reissue":
+        passcode = "GSI-" + "".join(random.choices(string.digits, k=6))
+        conn.execute("UPDATE staff_accounts SET active = 1, passcode = ?, updated_at = ? WHERE staff_id = ?", (passcode, now, staff_id))
+    conn.commit()
+    conn.close()
+    return jsonify(ok=True)
+
+
 @app.get("/api/presets")
 def list_presets():
     conn = get_db()
     rows = conn.execute("SELECT * FROM presets ORDER BY created_at ASC").fetchall()
     conn.close()
-    items = [
-        {
-            "id": r["id"],
-            "name": r["name"],
-            "emaFast": r["ema_fast"],
-            "emaSlow": r["ema_slow"],
-            "bandMult": r["band_mult"],
-        }
-        for r in rows
-    ]
-    return jsonify(ok=True, items=items)
+    return jsonify(
+        ok=True,
+        items=[
+            {
+                "id": r["id"],
+                "name": r["name"],
+                "emaFast": r["ema_fast"],
+                "emaSlow": r["ema_slow"],
+                "bandMult": r["band_mult"],
+            }
+            for r in rows
+        ],
+    )
 
 
 @app.post("/api/admin/preset/add")
 def add_preset():
     data = request.get_json(silent=True) or {}
-    if data.get("pin") != ADMIN_PIN:
-        return jsonify(ok=False, error="관리자 비밀번호가 올바르지 않습니다."), 401
+    auth = verify_staff_or_master(data.get("staffId", ""), data.get("passcode", ""))
+    if not auth:
+        return jsonify(ok=False, error="유효한 직원 인증이 필요합니다."), 401
     name = (data.get("name") or "").strip()
     if not name:
         return jsonify(ok=False, error="지표 이름을 입력해 주세요."), 400
@@ -156,16 +270,8 @@ def add_preset():
 def get_license():
     uid = request.args.get("uid", "").strip()
     if not uid:
-        # Demo / default view when no uid is specified
-        return jsonify(
-            ok=True,
-            demo=True,
-            active=True,
-            locked=False,
-            expired=False,
-            uid="DEMO",
-            remHours=72,
-        )
+        # No public access without staff auth or customer uid
+        return jsonify(ok=True, requireStaffAuth=True, active=False)
     conn = get_db()
     row = conn.execute("SELECT * FROM licenses WHERE uid = ?", (uid,)).fetchone()
     conn.close()
@@ -174,18 +280,18 @@ def get_license():
             ok=True,
             active=False,
             locked=True,
-            expired=False,
             uid=uid,
             reason="등록되지 않았거나 만료된 고객 코드입니다.",
         )
-    return jsonify(ok=True, demo=False, **row_to_dict(row))
+    return jsonify(ok=True, requireStaffAuth=False, **row_to_dict(row))
 
 
 @app.get("/api/admin/list")
 def admin_list():
-    pin = request.headers.get("X-Admin-Pin", "")
-    if pin != ADMIN_PIN:
-        return jsonify(ok=False, error="비밀번호가 올바르지 않습니다."), 401
+    staff_id = request.headers.get("X-Staff-Id", "")
+    passcode = request.headers.get("X-Staff-Pass", "")
+    if not verify_staff_or_master(staff_id, passcode):
+        return jsonify(ok=False, error="직원 인증이 만료되었거나 차단되었습니다."), 401
     conn = get_db()
     rows = conn.execute("SELECT * FROM licenses ORDER BY updated_at DESC").fetchall()
     conn.close()
@@ -195,9 +301,8 @@ def admin_list():
 @app.post("/api/admin/save")
 def admin_save():
     data = request.get_json(silent=True) or {}
-    if data.get("pin") != ADMIN_PIN:
-        return jsonify(ok=False, error="관리자 비밀번호가 올바르지 않습니다."), 401
-
+    if not verify_staff_or_master(data.get("staffId", ""), data.get("passcode", "")):
+        return jsonify(ok=False, error="직원 인증이 만료되었거나 차단되었습니다."), 401
     uid = (data.get("uid") or "").strip()
     if not uid:
         return jsonify(ok=False, error="고객 코드(ID)를 입력해 주세요."), 400
@@ -205,26 +310,20 @@ def admin_save():
     days = float(data.get("days", 3))
     now = datetime.now(KST)
     expires_at = (now + timedelta(days=days)).isoformat()
-
     conn = get_db()
-    existing = conn.execute("SELECT * FROM licenses WHERE uid = ?", (uid,)).fetchone()
-    if existing and data.get("keepExpiry"):
-        expires_at = existing["expires_at"]
-
     conn.execute(
         """
         INSERT INTO licenses (uid, staff_name, kakao, tg, preset, custom_ind, goal_lots, cur_lots, expires_at, locked, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?)
         ON CONFLICT(uid) DO UPDATE SET
             staff_name=excluded.staff_name,
             kakao=excluded.kakao,
             tg=excluded.tg,
             preset=excluded.preset,
-            custom_ind=excluded.custom_ind,
             goal_lots=excluded.goal_lots,
             cur_lots=excluded.cur_lots,
             expires_at=excluded.expires_at,
-            locked=excluded.locked,
+            locked=0,
             updated_at=excluded.updated_at
         """,
         (
@@ -233,11 +332,10 @@ def admin_save():
             (data.get("kakao") or "https://open.kakao.com/o/sIJHrmZi").strip(),
             (data.get("tg") or "https://t.me/santagrandpa_note").strip(),
             (data.get("preset") or "alphaview").strip(),
-            json.dumps(data.get("customInd") or {}, ensure_ascii=False),
+            "{}",
             float(data.get("goalLots", 100)),
             float(data.get("curLots", 0)),
             expires_at,
-            1 if data.get("locked") else 0,
             now.isoformat(),
         ),
     )
@@ -250,8 +348,8 @@ def admin_save():
 @app.post("/api/admin/toggle")
 def admin_toggle():
     data = request.get_json(silent=True) or {}
-    if data.get("pin") != ADMIN_PIN:
-        return jsonify(ok=False, error="관리자 비밀번호가 올바르지 않습니다."), 401
+    if not verify_staff_or_master(data.get("staffId", ""), data.get("passcode", "")):
+        return jsonify(ok=False, error="직원 인증이 만료되었거나 차단되었습니다."), 401
     uid = (data.get("uid") or "").strip()
     action = data.get("action")
     conn = get_db()
@@ -259,7 +357,6 @@ def admin_toggle():
     if not row:
         conn.close()
         return jsonify(ok=False, error="not found"), 404
-
     now = datetime.now(KST)
     if action == "lock":
         conn.execute("UPDATE licenses SET locked = 1, updated_at = ? WHERE uid = ?", (now.isoformat(), uid))
@@ -270,15 +367,17 @@ def admin_toggle():
         new_exp = (now + timedelta(days=add_d)).isoformat()
         conn.execute("UPDATE licenses SET locked = 0, expires_at = ?, updated_at = ? WHERE uid = ?", (new_exp, now.isoformat(), uid))
     conn.commit()
-    updated = conn.execute("SELECT * FROM licenses WHERE uid = ?", (uid,)).fetchone()
     conn.close()
-    return jsonify(ok=True, item=row_to_dict(updated))
+    return jsonify(ok=True)
 
 
 @app.get("/api/quote")
 def quote():
     uid = request.args.get("uid", "").strip()
-    if uid and uid != "DEMO":
+    staff_id = request.headers.get("X-Staff-Id", "")
+    passcode = request.headers.get("X-Staff-Pass", "")
+
+    if uid:
         conn = get_db()
         row = conn.execute("SELECT * FROM licenses WHERE uid = ?", (uid,)).fetchone()
         conn.close()
@@ -287,6 +386,9 @@ def quote():
         info = row_to_dict(row)
         if not info["active"]:
             return jsonify(ok=False, locked=True, reason=info["reason"]), 403
+    else:
+        if not verify_staff_or_master(staff_id, passcode):
+            return jsonify(ok=False, locked=True, reason="직원 전용 인증이 필요합니다."), 401
 
     sym = request.args.get("sym", "US100")
     tf = request.args.get("tf", "5m")
@@ -305,50 +407,32 @@ def quote():
         chg_pct = round(((price - prev_close) / prev_close) * 100, 2) if prev_close else 0.0
 
         q = data["indicators"]["quote"][0]
-        opens = q.get("open", [])
-        closes = q.get("close", [])
-        highs = q.get("high", [])
-        lows = q.get("low", [])
-
         raw_candles = []
-        for o, c, h, l in zip(opens, closes, highs, lows):
+        for o, c, h, l in zip(q.get("open", []), q.get("close", []), q.get("high", []), q.get("low", [])):
             if None not in (o, c, h, l):
                 raw_candles.append((float(o), float(c), float(h), float(l)))
-
         raw_candles = raw_candles[-40:]
         if not raw_candles:
             raise ValueError("no candles")
 
         trs = [h - l for (_, _, h, l) in raw_candles[-12:]]
         atr = sum(trs) / len(trs) if trs else max(price * 0.001, 0.01)
-
         recent_low = min(c[3] for c in raw_candles[-10:])
         entry = round((recent_low + price) / 2, dec)
         sl_dist = max(round(atr * 1.35, dec), round(price - recent_low, dec) * 0.65)
         sl = round(entry - sl_dist, dec)
         tp = round(entry + sl_dist * 2.0, dec)
 
-        closes_only = [c[1] for c in raw_candles]
         ema = []
-        k = 2 / (9 + 1)
-        prev_e = closes_only[0]
-        for cl in closes_only:
-            prev_e = cl * k + prev_e * (1 - k)
+        k = 2 / 10.0
+        prev_e = raw_candles[0][1]
+        for c in raw_candles:
+            prev_e = c[1] * k + prev_e * (1 - k)
             ema.append(prev_e)
 
         return jsonify(
-            ok=True,
-            live=True,
-            sym=sym,
-            yf_sym=yf_sym,
-            tf=tf,
-            dec=dec,
-            price=round(price, dec),
-            chg_pct=chg_pct,
-            entry=entry,
-            tp=tp,
-            sl=sl,
-            atr=round(atr, dec),
+            ok=True, live=True, sym=sym, yf_sym=yf_sym, tf=tf, dec=dec,
+            price=round(price, dec), chg_pct=chg_pct, entry=entry, tp=tp, sl=sl, atr=round(atr, dec),
             raw_candles=[[round(o, dec), round(c, dec), round(h, dec), round(l, dec)] for (o, c, h, l) in raw_candles],
             ema=[round(e, dec) for e in ema],
         )

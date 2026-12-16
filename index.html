@@ -223,6 +223,18 @@
 </style>
 </head>
 <body>
+<div class="lock-overlay" id="staffGateOverlay" style="z-index:45;">
+  <div class="lock-icon">🛡️</div>
+  <div class="lock-title">GSI × Culture Capital 임직원 전용</div>
+  <div class="lock-desc">외부 유출 방지를 위해 승인된 직원 코드와 발급된 비밀번호가 필요합니다.</div>
+  <div style="width:100%; max-width:300px; display:flex; flex-direction:column; gap:8px;">
+    <input id="loginStaffId" placeholder="직원 코드 (마스터는 비워두기)" style="padding:11px 12px; border-radius:11px; border:1px solid var(--gold-border); background:#0d1424; color:var(--text); font-size:13px;">
+    <input id="loginPasscode" type="password" placeholder="발급 비밀번호 (예: GSI-482910)" style="padding:11px 12px; border-radius:11px; border:1px solid var(--gold-border); background:#0d1424; color:var(--text); font-size:13px;">
+    <div id="loginErr" style="font-size:11.5px; color:var(--red); min-height:16px;"></div>
+    <button class="btn-soft gold" onclick="doStaffLogin()" style="padding:12px;">인증 후 입장</button>
+  </div>
+</div>
+
 <div class="lock-overlay" id="lockOverlay">
   <div class="lock-icon">🔒</div>
   <div class="lock-title">Pro-Desk 이용이 제한되었습니다</div>
@@ -245,8 +257,8 @@
       </div>
     </div>
     <div class="top-actions">
-      <span class="pill-uid" id="uidPill">DEMO</span>
-      <button class="gear-btn" onclick="openStaffModal()" title="팀장 관리자">⚙️</button>
+      <span class="pill-uid" id="uidPill">STAFF</span>
+      <button class="gear-btn" id="gearBtn" onclick="openStaffModal()" title="팀장 관리자" style="display:none;">⚙️</button>
     </div>
   </div>
 
@@ -378,15 +390,12 @@
 <!-- Team Leader Admin Modal -->
 <div class="modal-bg" id="staffModal">
   <div class="modal">
-    <h3>⚙️ 팀장 관리자 (체험 발급 · 정지 · 지표 추가)</h3>
-    <div class="fld">
-      <label>관리자 비밀번호 (기본: gsi2026)</label>
-      <input id="adminPinInput" type="password" value="gsi2026">
-    </div>
+    <h3>⚙️ 관리자 센터</h3>
     <div class="seg-row" style="margin-bottom:0;">
-      <button class="seg-btn active" id="tabCustBtn" onclick="switchAdminTab('cust')">고객 발급·제어</button>
-      <button class="seg-btn" id="tabIndBtn" onclick="switchAdminTab('ind')">지표 프리셋 추가</button>
+      <button class="seg-btn active" id="tabCustBtn" onclick="switchAdminTab('cust')">고객 발급</button>
+      <button class="seg-btn" id="tabIndBtn" onclick="switchAdminTab('ind')">지표 추가</button>
       <button class="seg-btn" id="tabListBtn" onclick="switchAdminTab('list')">고객 목록</button>
+      <button class="seg-btn" id="tabMasterBtn" onclick="switchAdminTab('master')" style="display:none;">👑 직원 비번</button>
     </div>
 
     <div id="adminCustTab" style="display:flex; flex-direction:column; gap:8px;">
@@ -432,6 +441,17 @@
       <div id="custListBox" style="display:flex; flex-direction:column; gap:7px;">불러오는 중...</div>
     </div>
 
+    <div id="adminMasterTab" style="display:none; flex-direction:column; gap:8px;">
+      <div style="font-size:11.5px; color:var(--gold-strong); font-weight:700;">👑 캡틴 전용 · 직원 비번 발급 및 퇴사자 차단</div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+        <div class="fld"><label>직원 아이디 (영문)</label><input id="mStaffId" placeholder="예: park"></div>
+        <div class="fld"><label>직원 이름</label><input id="mStaffName" placeholder="예: 박승민 팀장"></div>
+      </div>
+      <button class="btn-soft gold" onclick="issueStaffPass()">새 비밀번호 발급</button>
+      <div class="share-box" id="issuedStaffBox">발급 시 랜덤 6자리 비밀번호가 여기에 표시됩니다.</div>
+      <div id="staffListBox" style="display:flex; flex-direction:column; gap:6px;"></div>
+    </div>
+
     <button class="btn-soft" onclick="closeStaffModal()">닫기</button>
   </div>
 </div>
@@ -472,6 +492,9 @@ let state = {
   tpSlMode: 'auto', rr: 2.0, slMult: 1.0, riskPct: 0.05,
   curLots: 68.0, goalLots: 100.0, quote: null,
   customPresets: [], locked: false,
+  staffId: sessionStorage.getItem('gsi_sid') || '',
+  passcode: sessionStorage.getItem('gsi_spass') || '',
+  role: sessionStorage.getItem('gsi_role') || '',
 };
 
 function calcEmaSeries(closes, period) {
@@ -493,10 +516,52 @@ async function loadPresets() {
   document.getElementById('presetSelect').value = state.preset;
 }
 
+async function doStaffLogin() {
+  const sid = document.getElementById('loginStaffId').value.trim();
+  const pass = document.getElementById('loginPasscode').value.trim();
+  const r = await fetch('api/staff/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ staffId: sid, passcode: pass })
+  });
+  const d = await r.json();
+  if (!d.ok) { document.getElementById('loginErr').textContent = d.error; return; }
+  state.staffId = d.staffId; state.passcode = pass; state.role = d.role;
+  sessionStorage.setItem('gsi_sid', d.staffId);
+  sessionStorage.setItem('gsi_spass', pass);
+  sessionStorage.setItem('gsi_role', d.role);
+  document.getElementById('staffGateOverlay').classList.remove('show');
+  document.getElementById('gearBtn').style.display = 'flex';
+  if (d.role === 'master') document.getElementById('tabMasterBtn').style.display = 'block';
+  document.getElementById('staffBadge').textContent = d.staffName;
+  document.getElementById('trialTxt').textContent = `🛡️ 임직원 인증 완료 (${d.staffName})`;
+  document.getElementById('expDateTxt').textContent = d.role === 'master' ? 'MASTER' : 'STAFF';
+  fetchQuote();
+}
+
 async function checkLicense() {
   try {
     const r = await fetch(`api/license?uid=${encodeURIComponent(state.uid)}`);
     const d = await r.json();
+    if (d.requireStaffAuth) {
+      if (state.passcode) {
+        const lr = await fetch('api/staff/login', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ staffId: state.staffId, passcode: state.passcode })
+        });
+        const ld = await lr.json();
+        if (ld.ok) {
+          state.role = ld.role;
+          document.getElementById('gearBtn').style.display = 'flex';
+          if (ld.role === 'master') document.getElementById('tabMasterBtn').style.display = 'block';
+          document.getElementById('staffBadge').textContent = ld.staffName;
+          document.getElementById('trialTxt').textContent = `🛡️ 임직원 인증 완료 (${ld.staffName})`;
+          document.getElementById('expDateTxt').textContent = ld.role === 'master' ? 'MASTER' : 'STAFF';
+          return;
+        }
+      }
+      document.getElementById('staffGateOverlay').classList.add('show');
+      return;
+    }
     if (!d.active) {
       state.locked = true;
       document.getElementById('lockReason').textContent = d.reason || '이용이 제한되었습니다.';
@@ -505,25 +570,19 @@ async function checkLicense() {
     }
     state.locked = false;
     document.getElementById('lockOverlay').classList.remove('show');
-    if (d.demo) {
-      document.getElementById('uidPill').textContent = 'DEMO';
-      document.getElementById('trialTxt').textContent = '✨ 시연 모드 (관리자에서 고객별 1~7일 체험 발급 가능)';
-      document.getElementById('expDateTxt').textContent = '';
-    } else {
-      document.getElementById('uidPill').textContent = d.uid;
-      document.getElementById('staffBadge').textContent = d.staffName;
-      document.getElementById('kakaoLink').href = d.kakao;
-      document.getElementById('lockKakaoLink').href = d.kakao;
-      document.getElementById('tgLink').href = d.tg;
-      state.preset = d.preset || 'alphaview';
-      document.getElementById('presetSelect').value = state.preset;
-      state.curLots = d.curLots;
-      state.goalLots = d.goalLots;
-      const days = Math.floor(d.remHours / 24);
-      const hrs = d.remHours % 24;
-      document.getElementById('trialTxt').textContent = `⏳ 이용 가능: ${days}일 ${hrs}시간 남음`;
-      document.getElementById('expDateTxt').textContent = `만료 ${d.expiresAt}`;
-    }
+    document.getElementById('uidPill').textContent = d.uid;
+    document.getElementById('staffBadge').textContent = d.staffName;
+    document.getElementById('kakaoLink').href = d.kakao;
+    document.getElementById('lockKakaoLink').href = d.kakao;
+    document.getElementById('tgLink').href = d.tg;
+    state.preset = d.preset || 'alphaview';
+    document.getElementById('presetSelect').value = state.preset;
+    state.curLots = d.curLots;
+    state.goalLots = d.goalLots;
+    const days = Math.floor(d.remHours / 24);
+    const hrs = d.remHours % 24;
+    document.getElementById('trialTxt').textContent = `⏳ 이용 가능: ${days}일 ${hrs}시간 남음`;
+    document.getElementById('expDateTxt').textContent = `만료 ${d.expiresAt}`;
     updateLotsUI();
   } catch (e) {}
 }
@@ -587,8 +646,15 @@ function setRisk(pct, lbl, btn) {
 
 async function fetchQuote() {
   if (state.locked) return;
+  if (!state.uid && !state.passcode) return;
   try {
-    const res = await fetch(`api/quote?sym=${state.sym}&tf=${state.tf}&uid=${encodeURIComponent(state.uid)}`);
+    const res = await fetch(`api/quote?sym=${state.sym}&tf=${state.tf}&uid=${encodeURIComponent(state.uid)}`, {
+      headers: { 'X-Staff-Id': state.staffId, 'X-Staff-Pass': state.passcode }
+    });
+    if (res.status === 401) {
+      document.getElementById('staffGateOverlay').classList.add('show');
+      return;
+    }
     if (res.status === 403) {
       const err = await res.json();
       state.locked = true;
@@ -715,16 +781,19 @@ function openStaffModal() { document.getElementById('staffModal').classList.add(
 function closeStaffModal() { document.getElementById('staffModal').classList.remove('show'); }
 
 function switchAdminTab(tab) {
-  ['cust', 'ind', 'list'].forEach(t => {
-    document.getElementById('admin' + t[0].toUpperCase() + t.slice(1) + 'Tab').style.display = (t === tab) ? 'flex' : 'none';
-    document.getElementById('tab' + t[0].toUpperCase() + t.slice(1) + 'Btn').classList.toggle('active', t === tab);
+  ['cust', 'ind', 'list', 'master'].forEach(t => {
+    const el = document.getElementById('admin' + t[0].toUpperCase() + t.slice(1) + 'Tab');
+    const btn = document.getElementById('tab' + t[0].toUpperCase() + t.slice(1) + 'Btn');
+    if (el) el.style.display = (t === tab) ? 'flex' : 'none';
+    if (btn) btn.classList.toggle('active', t === tab);
   });
   if (tab === 'list') loadCustomerList();
+  if (tab === 'master') loadStaffList();
 }
 
 async function saveCustomer() {
   const body = {
-    pin: document.getElementById('adminPinInput').value,
+    staffId: state.staffId, passcode: state.passcode,
     uid: document.getElementById('cfgUid').value.trim(),
     days: Number(document.getElementById('cfgDays').value),
     staffName: document.getElementById('cfgStaffName').value.trim(),
@@ -743,7 +812,7 @@ async function saveCustomer() {
 
 async function addNewPreset() {
   const body = {
-    pin: document.getElementById('adminPinInput').value,
+    staffId: state.staffId, passcode: state.passcode,
     name: document.getElementById('newIndName').value.trim(),
     emaFast: Number(document.getElementById('newIndFast').value),
     emaSlow: Number(document.getElementById('newIndSlow').value),
@@ -763,8 +832,7 @@ async function addNewPreset() {
 }
 
 async function loadCustomerList() {
-  const pin = document.getElementById('adminPinInput').value;
-  const r = await fetch('api/admin/list', { headers: { 'X-Admin-Pin': pin } });
+  const r = await fetch('api/admin/list', { headers: { 'X-Staff-Id': state.staffId, 'X-Staff-Pass': state.passcode } });
   const d = await r.json();
   const box = document.getElementById('custListBox');
   if (!d.ok) { box.textContent = d.error; return; }
@@ -787,9 +855,43 @@ async function loadCustomerList() {
 }
 
 async function toggleCust(uid, action) {
-  const pin = document.getElementById('adminPinInput').value;
-  await fetch('api/admin/toggle', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin, uid, action }) });
+  await fetch('api/admin/toggle', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ staffId: state.staffId, passcode: state.passcode, uid, action }) });
   loadCustomerList();
+}
+
+async function issueStaffPass() {
+  const r = await fetch('api/master/staff/issue', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ masterPin: state.passcode, staffId: document.getElementById('mStaffId').value.trim(), staffName: document.getElementById('mStaffName').value.trim() })
+  });
+  const d = await r.json();
+  if (!d.ok) { document.getElementById('issuedStaffBox').textContent = d.error; return; }
+  document.getElementById('issuedStaffBox').textContent = `아이디: ${d.staffId} | 비밀번호: ${d.passcode}`;
+  loadStaffList();
+}
+
+async function loadStaffList() {
+  const r = await fetch('api/master/staff/list', { headers: { 'X-Master-Pin': state.passcode } });
+  const d = await r.json();
+  const box = document.getElementById('staffListBox');
+  if (!d.ok) { box.textContent = d.error; return; }
+  box.innerHTML = d.items.map(s => `
+    <div class="cust-row">
+      <div style="display:flex; justify-content:space-between;">
+        <strong>${s.staffName} (${s.staffId})</strong>
+        <span style="color:${s.active ? '#10b981' : '#f43f5e'};">${s.active ? s.passcode : '차단됨'}</span>
+      </div>
+      <div class="cust-actions">
+        <button class="mini-btn" onclick="toggleStaff('${s.staffId}','reissue')">🔄 비번 재발급</button>
+        <button class="mini-btn" onclick="toggleStaff('${s.staffId}','block')">⛔ 퇴사/차단</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function toggleStaff(staffId, action) {
+  await fetch('api/master/staff/toggle', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ masterPin: state.passcode, staffId, action }) });
+  loadStaffList();
 }
 
 (async function init() {
