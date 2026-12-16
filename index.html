@@ -351,9 +351,9 @@
       <div class="card-title">⚡ 공격형 포지션 · 예상 수익률</div>
       <span class="badge" id="riskLabel">공격형 5.0%</span>
     </div>
-    <div style="font-size:10.5px; color:var(--muted); margin-bottom:5px;">계좌 잔고 ($ · 직접입력 가능)</div>
+    <div style="font-size:10.5px; color:var(--muted); margin-bottom:5px;">계좌 잔고 ($)</div>
     <div class="bal-row">
-      <div class="bal-input-wrap"><span>$</span><input class="bal-input" type="number" id="balInput" value="5000" min="100" step="100" placeholder="직접 입력" oninput="recalc()"></div>
+      <div class="bal-input-wrap" style="position:relative;"><span>$</span><input class="bal-input" type="number" id="balInput" value="5000" min="100" step="100" placeholder="직접 입력" oninput="recalc()" style="padding-right:76px;"><span style="position:absolute; right:26px; font-size:10.5px; color:var(--muted); pointer-events:none; font-weight:500;">직접입력 가능</span></div>
       <div class="quick-bals">
         <button class="qbal-btn" onclick="setBal(1000)">1K</button>
         <button class="qbal-btn" onclick="setBal(3000)">3K</button>
