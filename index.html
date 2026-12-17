@@ -530,7 +530,7 @@
 <div class="modal-bg" id="pushModal" onclick="if(event.target===this)this.classList.remove('show')">
   <div class="modal-box" style="max-width:400px;">
     <div style="display:flex; justify-content:space-between; align-items:center;">
-      <div style="font-size:15px; font-weight:800; color:var(--gold-strong);">🔔 백그라운드 타점 알림 (직원 전용)</div>
+      <div style="font-size:15px; font-weight:800; color:var(--gold-strong);">🔔 백그라운드 타점 알림</div>
       <button class="btn-soft" onclick="document.getElementById('pushModal').classList.remove('show')" style="padding:4px 9px; font-size:11px;">✕</button>
     </div>
     <div style="font-size:11.5px; color:var(--muted); line-height:1.5;">
@@ -1780,8 +1780,8 @@ function getPushHeaders() {
   return {
     'Content-Type': 'application/json',
     'X-Staff-Id': encodeURIComponent(state.staffId || 'MASTER'),
-    'X-Staff-Pass': state.passcode || '',
-    'X-Customer-Uid': state.uid || ''
+    'X-Staff-Pass': encodeURIComponent(state.passcode || ''),
+    'X-Customer-Uid': encodeURIComponent(state.uid || '')
   };
 }
 
