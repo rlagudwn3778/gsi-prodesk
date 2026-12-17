@@ -261,6 +261,28 @@ def submit_apply():
     )
     conn.commit()
     conn.close()
+
+    # Forward to Google Form so responses automatically land in the linked Google Sheet
+    try:
+        form_url = "https://docs.google.com/forms/d/e/1FAIpQLSc3u7hw73I6RVUFRUxC0i5vVTnG_Q1HzcnQONV7bFEKDvMbaQ/formResponse"
+        payload = [
+            ("entry.1999968563", seed),
+            ("entry.1326415852", experience),
+            ("entry.1535192587", name),
+            ("entry.1640122367", phone),
+            ("entry.801799607", "개인정보 수집 및 이용에 동의합니다."),
+        ]
+        for s in symbols:
+            mapped = "그 외(다우30·오일·유로 등)" if "그 외" in str(s) else str(s)
+            payload.append(("entry.623331288", mapped))
+        if other_symbols:
+            payload.append(("entry.1158469024", other_symbols))
+        for inv in other_invest:
+            payload.append(("entry.1440790549", str(inv)))
+        requests.post(form_url, data=payload, timeout=8)
+    except Exception:
+        pass
+
     log_activity("APPLY", "신규 신청", "3일 체험 신청", f"{name} · {seed} · {sym_str}")
     return jsonify(ok=True)
 
