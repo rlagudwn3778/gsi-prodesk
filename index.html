@@ -780,6 +780,7 @@ async function checkLicense() {
     document.getElementById('tgLink').href = d.tg;
     state.preset = (d.createdBy === '제주04' && (!d.preset || d.preset === 'alphaview')) ? 'jeju04_bb60_macd' : (d.preset || 'alphaview');
     refreshPresetDropdown();
+    updatePushBtnVis();
     state.curLots = d.curLots;
     state.goalLots = d.goalLots;
     const days = Math.floor(d.remHours / 24);
