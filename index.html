@@ -606,7 +606,7 @@ const JEJU04_SHARED_STAFF = ['제주01', '제주02', '제주04', '제주06', '�
 
 const JEJU04_PRESET = () => ({
   id: 'jeju04_bb60_macd',
-  name: (state.staffId || state.role === 'master') ? '🎯 [제주팀] BB60 + MACD Signal V1.4' : '🎯 BB60 + MACD Signal V1.4'
+  name: (state.staffId || state.role === 'master') ? '🎯 [제주팀] BB60 + MACD Signal' : '🎯 BB60 + MACD Signal'
 });
 
 function hasJeju04Access() {
@@ -1014,79 +1014,131 @@ function calcJeju04Signal(allCloses, showN, rawCandles) {
   const exitInfos = new Array(len).fill(null);
   const tpSegments = [];
   let activeSeg = null;
-  let longWaitBar = null, shortWaitBar = null;
+  let longBBBar = null, shortBBBar = null;
+  let longMACDBar = null, shortMACDBar = null;
+  let longMacdConsumed = false, shortMacdConsumed = false;
+  let prevLongMacdNear = false, prevShortMacdNear = false;
   let pos = 0, entryPrice = 0, takeProfit = 0;
   let lastDir = 'LONG', lastEntry = 0, lastSl = 0, lastTp = 0;
+  const maxBandDist = 100.0;
 
-  for (let i = 1; i < len; i++) {
+  for (let i = 2; i < len; i++) {
     const close = allCloses[i];
     const prevClose = allCloses[i - 1];
     const rc = (rawCandles && i >= rawStart) ? rawCandles[i - rawStart] : null;
     const high = rc ? rc[2] : close;
     const low = rc ? rc[3] : close;
     const up = bb.up[i], lo = bb.lo[i];
+    const prevUp = bb.up[i - 1], prevLo = bb.lo[i - 1];
 
+    const sig = signalLine[i], prevSig = signalLine[i - 1];
+    const sigSlope = sig - prevSig;
+    const sigRising = sig > prevSig && prevSig > signalLine[i - 2];
+    const sigFalling = sig < prevSig && prevSig < signalLine[i - 2];
+    const longEta = (sigSlope > 0 && sig < 0) ? -sig / sigSlope : NaN;
+    const shortEta = (sigSlope < 0 && sig > 0) ? -sig / sigSlope : NaN;
+    const longMacdNear = sig < 0 && sigRising && !isNaN(longEta) && longEta <= 2.0;
+    const shortMacdNear = sig > 0 && sigFalling && !isNaN(shortEta) && shortEta <= 2.0;
+    const longMacdCross = prevSig <= 0 && sig > 0;
+    const shortMacdCross = prevSig >= 0 && sig < 0;
+    const longMacdEvent = (longMacdNear && !prevLongMacdNear) || longMacdCross;
+    const shortMacdEvent = (shortMacdNear && !prevShortMacdNear) || shortMacdCross;
+    prevLongMacdNear = longMacdNear;
+    prevShortMacdNear = shortMacdNear;
+
+    if (sig < 0 && !longMacdNear) longMacdConsumed = false;
+    if (sig > 0 && !shortMacdNear) shortMacdConsumed = false;
+
+    const longRawBreak = prevClose <= prevUp && close > up;
+    const shortRawBreak = prevClose >= prevLo && close < lo;
+    const longDist = close - up;
+    const shortDist = lo - close;
+    const longDistOK = longDist > 0 && longDist < maxBandDist;
+    const shortDistOK = shortDist > 0 && shortDist < maxBandDist;
+
+    if (longRawBreak) { shortBBBar = null; shortMACDBar = null; }
+    if (shortRawBreak) { longBBBar = null; longMACDBar = null; }
+    if (longRawBreak && !longDistOK) longBBBar = null;
+    if (shortRawBreak && !shortDistOK) shortBBBar = null;
+    if (longRawBreak && longDistOK) longBBBar = i;
+    if (shortRawBreak && shortDistOK) shortBBBar = i;
+
+    if (longMacdEvent && !longMacdConsumed && !shortRawBreak) {
+      longMACDBar = i; shortMACDBar = null;
+    }
+    if (shortMacdEvent && !shortMacdConsumed && !longRawBreak) {
+      shortMACDBar = i; longMACDBar = null;
+    }
+
+    if (longBBBar !== null && i - longBBBar > 5) longBBBar = null;
+    if (shortBBBar !== null && i - shortBBBar > 5) shortBBBar = null;
+    if (longMACDBar !== null && i - longMACDBar > 3) longMACDBar = null;
+    if (shortMACDBar !== null && i - shortMACDBar > 3) shortMACDBar = null;
+    if (shortMacdCross) longMACDBar = null;
+    if (longMacdCross) shortMACDBar = null;
+
+    const longPair = longBBBar !== null && longMACDBar !== null && i === Math.max(longBBBar, longMACDBar) &&
+      (longBBBar <= longMACDBar ? longMACDBar - longBBBar <= 5 : longBBBar - longMACDBar <= 3);
+    const shortPair = shortBBBar !== null && shortMACDBar !== null && i === Math.max(shortBBBar, shortMACDBar) &&
+      (shortBBBar <= shortMACDBar ? shortMACDBar - shortBBBar <= 5 : shortBBBar - shortMACDBar <= 3);
+
+    const longSignal = longPair && close > up && longDistOK && sigSlope > 0;
+    const shortSignal = shortPair && close < lo && shortDistOK && sigSlope < 0;
+
+    let tpHit = false;
     if (pos === 1) {
       if (activeSeg) activeSeg.x2 = i;
       if (high >= takeProfit) {
-        pos = 0; activeSeg = null;
+        pos = 0; activeSeg = null; tpHit = true;
         exitInfos[i] = { type: 'LONG TP', price: takeProfit };
-      } else if (close < lo) {
-        pos = 0; activeSeg = null;
-        exitInfos[i] = { type: 'LONG SL', price: close };
       }
     } else if (pos === -1) {
       if (activeSeg) activeSeg.x2 = i;
       if (low <= takeProfit) {
-        pos = 0; activeSeg = null;
+        pos = 0; activeSeg = null; tpHit = true;
         exitInfos[i] = { type: 'SHORT TP', price: takeProfit };
-      } else if (close > up) {
-        pos = 0; activeSeg = null;
-        exitInfos[i] = { type: 'SHORT SL', price: close };
       }
     }
 
-    if (pos === 0) {
-      const longBreak = prevClose <= bb.up[i - 1] && close > up;
-      const shortBreak = prevClose >= bb.lo[i - 1] && close < lo;
-      if (longBreak) { longWaitBar = i; shortWaitBar = null; }
-      if (shortBreak) { shortWaitBar = i; longWaitBar = null; }
-      if (longWaitBar !== null && (i - longWaitBar > 5 || close < lo)) longWaitBar = null;
-      if (shortWaitBar !== null && (i - shortWaitBar > 5 || close > up)) shortWaitBar = null;
+    const longStop = !tpHit && pos === 1 && close < lo;
+    const shortStop = !tpHit && pos === -1 && close > up;
+    const switchLong = shortStop && longSignal;
+    const switchShort = longStop && shortSignal;
 
-      const sigSlope = signalLine[i] - signalLine[i - 1];
-      const sigRising = i >= 2 && signalLine[i] > signalLine[i - 1] && signalLine[i - 1] > signalLine[i - 2];
-      const sigFalling = i >= 2 && signalLine[i] < signalLine[i - 1] && signalLine[i - 1] < signalLine[i - 2];
-      const longEta = (sigSlope > 0 && signalLine[i] < 0) ? -signalLine[i] / sigSlope : NaN;
-      const shortEta = (sigSlope < 0 && signalLine[i] > 0) ? -signalLine[i] / sigSlope : NaN;
-      const longMacdReady = signalLine[i] < 0 && sigRising && !isNaN(longEta) && longEta <= 2.0;
-      const shortMacdReady = signalLine[i] > 0 && sigFalling && !isNaN(shortEta) && shortEta <= 2.0;
+    if (longStop && !switchShort) {
+      pos = 0; activeSeg = null;
+      exitInfos[i] = { type: 'LONG SL', price: close };
+    } else if (shortStop && !switchLong) {
+      pos = 0; activeSeg = null;
+      exitInfos[i] = { type: 'SHORT SL', price: close };
+    }
 
-      const longEntry = longWaitBar !== null && longMacdReady && close > up;
-      const shortEntry = shortWaitBar !== null && shortMacdReady && close < lo;
-      const maReady = i >= 239;
+    const longEntry = pos === 0 && !tpHit && longSignal;
+    const shortEntry = pos === 0 && !tpHit && shortSignal;
+    const maReady = i >= 239;
 
-      if (longEntry) {
-        entryPrice = close;
-        takeProfit = entryPrice + (entryPrice - lo) * 1.0;
-        pos = 1;
-        lastDir = 'LONG'; lastEntry = entryPrice; lastSl = lo; lastTp = takeProfit;
-        activeSeg = { x1: i, x2: i, tp: takeProfit };
-        tpSegments.push(activeSeg);
-        const hidden = maReady && close > sma120[i] && close > sma240[i];
-        signals[i] = hidden ? 'HIDDEN_LONG' : 'LONG';
-        longWaitBar = null; shortWaitBar = null;
-      } else if (shortEntry) {
-        entryPrice = close;
-        takeProfit = entryPrice - (up - entryPrice) * 1.0;
-        pos = -1;
-        lastDir = 'SHORT'; lastEntry = entryPrice; lastSl = up; lastTp = takeProfit;
-        activeSeg = { x1: i, x2: i, tp: takeProfit };
-        tpSegments.push(activeSeg);
-        const hidden = maReady && close < sma120[i] && close < sma240[i];
-        signals[i] = hidden ? 'HIDDEN_SHORT' : 'SHORT';
-        longWaitBar = null; shortWaitBar = null;
-      }
+    if (longEntry || switchLong) {
+      entryPrice = close;
+      takeProfit = entryPrice + (entryPrice - lo) * 1.0;
+      pos = 1;
+      lastDir = 'LONG'; lastEntry = entryPrice; lastSl = lo; lastTp = takeProfit;
+      activeSeg = { x1: i, x2: i, tp: takeProfit };
+      tpSegments.push(activeSeg);
+      const hidden = maReady && close > sma120[i] && close > sma240[i];
+      signals[i] = switchLong ? (hidden ? 'HIDDEN_SWITCH_LONG' : 'SWITCH_LONG') : (hidden ? 'HIDDEN_LONG' : 'LONG');
+      longMacdConsumed = true;
+      longBBBar = null; shortBBBar = null; longMACDBar = null; shortMACDBar = null;
+    } else if (shortEntry || switchShort) {
+      entryPrice = close;
+      takeProfit = entryPrice - (up - entryPrice) * 1.0;
+      pos = -1;
+      lastDir = 'SHORT'; lastEntry = entryPrice; lastSl = up; lastTp = takeProfit;
+      activeSeg = { x1: i, x2: i, tp: takeProfit };
+      tpSegments.push(activeSeg);
+      const hidden = maReady && close < sma120[i] && close < sma240[i];
+      signals[i] = switchShort ? (hidden ? 'HIDDEN_SWITCH_SHORT' : 'SWITCH_SHORT') : (hidden ? 'HIDDEN_SHORT' : 'SHORT');
+      shortMacdConsumed = true;
+      longBBBar = null; shortBBBar = null; longMACDBar = null; shortMACDBar = null;
     }
   }
 
@@ -1181,7 +1233,7 @@ function renderChart() {
 
   if (state.preset === 'jeju04_bb60_macd') {
     macdWrap.style.display = 'block';
-    document.getElementById('subIndTitle').textContent = 'MACD (12, 26, 9) · BB60 Signal V1.4';
+    document.getElementById('subIndTitle').textContent = 'MACD (12, 26, 9) · BB60 Signal V1.8';
     const jAll = calcJeju04Signal(allCloses, total, allCandles);
     const j = {
       bbUp: jAll.bbUp.slice(start, end),
@@ -1225,6 +1277,18 @@ function renderChart() {
       } else if (sig === 'HIDDEN_SHORT') {
         const py = Math.max(10, yh - 14);
         postCandleSvg += `<rect x="${x-24}" y="${py-7}" width="48" height="14" rx="3" fill="#facc15"/><text x="${x}" y="${py+2.5}" text-anchor="middle" fill="#111827" font-size="6.8" font-weight="900">H·SHORT</text>`;
+      } else if (sig === 'SWITCH_LONG') {
+        const py = Math.min(198, yl + 14);
+        postCandleSvg += `<rect x="${x-22}" y="${py-8}" width="44" height="14" rx="3" fill="#3b82f6"/><text x="${x}" y="${py+1.5}" text-anchor="middle" fill="#fff" font-size="6.8" font-weight="900">SW·LONG</text>`;
+      } else if (sig === 'SWITCH_SHORT') {
+        const py = Math.max(10, yh - 14);
+        postCandleSvg += `<rect x="${x-24}" y="${py-7}" width="48" height="14" rx="3" fill="#3b82f6"/><text x="${x}" y="${py+2.5}" text-anchor="middle" fill="#fff" font-size="6.8" font-weight="900">SW·SHORT</text>`;
+      } else if (sig === 'HIDDEN_SWITCH_LONG') {
+        const py = Math.min(198, yl + 14);
+        postCandleSvg += `<rect x="${x-25}" y="${py-8}" width="50" height="14" rx="3" fill="#facc15"/><text x="${x}" y="${py+1.5}" text-anchor="middle" fill="#111827" font-size="6.5" font-weight="900">H·SW·LONG</text>`;
+      } else if (sig === 'HIDDEN_SWITCH_SHORT') {
+        const py = Math.max(10, yh - 14);
+        postCandleSvg += `<rect x="${x-27}" y="${py-7}" width="54" height="14" rx="3" fill="#facc15"/><text x="${x}" y="${py+2.5}" text-anchor="middle" fill="#111827" font-size="6.5" font-weight="900">H·SW·SHORT</text>`;
       }
     });
     j.exitInfos.forEach((ex, i) => {
