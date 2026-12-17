@@ -4,6 +4,7 @@ import random
 import re
 import sqlite3
 import string
+import time
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from urllib.parse import quote, unquote
@@ -601,20 +602,29 @@ def quote():
         now_ts = datetime.now(timezone.utc).timestamp()
         ckey = f"{sym}:{tf}"
         cached_c = MTR_CANDLE_CACHE.get(ckey)
-        if cached_c and (now_ts - cached_c["ts"] < 15):
+        if cached_c and (now_ts - cached_c["ts"] < 30):
             candles = cached_c["candles"]
         else:
             now_ms = int(now_ts * 1000)
             all_c = []
             chunk_to = now_ms
             step_ms = span_ms // 2
-            for _ in range(5):
+            for idx in range(5):
+                if idx > 0:
+                    time.sleep(0.15)
                 chunk_from = chunk_to - step_ms
                 r = requests.get(
                     f"https://trader-api.match-trader.com/v1/candles?symbol={sym}&interval={mtr_tf}&from={chunk_from}&to={chunk_to}",
                     headers=headers,
                     timeout=6,
                 )
+                if r.status_code == 429:
+                    time.sleep(0.6)
+                    r = requests.get(
+                        f"https://trader-api.match-trader.com/v1/candles?symbol={sym}&interval={mtr_tf}&from={chunk_from}&to={chunk_to}",
+                        headers=headers,
+                        timeout=6,
+                    )
                 if r.status_code != 200:
                     break
                 rows = r.json().get("candles", [])
