@@ -648,9 +648,9 @@ let state = {
   showTpSl: localStorage.getItem('gsi_show_tpsl') !== '0',
   curLots: 68.0, goalLots: 100.0, quote: null,
   customPresets: [], locked: false,
-  staffId: sessionStorage.getItem('gsi_sid') || '',
-  passcode: sessionStorage.getItem('gsi_spass') || '',
-  role: sessionStorage.getItem('gsi_role') || '',
+  staffId: localStorage.getItem('gsi_sid') || '',
+  passcode: localStorage.getItem('gsi_spass') || '',
+  role: localStorage.getItem('gsi_role') || '',
   ownerStaff: '',
 };
 
@@ -722,9 +722,9 @@ async function doStaffLogin() {
   const d = await r.json();
   if (!d.ok) { document.getElementById('loginErr').textContent = d.error; return; }
   state.staffId = d.staffId; state.passcode = pass; state.role = d.role;
-  sessionStorage.setItem('gsi_sid', d.staffId);
-  sessionStorage.setItem('gsi_spass', pass);
-  sessionStorage.setItem('gsi_role', d.role);
+  localStorage.setItem('gsi_sid', d.staffId);
+  localStorage.setItem('gsi_spass', pass);
+  localStorage.setItem('gsi_role', d.role);
   document.getElementById('staffGateOverlay').classList.remove('show');
   document.getElementById('gearBtn').style.display = 'flex';
   if (d.role === 'master') { document.getElementById('tabMasterBtn').style.display = 'block'; document.getElementById('tabOverviewBtn').style.display = 'block'; }
@@ -760,6 +760,10 @@ async function checkLicense() {
           document.getElementById('expDateTxt').textContent = ld.role === 'master' ? 'MASTER' : 'STAFF';
           return;
         }
+        localStorage.removeItem('gsi_sid');
+        localStorage.removeItem('gsi_spass');
+        localStorage.removeItem('gsi_role');
+        state.staffId = ''; state.passcode = ''; state.role = '';
       }
       document.getElementById('staffGateOverlay').classList.add('show');
       return;
