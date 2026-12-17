@@ -365,6 +365,8 @@ async function submitApply(e) {
   const phone = document.getElementById('custPhone').value.trim();
   const otherSymbols = document.getElementById('otherSymbols').value.trim();
   const agreed = document.getElementById('agreePrivacy').checked;
+  const qs = new URLSearchParams(window.location.search);
+  const source = (qs.get('src') || qs.get('ref') || '').trim();
 
   if (!selected.seed) return showErr('1. 현재 운용 가능 시드를 선택해 주세요.');
   if (!selected.experience) return showErr('2. 해외선물·CFD 매매 경험을 선택해 주세요.');
@@ -389,7 +391,8 @@ async function submitApply(e) {
         otherInvest: selected.otherInvest,
         name,
         phone,
-        agreed
+        agreed,
+        source
       })
     });
     const d = await r.json();

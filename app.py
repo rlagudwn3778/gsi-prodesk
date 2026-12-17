@@ -108,10 +108,14 @@ def get_db():
             name TEXT NOT NULL,
             phone TEXT NOT NULL,
             agreed INTEGER NOT NULL DEFAULT 1,
+            source TEXT NOT NULL DEFAULT '',
             created_at TEXT NOT NULL
         )
         """
     )
+    acols = [r[1] for r in conn.execute("PRAGMA table_info(applications)").fetchall()]
+    if "source" not in acols:
+        conn.execute("ALTER TABLE applications ADD COLUMN source TEXT NOT NULL DEFAULT ''")
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS staff_accounts (
@@ -243,6 +247,7 @@ def submit_apply():
     name = (data.get("name") or "").strip()
     phone = (data.get("phone") or "").strip()
     agreed = bool(data.get("agreed"))
+    source = (data.get("source") or "").strip()[:60]
 
     if not seed or not experience or not symbols or not name or not phone or not agreed:
         return jsonify(ok=False, error="필수 항목을 모두 입력해 주세요."), 400
@@ -254,10 +259,10 @@ def submit_apply():
     conn = get_db()
     conn.execute(
         """
-        INSERT INTO applications (seed, experience, symbols, other_symbols, other_invest, name, phone, agreed, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
+        INSERT INTO applications (seed, experience, symbols, other_symbols, other_invest, name, phone, agreed, source, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
         """,
-        (seed, experience, sym_str, other_symbols, inv_str, name, phone, now_str),
+        (seed, experience, sym_str, other_symbols, inv_str, name, phone, source, now_str),
     )
     conn.commit()
     conn.close()
@@ -275,8 +280,9 @@ def submit_apply():
         for s in symbols:
             mapped = "그 외(다우30·오일·유로 등)" if "그 외" in str(s) else str(s)
             payload.append(("entry.623331288", mapped))
-        if other_symbols:
-            payload.append(("entry.1158469024", other_symbols))
+        extra_note = f"{other_symbols} [유입:{source}]".strip() if source else other_symbols
+        if extra_note:
+            payload.append(("entry.1158469024", extra_note))
         for inv in other_invest:
             payload.append(("entry.1440790549", str(inv)))
         requests.post(form_url, data=payload, timeout=8)
@@ -307,6 +313,7 @@ def master_applications():
                 "otherInvest": r["other_invest"],
                 "name": r["name"],
                 "phone": r["phone"],
+                "source": r["source"] if "source" in r.keys() else "",
                 "createdAt": r["created_at"],
             }
             for r in rows
