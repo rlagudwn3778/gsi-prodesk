@@ -933,14 +933,16 @@ def get_vapid_keys():
 
 def send_web_push(sub_json_str, title, body, url="/", tag="gsi-signal"):
     from pywebpush import webpush, WebPushException
+    from py_vapid import Vapid
     priv_pem, _ = get_vapid_keys()
+    vapid = Vapid.from_pem(priv_pem.encode("utf-8"))
     sub = json.loads(sub_json_str) if isinstance(sub_json_str, str) else sub_json_str
     payload = json.dumps({"title": title, "body": body, "url": url, "tag": tag}, ensure_ascii=False)
     try:
         webpush(
             subscription_info=sub,
             data=payload,
-            vapid_private_key=priv_pem,
+            vapid_private_key=vapid,
             vapid_claims={"sub": "mailto:admin@gsi-prodesk.onrender.com"},
             ttl=300,
         )
@@ -948,6 +950,8 @@ def send_web_push(sub_json_str, title, body, url="/", tag="gsi-signal"):
     except WebPushException as e:
         code = getattr(getattr(e, "response", None), "status_code", None)
         return False, (code, str(e))
+    except Exception as e:
+        return False, (None, str(e))
 
 
 @app.get("/sw.js")
@@ -1034,6 +1038,7 @@ def push_test():
     if not rows:
         return jsonify(ok=False, error="먼저 '알림 켜기'를 눌러 기기를 등록해 주세요."), 400
     sent = 0
+    last_err = ""
     for r in rows:
         ok, err = send_web_push(
             r["sub_json"],
@@ -1044,12 +1049,17 @@ def push_test():
         )
         if ok:
             sent += 1
-        elif err and err[0] in (404, 410):
-            c2 = get_db()
-            c2.execute("DELETE FROM push_subscriptions WHERE id=?", (r["id"],))
-            c2.commit()
-            c2.close()
-    return jsonify(ok=sent > 0, sent=sent)
+        else:
+            if err:
+                last_err = str(err[1])
+            if err and err[0] in (404, 410):
+                c2 = get_db()
+                c2.execute("DELETE FROM push_subscriptions WHERE id=?", (r["id"],))
+                c2.commit()
+                c2.close()
+    if sent == 0:
+        return jsonify(ok=False, error=last_err or "전송에 실패했습니다."), 502
+    return jsonify(ok=True, sent=sent)
 
 
 def _detect_latest_signal(qdata, preset):
