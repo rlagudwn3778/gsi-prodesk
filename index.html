@@ -671,7 +671,7 @@ function updatePushBtnVis() {
 }
 
 function hasJeju04Access() {
-  return JEJU04_SHARED_STAFF.includes(state.staffId) || JEJU04_SHARED_STAFF.includes(state.ownerStaff) || state.role === 'master';
+  return JEJU04_SHARED_STAFF.includes(state.staffId) || JEJU04_SHARED_STAFF.includes(state.ownerStaff) || state.ownerStaff === 'MASTER' || state.role === 'master';
 }
 
 function calcEmaSeries(closes, period) {
