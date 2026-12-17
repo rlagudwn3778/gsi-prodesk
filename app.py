@@ -1125,6 +1125,148 @@ def _py_rsi(vals, period=14):
     return rsis
 
 
+def _calc_jeju04_v18_signals(candles):
+    n = len(candles)
+    if n < 65:
+        return [None] * n
+    closes = [float(c[1]) for c in candles]
+    bb_up, bb_lo = _py_bb(closes, 60, 0.5)
+    sma120 = _py_sma(closes, 120)
+    sma240 = _py_sma(closes, 240)
+    ema12 = _py_ema(closes, 12)
+    ema26 = _py_ema(closes, 26)
+    macd_line = [ema12[i] - ema26[i] for i in range(n)]
+    signal_line = _py_ema(macd_line, 9)
+
+    signals = [None] * n
+    long_bb_bar = short_bb_bar = None
+    long_macd_bar = short_macd_bar = None
+    long_macd_consumed = short_macd_consumed = False
+    prev_long_near = prev_short_near = False
+    pos = 0
+    take_profit = 0.0
+    max_band_dist = 100.0
+
+    for i in range(2, n):
+        close = closes[i]
+        prev_close = closes[i - 1]
+        high = float(candles[i][2])
+        low = float(candles[i][3])
+        up, lo = bb_up[i], bb_lo[i]
+        prev_up, prev_lo = bb_up[i - 1], bb_lo[i - 1]
+
+        sig = signal_line[i]
+        prev_sig = signal_line[i - 1]
+        sig_slope = sig - prev_sig
+        sig_rising = sig > prev_sig and prev_sig > signal_line[i - 2]
+        sig_falling = sig < prev_sig and prev_sig < signal_line[i - 2]
+        long_eta = (-sig / sig_slope) if (sig_slope > 0 and sig < 0) else None
+        short_eta = (-sig / sig_slope) if (sig_slope < 0 and sig > 0) else None
+        long_near = (sig < 0 and sig_rising and long_eta is not None and long_eta <= 2.0)
+        short_near = (sig > 0 and sig_falling and short_eta is not None and short_eta <= 2.0)
+        long_cross = prev_sig <= 0 and sig > 0
+        short_cross = prev_sig >= 0 and sig < 0
+        long_event = (long_near and not prev_long_near) or long_cross
+        short_event = (short_near and not prev_short_near) or short_cross
+        prev_long_near = long_near
+        prev_short_near = short_near
+
+        if sig < 0 and not long_near:
+            long_macd_consumed = False
+        if sig > 0 and not short_near:
+            short_macd_consumed = False
+
+        long_raw = prev_close <= prev_up and close > up
+        short_raw = prev_close >= prev_lo and close < lo
+        long_dist = close - up
+        short_dist = lo - close
+        long_dist_ok = 0 < long_dist < max_band_dist
+        short_dist_ok = 0 < short_dist < max_band_dist
+
+        if long_raw:
+            short_bb_bar = short_macd_bar = None
+        if short_raw:
+            long_bb_bar = long_macd_bar = None
+        if long_raw and not long_dist_ok:
+            long_bb_bar = None
+        if short_raw and not short_dist_ok:
+            short_bb_bar = None
+        if long_raw and long_dist_ok:
+            long_bb_bar = i
+        if short_raw and short_dist_ok:
+            short_bb_bar = i
+
+        if long_event and not long_macd_consumed and not short_raw:
+            long_macd_bar = i
+            short_macd_bar = None
+        if short_event and not short_macd_consumed and not long_raw:
+            short_macd_bar = i
+            long_macd_bar = None
+
+        if long_bb_bar is not None and i - long_bb_bar > 5:
+            long_bb_bar = None
+        if short_bb_bar is not None and i - short_bb_bar > 5:
+            short_bb_bar = None
+        if long_macd_bar is not None and i - long_macd_bar > 3:
+            long_macd_bar = None
+        if short_macd_bar is not None and i - short_macd_bar > 3:
+            short_macd_bar = None
+        if short_cross:
+            long_macd_bar = None
+        if long_cross:
+            short_macd_bar = None
+
+        long_pair = (
+            long_bb_bar is not None and long_macd_bar is not None and i == max(long_bb_bar, long_macd_bar)
+            and ((long_macd_bar - long_bb_bar <= 5) if long_bb_bar <= long_macd_bar else (long_bb_bar - long_macd_bar <= 3))
+        )
+        short_pair = (
+            short_bb_bar is not None and short_macd_bar is not None and i == max(short_bb_bar, short_macd_bar)
+            and ((short_macd_bar - short_bb_bar <= 5) if short_bb_bar <= short_macd_bar else (short_bb_bar - short_macd_bar <= 3))
+        )
+
+        long_sig = long_pair and close > up and long_dist_ok and sig_slope > 0
+        short_sig = short_pair and close < lo and short_dist_ok and sig_slope < 0
+
+        tp_hit = False
+        if pos == 1 and high >= take_profit:
+            pos = 0
+            tp_hit = True
+        elif pos == -1 and low <= take_profit:
+            pos = 0
+            tp_hit = True
+
+        long_stop = (not tp_hit) and pos == 1 and close < lo
+        short_stop = (not tp_hit) and pos == -1 and close > up
+        switch_long = short_stop and long_sig
+        switch_short = long_stop and short_sig
+
+        if long_stop and not switch_short:
+            pos = 0
+        elif short_stop and not switch_long:
+            pos = 0
+
+        long_entry = pos == 0 and (not tp_hit) and long_sig
+        short_entry = pos == 0 and (not tp_hit) and short_sig
+        ma_ready = i >= 239
+
+        if long_entry or switch_long:
+            take_profit = close + (close - lo) * 1.0
+            pos = 1
+            hidden = ma_ready and close > sma120[i] and close > sma240[i]
+            signals[i] = ('HIDDEN_SWITCH_LONG' if hidden else 'SWITCH_LONG') if switch_long else ('HIDDEN_LONG' if hidden else 'LONG')
+            long_macd_consumed = True
+            long_bb_bar = short_bb_bar = long_macd_bar = short_macd_bar = None
+        elif short_entry or switch_short:
+            take_profit = close - (up - close) * 1.0
+            pos = -1
+            hidden = ma_ready and close < sma120[i] and close < sma240[i]
+            signals[i] = ('HIDDEN_SWITCH_SHORT' if hidden else 'SWITCH_SHORT') if switch_short else ('HIDDEN_SHORT' if hidden else 'SHORT')
+            short_macd_consumed = True
+            long_bb_bar = short_bb_bar = long_macd_bar = short_macd_bar = None
+    return signals
+
+
 def _detect_latest_signal(qdata, preset, custom_map=None):
     candles = qdata.get("raw_candles") or []
     if len(candles) < 15:
@@ -1137,7 +1279,25 @@ def _detect_latest_signal(qdata, preset, custom_map=None):
     sym = qdata["sym"]
     tf = qdata["tf"]
 
-    if preset in ("jeju04_bb60_macd", "staff_ma_bb_macd"):
+    if preset == "jeju04_bb60_macd":
+        sigs = _calc_jeju04_v18_signals(candles)
+        s = sigs[idx] if idx < len(sigs) else None
+        if not s:
+            return None
+        titles = {
+            "LONG": ("📈", "매수(LONG) 타점 도달"),
+            "HIDDEN_LONG": ("📈", "히든 매수(H·LONG) 타점 도달"),
+            "SWITCH_LONG": ("📈", "스위칭 매수(SW·LONG) 타점 도달"),
+            "HIDDEN_SWITCH_LONG": ("📈", "히든 스위칭 매수(H·SW·LONG) 타점 도달"),
+            "SHORT": ("📉", "매도(SHORT) 타점 도달"),
+            "HIDDEN_SHORT": ("📉", "히든 매도(H·SHORT) 타점 도달"),
+            "SWITCH_SHORT": ("📉", "스위칭 매도(SW·SHORT) 타점 도달"),
+            "HIDDEN_SWITCH_SHORT": ("📉", "히든 스위칭 매도(H·SW·SHORT) 타점 도달"),
+        }
+        emo, desc = titles.get(s, ("📊", s))
+        return f"{s}:{idx}:{price}", f"{emo} {sym} {tf} {desc}", f"참고가 {price} · BB60+MACD Signal"
+
+    if preset == "staff_ma_bb_macd":
         bb_up = qdata.get("bbUp") or []
         bb_lo = qdata.get("bbLo") or []
         macd_l = qdata.get("macdLine") or []
