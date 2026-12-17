@@ -1798,8 +1798,15 @@ function openPushModal() {
   document.getElementById('pushModal').classList.add('show');
 }
 
+async function safeJson(res) {
+  const txt = await res.text();
+  try { return JSON.parse(txt); }
+  catch (e) { throw new Error(`서버 응답 오류 (${res.status}): ${txt.slice(0, 80)}`); }
+}
+
 async function enableWebPush() {
   const box = document.getElementById('pushStatusBox');
+  let step = '권한 확인';
   try {
     if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
       box.textContent = '❌ 홈 화면에 추가한 앱(PWA)이나 크롬에서 실행해 주세요.';
@@ -1811,18 +1818,23 @@ async function enableWebPush() {
       box.textContent = '❌ 알림 권한이 허용되지 않았습니다.';
       return;
     }
+    step = '서비스워커 등록';
     const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
     await navigator.serviceWorker.ready;
+    step = '키 조회';
     const vr = await fetch('/api/push/vapid', { headers: getPushHeaders() });
-    const vd = await vr.json();
+    const vd = await safeJson(vr);
     if (!vd.ok) throw new Error(vd.error || 'VAPID 키 조회 실패');
+    step = '기기 구독';
     let sub = await reg.pushManager.getSubscription();
     if (!sub) {
+      const appKey = urlBase64ToUint8Array(String(vd.publicKey || '').trim());
       sub = await reg.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(vd.publicKey)
+        applicationServerKey: appKey
       });
     }
+    step = '서버 저장';
     const sym = document.getElementById('pushSym').value;
     const tf = document.getElementById('pushTf').value;
     const preset = document.getElementById('pushPreset').value;
@@ -1831,12 +1843,12 @@ async function enableWebPush() {
       headers: getPushHeaders(),
       body: JSON.stringify({ subscription: sub.toJSON(), sym, tf, preset })
     });
-    const sd = await sr.json();
+    const sd = await safeJson(sr);
     if (!sd.ok) throw new Error(sd.error || '구독 저장 실패');
     localStorage.setItem('gsi_push_endpoint', sub.endpoint);
     box.textContent = `✅ 등록 완료! (${sym} · ${tf}) 이제 [🧪 테스트 알림]을 눌러 보세요.`;
   } catch (e) {
-    box.textContent = '❌ 오류: ' + (e.message || e);
+    box.textContent = `❌ [${step}] ` + (e.message || e);
   }
 }
 
@@ -1849,7 +1861,7 @@ async function sendTestPush() {
       headers: getPushHeaders(),
       body: JSON.stringify({ endpoint })
     });
-    const d = await r.json();
+    const d = await safeJson(r);
     if (!d.ok) throw new Error(d.error || '전송 실패');
     box.textContent = `🔔 테스트 알림 전송 완료! (${d.sent}대 기기) 화면 상단/잠금화면을 확인해 주세요.`;
   } catch (e) {
