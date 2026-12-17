@@ -905,9 +905,9 @@ def _resolve_push_actor():
         cust_uid = ((request.get_json(silent=True) or {}).get("uid") or "").strip()
     if cust_uid:
         conn = get_db()
-        row = conn.execute("SELECT uid FROM licenses WHERE uid=? AND active=1", (cust_uid,)).fetchone()
+        row = conn.execute("SELECT * FROM licenses WHERE uid=?", (cust_uid,)).fetchone()
         conn.close()
-        if row:
+        if row and row_to_dict(row).get("active"):
             return f"CUST:{cust_uid}"
     return None
 
