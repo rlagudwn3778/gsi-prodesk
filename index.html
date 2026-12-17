@@ -505,6 +505,8 @@
       <div id="ovSummaryBox" style="display:grid; grid-template-columns:repeat(3,1fr); gap:6px;"></div>
       <div style="font-size:11px; color:var(--muted); font-weight:700;">직원별 발급 실적</div>
       <div id="ovStaffBox" style="display:flex; flex-direction:column; gap:5px;"></div>
+      <div style="font-size:11px; color:var(--muted); font-weight:700;">📋 3일 무료 체험 신청 DB (/apply)</div>
+      <div id="ovApplyBox" style="display:flex; flex-direction:column; gap:5px; max-height:180px; overflow-y:auto;"></div>
       <div style="font-size:11px; color:var(--muted); font-weight:700;">최근 활동 로그</div>
       <div id="ovLogBox" style="display:flex; flex-direction:column; gap:4px; max-height:180px; overflow-y:auto;"></div>
     </div>
@@ -1563,6 +1565,23 @@ async function loadOverview() {
       <span style="color:var(--muted);">[${l.time}]</span> <strong style="color:var(--gold-strong);">${l.staffId}</strong> · ${l.action} · ${l.detail}
     </div>
   `).join('') : '<div style="font-size:11px;color:var(--muted);">활동 로그가 없습니다.</div>';
+
+  try {
+    const ar = await fetch('api/master/applications', { headers: { 'X-Master-Pin': state.passcode } });
+    const ad = await ar.json();
+    const abox = document.getElementById('ovApplyBox');
+    if (ad.ok && abox) {
+      abox.innerHTML = ad.items.length ? ad.items.map(a => `
+        <div class="cust-row">
+          <div style="display:flex; justify-content:space-between;">
+            <strong style="color:var(--gold-strong);">${a.name} (${a.phone})</strong>
+            <span style="font-size:10px; color:var(--muted);">${a.createdAt}</span>
+          </div>
+          <div style="font-size:11px; color:#c7d0de;">시드: ${a.seed} · 경험: ${a.experience} · 종목: ${a.symbols}${a.otherSymbols ? ' (' + a.otherSymbols + ')' : ''}${a.otherInvest ? ' · 타투자: ' + a.otherInvest : ''}</div>
+        </div>
+      `).join('') : '<div style="font-size:11px;color:var(--muted);">아직 접수된 신청이 없습니다.</div>';
+    }
+  } catch (e) {}
 }
 
 async function toggleCust(uid, action) {

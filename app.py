@@ -98,6 +98,22 @@ def get_db():
         conn.execute("ALTER TABLE presets ADD COLUMN config_json TEXT NOT NULL DEFAULT '{}'")
     conn.execute(
         """
+        CREATE TABLE IF NOT EXISTS applications (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            seed TEXT NOT NULL,
+            experience TEXT NOT NULL,
+            symbols TEXT NOT NULL,
+            other_symbols TEXT NOT NULL DEFAULT '',
+            other_invest TEXT NOT NULL DEFAULT '',
+            name TEXT NOT NULL,
+            phone TEXT NOT NULL,
+            agreed INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL
+        )
+        """
+    )
+    conn.execute(
+        """
         CREATE TABLE IF NOT EXISTS staff_accounts (
             staff_id TEXT PRIMARY KEY,
             staff_name TEXT NOT NULL,
@@ -207,6 +223,73 @@ def home():
     resp = send_from_directory(".", "index.html")
     resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     return resp
+
+
+@app.get("/apply")
+def apply_page():
+    resp = send_from_directory(".", "apply.html")
+    resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    return resp
+
+
+@app.post("/api/apply")
+def submit_apply():
+    data = request.get_json(silent=True) or {}
+    seed = (data.get("seed") or "").strip()
+    experience = (data.get("experience") or "").strip()
+    symbols = data.get("symbols") or []
+    other_symbols = (data.get("otherSymbols") or "").strip()
+    other_invest = data.get("otherInvest") or []
+    name = (data.get("name") or "").strip()
+    phone = (data.get("phone") or "").strip()
+    agreed = bool(data.get("agreed"))
+
+    if not seed or not experience or not symbols or not name or not phone or not agreed:
+        return jsonify(ok=False, error="필수 항목을 모두 입력해 주세요."), 400
+
+    sym_str = ", ".join(str(x) for x in symbols)
+    inv_str = ", ".join(str(x) for x in other_invest)
+    now_str = datetime.now(KST).strftime("%Y-%m-%d %H:%M")
+
+    conn = get_db()
+    conn.execute(
+        """
+        INSERT INTO applications (seed, experience, symbols, other_symbols, other_invest, name, phone, agreed, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
+        """,
+        (seed, experience, sym_str, other_symbols, inv_str, name, phone, now_str),
+    )
+    conn.commit()
+    conn.close()
+    log_activity("APPLY", "신규 신청", "3일 체험 신청", f"{name} · {seed} · {sym_str}")
+    return jsonify(ok=True)
+
+
+@app.get("/api/master/applications")
+def master_applications():
+    pin = request.headers.get("X-Master-Pin", "")
+    if pin != MASTER_PIN:
+        return jsonify(ok=False, error="캡틴 마스터 비밀번호가 필요합니다."), 401
+    conn = get_db()
+    rows = conn.execute("SELECT * FROM applications ORDER BY id DESC LIMIT 200").fetchall()
+    conn.close()
+    return jsonify(
+        ok=True,
+        items=[
+            {
+                "id": r["id"],
+                "seed": r["seed"],
+                "experience": r["experience"],
+                "symbols": r["symbols"],
+                "otherSymbols": r["other_symbols"],
+                "otherInvest": r["other_invest"],
+                "name": r["name"],
+                "phone": r["phone"],
+                "createdAt": r["created_at"],
+            }
+            for r in rows
+        ],
+    )
 
 
 @app.get("/manifest.webmanifest")
