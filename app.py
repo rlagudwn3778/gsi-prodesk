@@ -1072,36 +1072,153 @@ def push_test():
     return jsonify(ok=True, sent=sent)
 
 
-def _detect_latest_signal(qdata, preset):
+def _py_ema(vals, period):
+    if not vals:
+        return []
+    k = 2.0 / (period + 1)
+    out = [vals[0]]
+    for v in vals[1:]:
+        out.append(v * k + out[-1] * (1.0 - k))
+    return out
+
+
+def _py_sma(vals, period):
+    out = []
+    s = 0.0
+    for i, v in enumerate(vals):
+        s += v
+        if i >= period:
+            s -= vals[i - period]
+        cnt = period if i >= period - 1 else (i + 1)
+        out.append(s / cnt)
+    return out
+
+
+def _py_bb(vals, period, mult):
+    up, lo = [], []
+    for i in range(len(vals)):
+        w = vals[max(0, i - period + 1):i + 1]
+        m = sum(w) / len(w)
+        var = sum((x - m) ** 2 for x in w) / len(w)
+        sd = var ** 0.5
+        up.append(m + mult * sd)
+        lo.append(m - mult * sd)
+    return up, lo
+
+
+def _py_rsi(vals, period=14):
+    if len(vals) < period + 1:
+        return [50.0] * len(vals)
+    rsis = [50.0] * len(vals)
+    gains, losses = [], []
+    for i in range(1, len(vals)):
+        diff = vals[i] - vals[i - 1]
+        gains.append(max(diff, 0.0))
+        losses.append(max(-diff, 0.0))
+    avg_g = sum(gains[:period]) / period
+    avg_l = sum(losses[:period]) / period
+    rsis[period] = 100.0 if avg_l == 0 else 100.0 - (100.0 / (1.0 + avg_g / avg_l))
+    for i in range(period, len(gains)):
+        avg_g = (avg_g * (period - 1) + gains[i]) / period
+        avg_l = (avg_l * (period - 1) + losses[i]) / period
+        rsis[i + 1] = 100.0 if avg_l == 0 else 100.0 - (100.0 / (1.0 + avg_g / avg_l))
+    return rsis
+
+
+def _detect_latest_signal(qdata, preset, custom_map=None):
     candles = qdata.get("raw_candles") or []
     if len(candles) < 15:
         return None
+    closes = [float(c[1]) for c in candles]
     idx = len(candles) - 2  # last closed candle
-    c_prev = candles[idx - 1]
-    c_cur = candles[idx]
-    price = c_cur[1]
-    if preset == "jeju04_bb60_macd":
+    c_prev = closes[idx - 1]
+    c_cur = closes[idx]
+    price = c_cur
+    sym = qdata["sym"]
+    tf = qdata["tf"]
+
+    if preset in ("jeju04_bb60_macd", "staff_ma_bb_macd"):
         bb_up = qdata.get("bbUp") or []
         bb_lo = qdata.get("bbLo") or []
         macd_l = qdata.get("macdLine") or []
         macd_s = qdata.get("macdSig") or []
         if len(bb_up) <= idx or len(macd_s) <= idx:
             return None
-        # Bullish / Bearish BB60 + MACD cross check on closed bar
         cross_up = macd_l[idx - 1] <= macd_s[idx - 1] and macd_l[idx] > macd_s[idx]
         cross_dn = macd_l[idx - 1] >= macd_s[idx - 1] and macd_l[idx] < macd_s[idx]
-        if cross_up and c_cur[1] >= bb_lo[idx]:
-            return f"LONG:{idx}:{price}", f"📈 {qdata['sym']} {qdata['tf']} 매수(LONG) 기준 도달", f"참고가 {price} · BB60+MACD 상향 교차 확인"
-        if cross_dn and c_cur[1] <= bb_up[idx]:
-            return f"SHORT:{idx}:{price}", f"📉 {qdata['sym']} {qdata['tf']} 매도(SHORT) 기준 도달", f"참고가 {price} · BB60+MACD 하향 교차 확인"
-    else:
-        ema = qdata.get("ema") or []
-        if len(ema) <= idx:
-            return None
-        if c_prev[1] <= ema[idx - 1] and c_cur[1] > ema[idx]:
-            return f"EMA_LONG:{idx}:{price}", f"📈 {qdata['sym']} {qdata['tf']} 상향 돌파", f"참고가 {price} · EMA9 상향 돌파"
-        if c_prev[1] >= ema[idx - 1] and c_cur[1] < ema[idx]:
-            return f"EMA_SHORT:{idx}:{price}", f"📉 {qdata['sym']} {qdata['tf']} 하향 돌파", f"참고가 {price} · EMA9 하향 돌파"
+        label = "BB60+MACD" if preset == "jeju04_bb60_macd" else "MA60/120+BB60+MACD"
+        if cross_up and c_cur >= bb_lo[idx]:
+            return f"LONG:{idx}:{price}", f"📈 {sym} {tf} 매수(LONG) 기준 도달", f"참고가 {price} · {label} 상향 교차"
+        if cross_dn and c_cur <= bb_up[idx]:
+            return f"SHORT:{idx}:{price}", f"📉 {sym} {tf} 매도(SHORT) 기준 도달", f"참고가 {price} · {label} 하향 교차"
+        return None
+
+    if preset == "mtr_ema":
+        f_ma = _py_ema(closes, 5)
+        s_ma = _py_ema(closes, 20)
+        if f_ma[idx - 1] <= s_ma[idx - 1] and f_ma[idx] > s_ma[idx]:
+            return f"EMA5_20_L:{idx}:{price}", f"📈 {sym} {tf} EMA 5/20 골든크로스", f"참고가 {price} · 단기(5) > 장기(20) 상향 돌파"
+        if f_ma[idx - 1] >= s_ma[idx - 1] and f_ma[idx] < s_ma[idx]:
+            return f"EMA5_20_S:{idx}:{price}", f"📉 {sym} {tf} EMA 5/20 데드크로스", f"참고가 {price} · 단기(5) < 장기(20) 하향 돌파"
+        return None
+
+    if preset == "scalp":
+        up, lo = _py_bb(closes, 20, 2.0)
+        if c_prev > lo[idx - 1] and c_cur <= lo[idx]:
+            return f"BB20_L:{idx}:{price}", f"📈 {sym} {tf} 볼린저밴드(20,2) 하단 도달", f"참고가 {price} · BB 하단선 터치/이탈"
+        if c_prev < up[idx - 1] and c_cur >= up[idx]:
+            return f"BB20_S:{idx}:{price}", f"📉 {sym} {tf} 볼린저밴드(20,2) 상단 도달", f"참고가 {price} · BB 상단선 터치/돌파"
+        return None
+
+    if custom_map and preset in custom_map:
+        p = custom_map[preset]
+        pname = p["name"]
+        cfg = p["config"]
+        ma_type = (cfg.get("maType") or "EMA").upper()
+        fast_p = max(2, int(cfg.get("fast") or p["ema_fast"] or 5))
+        slow_p = max(3, int(cfg.get("slow") or p["ema_slow"] or 20))
+        bb_p = max(5, int(cfg.get("bbPer") or 20))
+        b_mult = float(p["band_mult"] or 0.0)
+        sub_ind = (cfg.get("sub") or "NONE").upper()
+
+        ma_fn = _py_sma if ma_type == "SMA" else _py_ema
+        f_ma = ma_fn(closes, fast_p)
+        s_ma = ma_fn(closes, slow_p)
+        if f_ma[idx - 1] <= s_ma[idx - 1] and f_ma[idx] > s_ma[idx]:
+            return f"C_MA_L:{idx}:{price}", f"📈 [{pname}] {sym} {tf} 골든크로스", f"참고가 {price} · {ma_type} {fast_p}/{slow_p} 상향 교차"
+        if f_ma[idx - 1] >= s_ma[idx - 1] and f_ma[idx] < s_ma[idx]:
+            return f"C_MA_S:{idx}:{price}", f"📉 [{pname}] {sym} {tf} 데드크로스", f"참고가 {price} · {ma_type} {fast_p}/{slow_p} 하향 교차"
+
+        if b_mult > 0:
+            up, lo = _py_bb(closes, bb_p, b_mult)
+            if c_prev > lo[idx - 1] and c_cur <= lo[idx]:
+                return f"C_BB_L:{idx}:{price}", f"📈 [{pname}] {sym} {tf} BB 하단 도달", f"참고가 {price} · BB({bb_p},{b_mult}) 하단선 도달"
+            if c_prev < up[idx - 1] and c_cur >= up[idx]:
+                return f"C_BB_S:{idx}:{price}", f"📉 [{pname}] {sym} {tf} BB 상단 도달", f"참고가 {price} · BB({bb_p},{b_mult}) 상단선 도달"
+
+        if sub_ind == "RSI":
+            rsi = _py_rsi(closes, 14)
+            if rsi[idx - 1] > 30 and rsi[idx] <= 30:
+                return f"C_RSI_L:{idx}:{price}", f"📈 [{pname}] {sym} {tf} RSI 과매도(30↓)", f"참고가 {price} · RSI {rsi[idx]:.1f}"
+            if rsi[idx - 1] < 70 and rsi[idx] >= 70:
+                return f"C_RSI_S:{idx}:{price}", f"📉 [{pname}] {sym} {tf} RSI 과매수(70↑)", f"참고가 {price} · RSI {rsi[idx]:.1f}"
+        elif sub_ind == "MACD":
+            macd_l = qdata.get("macdLine") or []
+            macd_s = qdata.get("macdSig") or []
+            if len(macd_s) > idx:
+                if macd_l[idx - 1] <= macd_s[idx - 1] and macd_l[idx] > macd_s[idx]:
+                    return f"C_MACD_L:{idx}:{price}", f"📈 [{pname}] {sym} {tf} MACD 상향 교차", f"참고가 {price} · MACD 시그널 돌파"
+                if macd_l[idx - 1] >= macd_s[idx - 1] and macd_l[idx] < macd_s[idx]:
+                    return f"C_MACD_S:{idx}:{price}", f"📉 [{pname}] {sym} {tf} MACD 하향 교차", f"참고가 {price} · MACD 시그널 이탈"
+        return None
+
+    ema = qdata.get("ema") or []
+    if len(ema) <= idx:
+        return None
+    if c_prev <= ema[idx - 1] and c_cur > ema[idx]:
+        return f"EMA_LONG:{idx}:{price}", f"📈 {sym} {tf} 상향 돌파", f"참고가 {price} · EMA9 기준선 상향 돌파"
+    if c_prev >= ema[idx - 1] and c_cur < ema[idx]:
+        return f"EMA_SHORT:{idx}:{price}", f"📉 {sym} {tf} 하향 돌파", f"참고가 {price} · EMA9 기준선 하향 돌파"
     return None
 
 
@@ -1113,7 +1230,21 @@ def _push_watcher_loop():
         try:
             conn = get_db()
             subs = conn.execute("SELECT * FROM push_subscriptions WHERE enabled=1").fetchall()
+            preset_rows = conn.execute("SELECT * FROM presets").fetchall()
             conn.close()
+            custom_map = {}
+            for pr in preset_rows:
+                try:
+                    p_cfg = json.loads(pr["config_json"] or "{}")
+                except Exception:
+                    p_cfg = {}
+                custom_map[pr["id"]] = {
+                    "name": pr["name"],
+                    "ema_fast": pr["ema_fast"],
+                    "ema_slow": pr["ema_slow"],
+                    "band_mult": pr["band_mult"],
+                    "config": p_cfg,
+                }
             if subs:
                 pairs = set()
                 for r in subs:
@@ -1150,7 +1281,7 @@ def _push_watcher_loop():
                         qd = quotes.get((r["sym"], tf_item))
                         if not qd:
                             continue
-                        sig = _detect_latest_signal(qd, r["preset"])
+                        sig = _detect_latest_signal(qd, r["preset"], custom_map)
                         if not sig:
                             continue
                         sig_key, title, body = sig

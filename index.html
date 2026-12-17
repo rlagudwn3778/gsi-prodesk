@@ -1789,12 +1789,11 @@ function openPushModal() {
   document.getElementById('pushTf').value = 'ALL';
   const pp = document.getElementById('pushPreset');
   if (pp) {
-    let opts = '';
-    const jejuLabel = (state.staffId || state.role === 'master') ? '🎯 [제주팀] BB60 + MACD Signal' : '🎯 BB60 + MACD Signal';
-    if (hasJeju04Access()) opts += `<option value="jeju04_bb60_macd">${jejuLabel}</option>`;
-    opts += '<option value="tv_default">GSI AlphaView 기본형 (EMA9)</option>';
-    pp.innerHTML = opts;
-    if (opts.includes(state.preset)) pp.value = state.preset;
+    let baseList = PLATFORM_PRESETS.TV.slice();
+    if (hasJeju04Access()) baseList = [JEJU04_PRESET()].concat(baseList);
+    const all = baseList.concat(state.customPresets.map(p => ({ id: p.id, name: '⭐ ' + p.name })));
+    pp.innerHTML = all.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+    if (all.some(p => p.id === state.preset)) pp.value = state.preset;
   }
   const box = document.getElementById('pushStatusBox');
   if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
