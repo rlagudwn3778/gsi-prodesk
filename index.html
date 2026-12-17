@@ -530,7 +530,7 @@
 <div class="modal-bg" id="pushModal" onclick="if(event.target===this)this.classList.remove('show')">
   <div class="modal-box" style="max-width:400px;">
     <div style="display:flex; justify-content:space-between; align-items:center;">
-      <div style="font-size:15px; font-weight:800; color:var(--gold-strong);">🔔 백그라운드 타점 알림 (전용)</div>
+      <div style="font-size:15px; font-weight:800; color:var(--gold-strong);">🔔 백그라운드 타점 알림 (직원 전용)</div>
       <button class="btn-soft" onclick="document.getElementById('pushModal').classList.remove('show')" style="padding:4px 9px; font-size:11px;">✕</button>
     </div>
     <div style="font-size:11.5px; color:var(--muted); line-height:1.5;">
@@ -661,7 +661,7 @@ const JEJU04_PRESET = () => ({
 });
 
 function hasPushAccess() {
-  return !state.uid && (state.role === 'master' || state.staffId === '제주04');
+  return !state.uid && (state.role === 'master' || !!state.staffId);
 }
 
 function updatePushBtnVis() {
@@ -1785,6 +1785,14 @@ function getPushHeaders() {
 function openPushModal() {
   document.getElementById('pushSym').value = state.sym || 'US100';
   document.getElementById('pushTf').value = state.tf || '5m';
+  const pp = document.getElementById('pushPreset');
+  if (pp) {
+    let opts = '';
+    if (hasJeju04Access()) opts += '<option value="jeju04_bb60_macd">🎯 [제주팀] BB60 + MACD Signal</option>';
+    opts += '<option value="tv_default">GSI AlphaView 기본형 (EMA9)</option>';
+    pp.innerHTML = opts;
+    if (opts.includes(state.preset)) pp.value = state.preset;
+  }
   const box = document.getElementById('pushStatusBox');
   if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
     box.textContent = '⚠️ 현재 브라우저에서는 백그라운드 푸시가 지원되지 않습니다. 아이폰은 Safari → 홈 화면에 추가로 연 앱에서 실행해 주세요.';

@@ -891,15 +891,12 @@ def quote():
         return jsonify(ok=False, error=str(e)), 502
 
 
-PUSH_ALLOWED_ACTORS = {"MASTER", "제주04"}
-
-
 def _resolve_push_actor():
     staff_id = unquote(request.headers.get("X-Staff-Id", "")).strip()
     passcode = request.headers.get("X-Staff-Pass", "").strip()
     if passcode == MASTER_PIN and (not staff_id or staff_id == "MASTER"):
         return "MASTER"
-    if staff_id in PUSH_ALLOWED_ACTORS and verify_staff_or_master(staff_id, passcode):
+    if staff_id and verify_staff_or_master(staff_id, passcode):
         return staff_id
     return None
 
