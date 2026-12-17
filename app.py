@@ -52,8 +52,8 @@ def get_db():
         CREATE TABLE IF NOT EXISTS licenses (
             uid TEXT PRIMARY KEY,
             staff_name TEXT NOT NULL DEFAULT 'GSI 전담팀',
-            kakao TEXT NOT NULL DEFAULT 'https://open.kakao.com/o/sIJHrmZi',
-            tg TEXT NOT NULL DEFAULT 'https://t.me/santagrandpa_note',
+            kakao TEXT NOT NULL DEFAULT 'http://pf.kakao.com/_xoxoxaun/chat',
+            tg TEXT NOT NULL DEFAULT 'https://t.me/+TzzgYoKCO7I0YmFl',
             preset TEXT NOT NULL DEFAULT 'alphaview',
             custom_ind TEXT NOT NULL DEFAULT '{}',
             goal_lots REAL NOT NULL DEFAULT 100.0,
@@ -148,6 +148,8 @@ def get_db():
             "INSERT OR IGNORE INTO staff_accounts (staff_id, staff_name, passcode, active, updated_at) VALUES (?, ?, ?, 1, ?)",
             (sid, sname, spass, now_iso),
         )
+    conn.execute("UPDATE licenses SET kakao = 'http://pf.kakao.com/_xoxoxaun/chat' WHERE kakao = 'https://open.kakao.com/o/sIJHrmZi'")
+    conn.execute("UPDATE licenses SET tg = 'https://t.me/+TzzgYoKCO7I0YmFl' WHERE tg = 'https://t.me/santagrandpa_note'")
     conn.commit()
     return conn
 
@@ -579,8 +581,8 @@ def admin_save():
         (
             uid,
             (data.get("staffName") or "GSI 전담팀").strip(),
-            (data.get("kakao") or "https://open.kakao.com/o/sIJHrmZi").strip(),
-            (data.get("tg") or "https://t.me/santagrandpa_note").strip(),
+            (data.get("kakao") or "http://pf.kakao.com/_xoxoxaun/chat").strip(),
+            (data.get("tg") or "https://t.me/+TzzgYoKCO7I0YmFl").strip(),
             (data.get("preset") or "alphaview").strip(),
             "{}",
             float(data.get("goalLots", 100)),
