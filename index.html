@@ -552,8 +552,9 @@
       <div class="fld">
         <label>분봉</label>
         <select id="pushTf">
+          <option value="ALL" selected>전체 분봉 (1·5·15·60분 모두)</option>
           <option value="1m">1분봉</option>
-          <option value="5m" selected>5분봉</option>
+          <option value="5m">5분봉</option>
           <option value="15m">15분봉</option>
           <option value="60m">60분봉</option>
         </select>
@@ -661,7 +662,7 @@ const JEJU04_PRESET = () => ({
 });
 
 function hasPushAccess() {
-  return !state.uid && (state.role === 'master' || !!state.staffId);
+  return state.role === 'master' || !!state.staffId || !!state.uid;
 }
 
 function updatePushBtnVis() {
@@ -1778,17 +1779,19 @@ function getPushHeaders() {
   return {
     'Content-Type': 'application/json',
     'X-Staff-Id': encodeURIComponent(state.staffId || 'MASTER'),
-    'X-Staff-Pass': state.passcode || ''
+    'X-Staff-Pass': state.passcode || '',
+    'X-Customer-Uid': state.uid || ''
   };
 }
 
 function openPushModal() {
   document.getElementById('pushSym').value = state.sym || 'US100';
-  document.getElementById('pushTf').value = state.tf || '5m';
+  document.getElementById('pushTf').value = 'ALL';
   const pp = document.getElementById('pushPreset');
   if (pp) {
     let opts = '';
-    if (hasJeju04Access()) opts += '<option value="jeju04_bb60_macd">🎯 [제주팀] BB60 + MACD Signal</option>';
+    const jejuLabel = (state.staffId || state.role === 'master') ? '🎯 [제주팀] BB60 + MACD Signal' : '🎯 BB60 + MACD Signal';
+    if (hasJeju04Access()) opts += `<option value="jeju04_bb60_macd">${jejuLabel}</option>`;
     opts += '<option value="tv_default">GSI AlphaView 기본형 (EMA9)</option>';
     pp.innerHTML = opts;
     if (opts.includes(state.preset)) pp.value = state.preset;
@@ -1854,7 +1857,8 @@ async function enableWebPush() {
     const sd = await safeJson(sr);
     if (!sd.ok) throw new Error(sd.error || '구독 저장 실패');
     localStorage.setItem('gsi_push_endpoint', sub.endpoint);
-    box.textContent = `✅ 등록 완료! (${sym} · ${tf}) 이제 [🧪 테스트 알림]을 눌러 보세요.`;
+    const tfTxt = tf === 'ALL' ? '전체 분봉(1·5·15·60분)' : tf;
+    box.textContent = `✅ 등록 완료! (${sym} · ${tfTxt}) 이제 [🧪 테스트 알림]을 눌러 보세요.`;
   } catch (e) {
     box.textContent = `❌ [${step}] ` + (e.message || e);
   }

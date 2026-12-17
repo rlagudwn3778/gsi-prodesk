@@ -898,6 +898,17 @@ def _resolve_push_actor():
         return "MASTER"
     if staff_id and verify_staff_or_master(staff_id, passcode):
         return staff_id
+    cust_uid = unquote(request.headers.get("X-Customer-Uid", "")).strip()
+    if not cust_uid:
+        cust_uid = (request.args.get("uid") or "").strip()
+    if not cust_uid and request.is_json:
+        cust_uid = ((request.get_json(silent=True) or {}).get("uid") or "").strip()
+    if cust_uid:
+        conn = get_db()
+        row = conn.execute("SELECT uid FROM licenses WHERE uid=? AND active=1", (cust_uid,)).fetchone()
+        conn.close()
+        if row:
+            return f"CUST:{cust_uid}"
     return None
 
 
@@ -963,7 +974,7 @@ def service_worker():
 def push_vapid():
     actor = _resolve_push_actor()
     if not actor:
-        return jsonify(ok=False, error="마스터 또는 제주04 권한이 필요합니다."), 403
+        return jsonify(ok=False, error="로그인이 필요합니다."), 403
     _, pub_b64 = get_vapid_keys()
     return jsonify(ok=True, publicKey=pub_b64)
 
@@ -972,7 +983,7 @@ def push_vapid():
 def push_subscribe():
     actor = _resolve_push_actor()
     if not actor:
-        return jsonify(ok=False, error="마스터 또는 제주04 권한이 필요합니다."), 403
+        return jsonify(ok=False, error="로그인이 필요합니다."), 403
     data = request.get_json(silent=True) or {}
     sub = data.get("subscription") or {}
     endpoint = (sub.get("endpoint") or "").strip()
@@ -1023,7 +1034,7 @@ def push_unsubscribe():
 def push_test():
     actor = _resolve_push_actor()
     if not actor:
-        return jsonify(ok=False, error="마스터 또는 제주04 권한이 필요합니다."), 403
+        return jsonify(ok=False, error="로그인이 필요합니다."), 403
     data = request.get_json(silent=True) or {}
     endpoint = (data.get("endpoint") or "").strip()
     conn = get_db()
@@ -1037,11 +1048,13 @@ def push_test():
     sent = 0
     last_err = ""
     for r in rows:
+        tf_label = "전체 분봉(1·5·15·60분)" if r["tf"] == "ALL" else r["tf"]
+        target_url = f"/?uid={r['actor'][5:]}" if (r["actor"] or "").startswith("CUST:") else "/"
         ok, err = send_web_push(
             r["sub_json"],
             "🔔 GSI Pro-Desk 테스트 알림",
-            f"[{r['sym']} · {r['tf']}] 백그라운드·잠금화면 푸시 알림이 정상 작동 중입니다!",
-            url="/",
+            f"[{r['sym']} · {tf_label}] 백그라운드·잠금화면 푸시 알림이 정상 작동 중입니다!",
+            url=target_url,
             tag="gsi-test",
         )
         if ok:
@@ -1095,13 +1108,18 @@ def _detect_latest_signal(qdata, preset):
 def _push_watcher_loop():
     time.sleep(15)
     port = int(os.environ.get("PORT", 8080))
+    all_tfs = ["1m", "5m", "15m", "60m"]
     while True:
         try:
             conn = get_db()
             subs = conn.execute("SELECT * FROM push_subscriptions WHERE enabled=1").fetchall()
             conn.close()
             if subs:
-                pairs = set((r["sym"], r["tf"]) for r in subs)
+                pairs = set()
+                for r in subs:
+                    tfs = all_tfs if r["tf"] == "ALL" else [r["tf"]]
+                    for tf_item in tfs:
+                        pairs.add((r["sym"], tf_item))
                 quotes = {}
                 for sym, tf in pairs:
                     try:
@@ -1117,20 +1135,47 @@ def _push_watcher_loop():
                     except Exception:
                         pass
                 for r in subs:
-                    qd = quotes.get((r["sym"], r["tf"]))
-                    if not qd:
-                        continue
-                    sig = _detect_latest_signal(qd, r["preset"])
-                    if not sig:
-                        continue
-                    sig_key, title, body = sig
-                    if sig_key != r["last_sig"]:
-                        ok, err = send_web_push(r["sub_json"], title, body, url="/", tag=f"gsi-{r['sym']}-{r['tf']}")
+                    tfs = all_tfs if r["tf"] == "ALL" else [r["tf"]]
+                    raw_last = r["last_sig"] or ""
+                    if r["tf"] == "ALL":
+                        try:
+                            sig_map = json.loads(raw_last) if raw_last.startswith("{") else {}
+                        except Exception:
+                            sig_map = {}
+                    else:
+                        sig_map = {r["tf"]: raw_last}
+                    changed = False
+                    target_url = f"/?uid={r['actor'][5:]}" if (r["actor"] or "").startswith("CUST:") else "/"
+                    for tf_item in tfs:
+                        qd = quotes.get((r["sym"], tf_item))
+                        if not qd:
+                            continue
+                        sig = _detect_latest_signal(qd, r["preset"])
+                        if not sig:
+                            continue
+                        sig_key, title, body = sig
+                        if sig_key != sig_map.get(tf_item):
+                            ok, err = send_web_push(
+                                r["sub_json"],
+                                title,
+                                body,
+                                url=target_url,
+                                tag=f"gsi-{r['sym']}-{tf_item}",
+                            )
+                            if ok:
+                                sig_map[tf_item] = sig_key
+                                changed = True
+                            elif err and err[0] in (404, 410):
+                                c2 = get_db()
+                                c2.execute("DELETE FROM push_subscriptions WHERE id=?", (r["id"],))
+                                c2.commit()
+                                c2.close()
+                                changed = False
+                                break
+                    if changed:
+                        new_last = json.dumps(sig_map, ensure_ascii=False) if r["tf"] == "ALL" else sig_map.get(r["tf"], "")
                         c2 = get_db()
-                        if ok:
-                            c2.execute("UPDATE push_subscriptions SET last_sig=? WHERE id=?", (sig_key, r["id"]))
-                        elif err and err[0] in (404, 410):
-                            c2.execute("DELETE FROM push_subscriptions WHERE id=?", (r["id"],))
+                        c2.execute("UPDATE push_subscriptions SET last_sig=? WHERE id=?", (new_last, r["id"]))
                         c2.commit()
                         c2.close()
         except Exception:
