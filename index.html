@@ -563,7 +563,7 @@
     <div class="fld">
       <label>기준 지표</label>
       <select id="pushPreset">
-        <option value="jeju04_bb60_macd">🎯 [제주팀] BB60 + MACD Signal</option>
+        <option value="jeju04_bb60_macd">🎯 BB60 + MACD Signal</option>
         <option value="tv_default">GSI AlphaView 기본형 (EMA9)</option>
       </select>
     </div>
@@ -658,7 +658,7 @@ const JEJU04_SHARED_STAFF = ['제주01', '제주02', '제주03', '제주04', '�
 
 const JEJU04_PRESET = () => ({
   id: 'jeju04_bb60_macd',
-  name: (state.staffId || state.role === 'master') ? '🎯 [제주팀] BB60 + MACD Signal' : '🎯 BB60 + MACD Signal'
+  name: (!state.uid && (state.staffId || state.role === 'master')) ? '🎯 [제주팀] BB60 + MACD Signal' : '🎯 BB60 + MACD Signal'
 });
 
 function hasPushAccess() {
