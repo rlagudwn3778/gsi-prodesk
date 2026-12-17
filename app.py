@@ -517,6 +517,13 @@ def admin_toggle():
         add_d = 3 if action == "extend3" else (7 if action == "extend7" else 30)
         new_exp = (now + timedelta(days=add_d)).isoformat()
         conn.execute("UPDATE licenses SET locked = 0, expires_at = ?, updated_at = ? WHERE uid = ?", (new_exp, now.isoformat(), uid))
+    elif action == "set_lots":
+        cur_lots = max(0.0, float(data.get("curLots", 0) or 0))
+        conn.execute("UPDATE licenses SET cur_lots = ?, updated_at = ? WHERE uid = ?", (cur_lots, now.isoformat(), uid))
+        conn.commit()
+        conn.close()
+        log_activity(auth["staffId"], auth["staffName"], "랏수 수정", f"{uid} → {cur_lots:.1f} Lot")
+        return jsonify(ok=True, curLots=cur_lots)
     conn.commit()
     conn.close()
     log_activity(auth["staffId"], auth["staffName"], "상태 변경", f"{uid} → {action}")
