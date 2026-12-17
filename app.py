@@ -1,9 +1,11 @@
+import base64
 import json
 import os
 import random
 import re
 import sqlite3
 import string
+import threading
 import time
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
@@ -152,6 +154,30 @@ def get_db():
             "INSERT OR IGNORE INTO staff_accounts (staff_id, staff_name, passcode, active, updated_at) VALUES (?, ?, ?, 1, ?)",
             (sid, sname, spass, now_iso),
         )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS push_settings (
+            k TEXT PRIMARY KEY,
+            v TEXT NOT NULL
+        )
+        """
+    )
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS push_subscriptions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            actor TEXT NOT NULL,
+            endpoint TEXT UNIQUE NOT NULL,
+            sub_json TEXT NOT NULL,
+            sym TEXT NOT NULL DEFAULT 'US100',
+            tf TEXT NOT NULL DEFAULT '5m',
+            preset TEXT NOT NULL DEFAULT 'jeju04_bb60_macd',
+            last_sig TEXT NOT NULL DEFAULT '',
+            enabled INTEGER NOT NULL DEFAULT 1,
+            created_at TEXT NOT NULL
+        )
+        """
+    )
     conn.commit()
     return conn
 
@@ -863,6 +889,250 @@ def quote():
         )
     except Exception as e:
         return jsonify(ok=False, error=str(e)), 502
+
+
+PUSH_ALLOWED_ACTORS = {"MASTER", "제주04"}
+
+
+def _resolve_push_actor():
+    staff_id = unquote(request.headers.get("X-Staff-Id", "")).strip()
+    passcode = request.headers.get("X-Staff-Pass", "").strip()
+    if passcode == MASTER_PIN and (not staff_id or staff_id == "MASTER"):
+        return "MASTER"
+    if staff_id in PUSH_ALLOWED_ACTORS and verify_staff_or_master(staff_id, passcode):
+        return staff_id
+    return None
+
+
+def get_vapid_keys():
+    conn = get_db()
+    priv_row = conn.execute("SELECT v FROM push_settings WHERE k='vapid_priv'").fetchone()
+    pub_row = conn.execute("SELECT v FROM push_settings WHERE k='vapid_pub'").fetchone()
+    if priv_row and pub_row:
+        conn.close()
+        return priv_row["v"], pub_row["v"]
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.hazmat.primitives import serialization
+    key = ec.generate_private_key(ec.SECP256R1())
+    priv_pem = key.private_bytes(
+        encoding=serialization.Encoding.PEM,
+        format=serialization.PrivateFormat.PKCS8,
+        encryption_algorithm=serialization.NoEncryption(),
+    ).decode("utf-8")
+    pub_raw = key.public_key().public_bytes(
+        encoding=serialization.Encoding.X962,
+        format=serialization.PublicFormat.UncompressedPoint,
+    )
+    pub_b64 = base64.urlsafe_b64encode(pub_raw).rstrip(b"=").decode("utf-8")
+    conn.execute("INSERT OR REPLACE INTO push_settings (k, v) VALUES ('vapid_priv', ?)", (priv_pem,))
+    conn.execute("INSERT OR REPLACE INTO push_settings (k, v) VALUES ('vapid_pub', ?)", (pub_b64,))
+    conn.commit()
+    conn.close()
+    return priv_pem, pub_b64
+
+
+def send_web_push(sub_json_str, title, body, url="/", tag="gsi-signal"):
+    from pywebpush import webpush, WebPushException
+    priv_pem, _ = get_vapid_keys()
+    sub = json.loads(sub_json_str) if isinstance(sub_json_str, str) else sub_json_str
+    payload = json.dumps({"title": title, "body": body, "url": url, "tag": tag}, ensure_ascii=False)
+    try:
+        webpush(
+            subscription_info=sub,
+            data=payload,
+            vapid_private_key=priv_pem,
+            vapid_claims={"sub": "mailto:admin@gsi-prodesk.onrender.com"},
+            ttl=300,
+        )
+        return True, None
+    except WebPushException as e:
+        code = getattr(getattr(e, "response", None), "status_code", None)
+        return False, (code, str(e))
+
+
+@app.get("/sw.js")
+def service_worker():
+    resp = send_from_directory(".", "sw.js", mimetype="application/javascript")
+    resp.headers["Service-Worker-Allowed"] = "/"
+    resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+    return resp
+
+
+@app.get("/api/push/vapid")
+def push_vapid():
+    actor = _resolve_push_actor()
+    if not actor:
+        return jsonify(ok=False, error="마스터 또는 제주04 권한이 필요합니다."), 403
+    _, pub_b64 = get_vapid_keys()
+    return jsonify(ok=True, publicKey=pub_b64)
+
+
+@app.post("/api/push/subscribe")
+def push_subscribe():
+    actor = _resolve_push_actor()
+    if not actor:
+        return jsonify(ok=False, error="마스터 또는 제주04 권한이 필요합니다."), 403
+    data = request.get_json(silent=True) or {}
+    sub = data.get("subscription") or {}
+    endpoint = (sub.get("endpoint") or "").strip()
+    if not endpoint:
+        return jsonify(ok=False, error="유효한 구독 정보가 없습니다."), 400
+    sym = (data.get("sym") or "US100").strip()
+    tf = (data.get("tf") or "5m").strip()
+    preset = (data.get("preset") or "jeju04_bb60_macd").strip()
+    now_str = datetime.now(KST).strftime("%Y-%m-%d %H:%M")
+    conn = get_db()
+    conn.execute(
+        """
+        INSERT INTO push_subscriptions (actor, endpoint, sub_json, sym, tf, preset, enabled, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, 1, ?)
+        ON CONFLICT(endpoint) DO UPDATE SET
+            actor=excluded.actor,
+            sub_json=excluded.sub_json,
+            sym=excluded.sym,
+            tf=excluded.tf,
+            preset=excluded.preset,
+            enabled=1
+        """,
+        (actor, endpoint, json.dumps(sub, ensure_ascii=False), sym, tf, preset, now_str),
+    )
+    conn.commit()
+    conn.close()
+    return jsonify(ok=True)
+
+
+@app.post("/api/push/unsubscribe")
+def push_unsubscribe():
+    actor = _resolve_push_actor()
+    if not actor:
+        return jsonify(ok=False, error="권한이 없습니다."), 403
+    data = request.get_json(silent=True) or {}
+    endpoint = (data.get("endpoint") or "").strip()
+    conn = get_db()
+    if endpoint:
+        conn.execute("UPDATE push_subscriptions SET enabled=0 WHERE endpoint=?", (endpoint,))
+    else:
+        conn.execute("UPDATE push_subscriptions SET enabled=0 WHERE actor=?", (actor,))
+    conn.commit()
+    conn.close()
+    return jsonify(ok=True)
+
+
+@app.post("/api/push/test")
+def push_test():
+    actor = _resolve_push_actor()
+    if not actor:
+        return jsonify(ok=False, error="마스터 또는 제주04 권한이 필요합니다."), 403
+    data = request.get_json(silent=True) or {}
+    endpoint = (data.get("endpoint") or "").strip()
+    conn = get_db()
+    if endpoint:
+        rows = conn.execute("SELECT * FROM push_subscriptions WHERE endpoint=? AND enabled=1", (endpoint,)).fetchall()
+    else:
+        rows = conn.execute("SELECT * FROM push_subscriptions WHERE actor=? AND enabled=1", (actor,)).fetchall()
+    conn.close()
+    if not rows:
+        return jsonify(ok=False, error="먼저 '알림 켜기'를 눌러 기기를 등록해 주세요."), 400
+    sent = 0
+    for r in rows:
+        ok, err = send_web_push(
+            r["sub_json"],
+            "🔔 GSI Pro-Desk 테스트 알림",
+            f"[{r['sym']} · {r['tf']}] 백그라운드·잠금화면 푸시 알림이 정상 작동 중입니다!",
+            url="/",
+            tag="gsi-test",
+        )
+        if ok:
+            sent += 1
+        elif err and err[0] in (404, 410):
+            c2 = get_db()
+            c2.execute("DELETE FROM push_subscriptions WHERE id=?", (r["id"],))
+            c2.commit()
+            c2.close()
+    return jsonify(ok=sent > 0, sent=sent)
+
+
+def _detect_latest_signal(qdata, preset):
+    candles = qdata.get("raw_candles") or []
+    if len(candles) < 15:
+        return None
+    idx = len(candles) - 2  # last closed candle
+    c_prev = candles[idx - 1]
+    c_cur = candles[idx]
+    price = c_cur[1]
+    if preset == "jeju04_bb60_macd":
+        bb_up = qdata.get("bbUp") or []
+        bb_lo = qdata.get("bbLo") or []
+        macd_l = qdata.get("macdLine") or []
+        macd_s = qdata.get("macdSig") or []
+        if len(bb_up) <= idx or len(macd_s) <= idx:
+            return None
+        # Bullish / Bearish BB60 + MACD cross check on closed bar
+        cross_up = macd_l[idx - 1] <= macd_s[idx - 1] and macd_l[idx] > macd_s[idx]
+        cross_dn = macd_l[idx - 1] >= macd_s[idx - 1] and macd_l[idx] < macd_s[idx]
+        if cross_up and c_cur[1] >= bb_lo[idx]:
+            return f"LONG:{idx}:{price}", f"📈 {qdata['sym']} {qdata['tf']} 매수(LONG) 기준 도달", f"참고가 {price} · BB60+MACD 상향 교차 확인"
+        if cross_dn and c_cur[1] <= bb_up[idx]:
+            return f"SHORT:{idx}:{price}", f"📉 {qdata['sym']} {qdata['tf']} 매도(SHORT) 기준 도달", f"참고가 {price} · BB60+MACD 하향 교차 확인"
+    else:
+        ema = qdata.get("ema") or []
+        if len(ema) <= idx:
+            return None
+        if c_prev[1] <= ema[idx - 1] and c_cur[1] > ema[idx]:
+            return f"EMA_LONG:{idx}:{price}", f"📈 {qdata['sym']} {qdata['tf']} 상향 돌파", f"참고가 {price} · EMA9 상향 돌파"
+        if c_prev[1] >= ema[idx - 1] and c_cur[1] < ema[idx]:
+            return f"EMA_SHORT:{idx}:{price}", f"📉 {qdata['sym']} {qdata['tf']} 하향 돌파", f"참고가 {price} · EMA9 하향 돌파"
+    return None
+
+
+def _push_watcher_loop():
+    time.sleep(15)
+    port = int(os.environ.get("PORT", 8080))
+    while True:
+        try:
+            conn = get_db()
+            subs = conn.execute("SELECT * FROM push_subscriptions WHERE enabled=1").fetchall()
+            conn.close()
+            if subs:
+                pairs = set((r["sym"], r["tf"]) for r in subs)
+                quotes = {}
+                for sym, tf in pairs:
+                    try:
+                        r = requests.get(
+                            f"http://127.0.0.1:{port}/api/quote",
+                            params={"sym": sym, "tf": tf},
+                            headers={"X-Staff-Id": "MASTER", "X-Staff-Pass": MASTER_PIN},
+                            timeout=10,
+                        )
+                        qd = r.json()
+                        if qd.get("ok"):
+                            quotes[(sym, tf)] = qd
+                    except Exception:
+                        pass
+                for r in subs:
+                    qd = quotes.get((r["sym"], r["tf"]))
+                    if not qd:
+                        continue
+                    sig = _detect_latest_signal(qd, r["preset"])
+                    if not sig:
+                        continue
+                    sig_key, title, body = sig
+                    if sig_key != r["last_sig"]:
+                        ok, err = send_web_push(r["sub_json"], title, body, url="/", tag=f"gsi-{r['sym']}-{r['tf']}")
+                        c2 = get_db()
+                        if ok:
+                            c2.execute("UPDATE push_subscriptions SET last_sig=? WHERE id=?", (sig_key, r["id"]))
+                        elif err and err[0] in (404, 410):
+                            c2.execute("DELETE FROM push_subscriptions WHERE id=?", (r["id"],))
+                        c2.commit()
+                        c2.close()
+        except Exception:
+            pass
+        time.sleep(60)
+
+
+if not os.environ.get("GSI_DISABLE_WATCHER"):
+    threading.Thread(target=_push_watcher_loop, daemon=True).start()
 
 
 if __name__ == "__main__":

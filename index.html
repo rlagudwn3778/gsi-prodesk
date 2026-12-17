@@ -263,6 +263,7 @@
       </div>
     </div>
     <div class="top-actions">
+      <button class="gear-btn" id="pushBtn" onclick="openPushModal()" title="백그라운드 타점 알림" style="font-size:11px; padding:5px 8px; width:auto; display:none; border-color:var(--gold-border); color:var(--gold-strong);">🔔 알림</button>
       <button class="gear-btn" id="installBtn" onclick="openInstallModal()" title="바탕화면 앱 추가" style="font-size:11px; padding:5px 8px; width:auto; display:none;">📲 앱 추가</button>
       <span class="pill-uid" id="uidPill">STAFF</span>
       <button class="gear-btn" id="gearBtn" onclick="openStaffModal()" title="팀장 관리자" style="display:none;">⚙️</button>
@@ -526,6 +527,54 @@
   </div>
 </div>
 
+<div class="modal-bg" id="pushModal" onclick="if(event.target===this)this.classList.remove('show')">
+  <div class="modal-box" style="max-width:400px;">
+    <div style="display:flex; justify-content:space-between; align-items:center;">
+      <div style="font-size:15px; font-weight:800; color:var(--gold-strong);">🔔 백그라운드 타점 알림 (전용)</div>
+      <button class="btn-soft" onclick="document.getElementById('pushModal').classList.remove('show')" style="padding:4px 9px; font-size:11px;">✕</button>
+    </div>
+    <div style="font-size:11.5px; color:var(--muted); line-height:1.5;">
+      다른 앱을 쓰거나 화면을 꺼둬도 타점 기준에 도달하면 폰 상단·잠금화면에 푸시 알림을 보냅니다.<br>
+      <span style="color:var(--gold-strong);">※ 아이폰은 <b>📲 앱 추가 → 홈 화면에 추가</b>로 깐 앱에서만 잠금화면 알림이 울립니다.</span>
+    </div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+      <div class="fld">
+        <label>감시 종목</label>
+        <select id="pushSym">
+          <option value="US100">US100 (나스닥)</option>
+          <option value="XAUUSD">XAUUSD (골드)</option>
+          <option value="US30">US30 (다우)</option>
+          <option value="WTI">WTI (오일)</option>
+          <option value="BTCUSD">BTCUSD (비트코인)</option>
+          <option value="EURUSD">EURUSD (유로)</option>
+        </select>
+      </div>
+      <div class="fld">
+        <label>분봉</label>
+        <select id="pushTf">
+          <option value="1m">1분봉</option>
+          <option value="5m" selected>5분봉</option>
+          <option value="15m">15분봉</option>
+          <option value="60m">60분봉</option>
+        </select>
+      </div>
+    </div>
+    <div class="fld">
+      <label>기준 지표</label>
+      <select id="pushPreset">
+        <option value="jeju04_bb60_macd">🎯 [제주팀] BB60 + MACD Signal</option>
+        <option value="tv_default">GSI AlphaView 기본형 (EMA9)</option>
+      </select>
+    </div>
+    <div id="pushStatusBox" style="font-size:11.5px; padding:8px 10px; border-radius:8px; background:rgba(255,255,255,0.03); border:1px solid var(--border); color:var(--muted);">상태 확인 중...</div>
+    <div style="display:flex; gap:6px;">
+      <button class="btn-soft gold" style="flex:1;" onclick="enableWebPush()">🔔 알림 켜기 / 저장</button>
+      <button class="btn-soft" style="flex:1;" onclick="sendTestPush()">🧪 테스트 알림</button>
+    </div>
+    <button class="btn-soft" onclick="disableWebPush()" style="color:#fca5a5;">🔕 이 기기 알림 끄기</button>
+  </div>
+</div>
+
 <div class="modal-bg" id="installModal" onclick="if(event.target===this)this.classList.remove('show')">
   <div class="modal-box" style="max-width:400px;">
     <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -611,6 +660,15 @@ const JEJU04_PRESET = () => ({
   name: (state.staffId || state.role === 'master') ? '🎯 [제주팀] BB60 + MACD Signal' : '🎯 BB60 + MACD Signal'
 });
 
+function hasPushAccess() {
+  return !state.uid && (state.role === 'master' || state.staffId === '제주04');
+}
+
+function updatePushBtnVis() {
+  const pb = document.getElementById('pushBtn');
+  if (pb) pb.style.display = hasPushAccess() ? 'inline-flex' : 'none';
+}
+
 function hasJeju04Access() {
   return JEJU04_SHARED_STAFF.includes(state.staffId) || JEJU04_SHARED_STAFF.includes(state.ownerStaff) || state.role === 'master';
 }
@@ -670,6 +728,7 @@ async function doStaffLogin() {
   document.getElementById('gearBtn').style.display = 'flex';
   if (d.role === 'master') { document.getElementById('tabMasterBtn').style.display = 'block'; document.getElementById('tabOverviewBtn').style.display = 'block'; }
   if (d.staffId === '제주04') state.preset = 'jeju04_bb60_macd';
+  updatePushBtnVis();
   refreshPresetDropdown();
   document.getElementById('staffBadge').textContent = d.staffName;
   document.getElementById('trialTxt').textContent = `🛡️ 임직원 인증 완료 (${d.staffName})`;
@@ -693,6 +752,7 @@ async function checkLicense() {
           document.getElementById('gearBtn').style.display = 'flex';
           if (ld.role === 'master') { document.getElementById('tabMasterBtn').style.display = 'block'; document.getElementById('tabOverviewBtn').style.display = 'block'; }
           if (state.staffId === '제주04') state.preset = 'jeju04_bb60_macd';
+          updatePushBtnVis();
           refreshPresetDropdown();
           document.getElementById('staffBadge').textContent = ld.staffName;
           document.getElementById('trialTxt').textContent = `🛡️ 임직원 인증 완료 (${ld.staffName})`;
@@ -1703,6 +1763,121 @@ function bindChartPanZoom() {
     if (nextOff !== state.viewOffset) { state.viewOffset = nextOff; renderChart(); }
   });
   window.addEventListener('mouseup', () => { dragX = null; });
+}
+
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - base64String.length % 4) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) outputArray[i] = rawData.charCodeAt(i);
+  return outputArray;
+}
+
+function getPushHeaders() {
+  return {
+    'Content-Type': 'application/json',
+    'X-Staff-Id': encodeURIComponent(state.staffId || 'MASTER'),
+    'X-Staff-Pass': state.passcode || ''
+  };
+}
+
+function openPushModal() {
+  document.getElementById('pushSym').value = state.sym || 'US100';
+  document.getElementById('pushTf').value = state.tf || '5m';
+  const box = document.getElementById('pushStatusBox');
+  if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+    box.textContent = '⚠️ 현재 브라우저에서는 백그라운드 푸시가 지원되지 않습니다. 아이폰은 Safari → 홈 화면에 추가로 연 앱에서 실행해 주세요.';
+  } else if (Notification.permission === 'granted') {
+    box.textContent = '✅ 브라우저 알림 권한이 허용되어 있습니다. 아래 [알림 켜기 / 저장]을 눌러 기기를 등록하세요.';
+  } else if (Notification.permission === 'denied') {
+    box.textContent = '❌ 알림 권한이 차단되어 있습니다. 기기 설정에서 알림을 허용해 주세요.';
+  } else {
+    box.textContent = '⏳ 아래 [🔔 알림 켜기 / 저장]을 누르면 권한 요청 후 바로 등록됩니다.';
+  }
+  document.getElementById('pushModal').classList.add('show');
+}
+
+async function enableWebPush() {
+  const box = document.getElementById('pushStatusBox');
+  try {
+    if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+      box.textContent = '❌ 홈 화면에 추가한 앱(PWA)이나 크롬에서 실행해 주세요.';
+      return;
+    }
+    box.textContent = '⏳ 알림 권한 및 기기 등록 중...';
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') {
+      box.textContent = '❌ 알림 권한이 허용되지 않았습니다.';
+      return;
+    }
+    const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+    await navigator.serviceWorker.ready;
+    const vr = await fetch('/api/push/vapid', { headers: getPushHeaders() });
+    const vd = await vr.json();
+    if (!vd.ok) throw new Error(vd.error || 'VAPID 키 조회 실패');
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(vd.publicKey)
+      });
+    }
+    const sym = document.getElementById('pushSym').value;
+    const tf = document.getElementById('pushTf').value;
+    const preset = document.getElementById('pushPreset').value;
+    const sr = await fetch('/api/push/subscribe', {
+      method: 'POST',
+      headers: getPushHeaders(),
+      body: JSON.stringify({ subscription: sub.toJSON(), sym, tf, preset })
+    });
+    const sd = await sr.json();
+    if (!sd.ok) throw new Error(sd.error || '구독 저장 실패');
+    localStorage.setItem('gsi_push_endpoint', sub.endpoint);
+    box.textContent = `✅ 등록 완료! (${sym} · ${tf}) 이제 [🧪 테스트 알림]을 눌러 보세요.`;
+  } catch (e) {
+    box.textContent = '❌ 오류: ' + (e.message || e);
+  }
+}
+
+async function sendTestPush() {
+  const box = document.getElementById('pushStatusBox');
+  try {
+    const endpoint = localStorage.getItem('gsi_push_endpoint') || '';
+    const r = await fetch('/api/push/test', {
+      method: 'POST',
+      headers: getPushHeaders(),
+      body: JSON.stringify({ endpoint })
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || '전송 실패');
+    box.textContent = `🔔 테스트 알림 전송 완료! (${d.sent}대 기기) 화면 상단/잠금화면을 확인해 주세요.`;
+  } catch (e) {
+    box.textContent = '❌ ' + (e.message || e);
+  }
+}
+
+async function disableWebPush() {
+  const box = document.getElementById('pushStatusBox');
+  try {
+    const endpoint = localStorage.getItem('gsi_push_endpoint') || '';
+    await fetch('/api/push/unsubscribe', {
+      method: 'POST',
+      headers: getPushHeaders(),
+      body: JSON.stringify({ endpoint })
+    });
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.getRegistration('/');
+      if (reg) {
+        const sub = await reg.pushManager.getSubscription();
+        if (sub) await sub.unsubscribe();
+      }
+    }
+    localStorage.removeItem('gsi_push_endpoint');
+    box.textContent = '🔕 이 기기의 백그라운드 알림이 꺼졌습니다.';
+  } catch (e) {
+    box.textContent = '❌ ' + (e.message || e);
+  }
 }
 
 (async function init() {
