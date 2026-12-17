@@ -148,8 +148,6 @@ def get_db():
             "INSERT OR IGNORE INTO staff_accounts (staff_id, staff_name, passcode, active, updated_at) VALUES (?, ?, ?, 1, ?)",
             (sid, sname, spass, now_iso),
         )
-    conn.execute("UPDATE licenses SET kakao = 'http://pf.kakao.com/_xoxoxaun/chat' WHERE kakao = 'https://open.kakao.com/o/sIJHrmZi'")
-    conn.execute("UPDATE licenses SET tg = 'https://t.me/+TzzgYoKCO7I0YmFl' WHERE tg = 'https://t.me/santagrandpa_note'")
     conn.commit()
     return conn
 
