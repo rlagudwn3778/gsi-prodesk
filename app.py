@@ -608,7 +608,7 @@ def quote():
             all_c = []
             chunk_to = now_ms
             step_ms = span_ms // 2
-            for _ in range(2):
+            for _ in range(5):
                 chunk_from = chunk_to - step_ms
                 r = requests.get(
                     f"https://trader-api.match-trader.com/v1/candles?symbol={sym}&interval={mtr_tf}&from={chunk_from}&to={chunk_to}",
@@ -671,7 +671,7 @@ def quote():
             for o, c, h, l in zip(q.get("open", []), q.get("close", []), q.get("high", []), q.get("low", [])):
                 if None not in (o, c, h, l):
                     raw_candles.append((float(o), float(c), float(h), float(l)))
-        raw_candles = raw_candles[-300:]
+        raw_candles = raw_candles[-450:]
         if not raw_candles:
             raise ValueError("no candles")
 
