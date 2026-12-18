@@ -216,7 +216,19 @@
     padding-top: 4px;
   }
   .footer-brand strong { color: var(--gold); letter-spacing: 0.04em; }
+
+  .hp-field {
+    position: absolute;
+    left: -9999px;
+    top: -9999px;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
 </style>
+<script>window.pageLoadedAt = Date.now();</script>
 </head>
 <body>
 <div class="wrap">
@@ -238,6 +250,9 @@
   </div>
 
   <form id="applyForm" class="card" onsubmit="return submitApply(event)">
+    <div class="hp-field">
+      <input type="text" id="website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    </div>
     <div class="q-block">
       <div class="q-label">1. 현재 운용 가능 시드 <span class="req">필수</span></div>
       <div class="chip-grid" data-group="seed" data-mode="single">
@@ -326,6 +341,7 @@
 </div>
 
 <script>
+const pageLoadedAt = window.pageLoadedAt || Date.now();
 const selected = { seed: '', experience: '', symbols: [], otherInvest: [] };
 
 function pickChip(el) {
@@ -367,6 +383,8 @@ async function submitApply(e) {
   const agreed = document.getElementById('agreePrivacy').checked;
   const qs = new URLSearchParams(window.location.search);
   const source = (qs.get('src') || qs.get('ref') || '').trim();
+  const website = document.getElementById('website') ? document.getElementById('website').value : '';
+  const elapsedMs = Date.now() - pageLoadedAt;
 
   if (!selected.seed) return showErr('1. 현재 운용 가능 시드를 선택해 주세요.');
   if (!selected.experience) return showErr('2. 해외선물·CFD 매매 경험을 선택해 주세요.');
@@ -392,7 +410,9 @@ async function submitApply(e) {
         name,
         phone,
         agreed,
-        source
+        source,
+        website,
+        elapsedMs
       })
     });
     const d = await r.json();

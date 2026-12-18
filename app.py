@@ -118,6 +118,8 @@ def get_db():
     acols = [r[1] for r in conn.execute("PRAGMA table_info(applications)").fetchall()]
     if "source" not in acols:
         conn.execute("ALTER TABLE applications ADD COLUMN source TEXT NOT NULL DEFAULT ''")
+    if "ip" not in acols:
+        conn.execute("ALTER TABLE applications ADD COLUMN ip TEXT DEFAULT ''")
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS staff_accounts (
@@ -262,6 +264,53 @@ def apply_page():
     return resp
 
 
+def get_client_ip():
+    xff = request.headers.get("X-Forwarded-For", "")
+    if xff:
+        first = xff.split(",")[0].strip()
+        if first:
+            return first
+    return (request.remote_addr or "").strip()
+
+
+def is_valid_apply_name(name):
+    compact = re.sub(r"\s+", "", name or "")
+    if len(compact) < 2:
+        return False
+    # 완성형 한글·영문·숫자만 허용 (특수문자/기호, 자모 단독 차단)
+    if not re.fullmatch(r"[가-힣a-zA-Z0-9]+", compact):
+        return False
+    # 완성형 한글 또는 영문이 최소 1자 이상 포함되어야 함
+    if not re.search(r"[가-힣a-zA-Z]", compact):
+        return False
+    return True
+
+
+def normalize_phone_digits(phone):
+    return re.sub(r"\D", "", phone or "")
+
+
+def is_valid_apply_phone(phone_digits):
+    if not re.fullmatch(r"010\d{8}", phone_digits or ""):
+        return False
+    tail = phone_digits[-8:]
+    # 동일 숫자 반복 (01000000000, 01011111111 등)
+    if len(set(tail)) == 1:
+        return False
+    # 앞 4자리=뒤 4자리 반복 (01012341234 등)
+    if tail[:4] == tail[4:]:
+        return False
+    # 명백한 연속/가짜 번호
+    fake_tails = {
+        "12345678", "01234567", "23456789", "34567890",
+        "98765432", "87654321", "76543210", "67890123",
+        "00001234", "12340000",
+    }
+    if tail in fake_tails:
+        return False
+    return True
+
+
 @app.post("/api/apply")
 def submit_apply():
     data = request.get_json(silent=True) or {}
@@ -274,21 +323,69 @@ def submit_apply():
     phone = (data.get("phone") or "").strip()
     agreed = bool(data.get("agreed"))
     source = (data.get("source") or "").strip()[:60]
+    website = data.get("website")
+    raw_elapsed = data.get("elapsedMs")
+    try:
+        elapsed_ms = float(raw_elapsed)
+    except (TypeError, ValueError):
+        elapsed_ms = 0
+
+    # 1) 봇/매크로 방어: 허니팟 입력 또는 3초 미만 초고속 제출
+    if (website is not None and str(website).strip() != "") or elapsed_ms < 3000:
+        return jsonify(ok=False, error="비정상적인 접근이 감지되었습니다. 잠시 후 다시 시도해 주세요."), 400
 
     if not seed or not experience or not symbols or not name or not phone or not agreed:
         return jsonify(ok=False, error="필수 항목을 모두 입력해 주세요."), 400
 
-    sym_str = ", ".join(str(x) for x in symbols)
-    inv_str = ", ".join(str(x) for x in other_invest)
-    now_str = datetime.now(KST).strftime("%Y-%m-%d %H:%M")
+    # 2) 허위 이름·비정상 번호 검증
+    if not is_valid_apply_name(name):
+        return jsonify(ok=False, error="성함을 정확히 입력해 주세요. (한글 또는 영문 2자 이상, 특수문자 불가)"), 400
+    phone_digits = normalize_phone_digits(phone)
+    if not is_valid_apply_phone(phone_digits):
+        return jsonify(ok=False, error="연락처를 정확히 입력해 주세요. (010으로 시작하는 11자리 휴대폰 번호)"), 400
+
+    client_ip = get_client_ip()
+    now = datetime.now(KST)
+    now_str = now.strftime("%Y-%m-%d %H:%M")
+    today_prefix = now.strftime("%Y-%m-%d")
 
     conn = get_db()
+    # 3) 같은 날 동일 전화번호(숫자 정규화 기준) 중복 차단
+    today_phones = conn.execute(
+        "SELECT phone FROM applications WHERE created_at LIKE ?", (today_prefix + "%",)
+    ).fetchall()
+    for row in today_phones:
+        if normalize_phone_digits(row["phone"]) == phone_digits:
+            conn.close()
+            return jsonify(ok=False, error="오늘 이미 이 연락처로 신청하셨습니다."), 400
+
+    # 4) 동일 IP 연속 신청 제한: 10분 이내 재신청 또는 같은 날 3회째부터 차단
+    if client_ip:
+        cutoff_str = (now - timedelta(minutes=10)).strftime("%Y-%m-%d %H:%M")
+        recent = conn.execute(
+            "SELECT 1 FROM applications WHERE ip = ? AND created_at > ? LIMIT 1",
+            (client_ip, cutoff_str),
+        ).fetchone()
+        if recent:
+            conn.close()
+            return jsonify(ok=False, error="짧은 시간에 반복 신청이 감지되었습니다. 잠시 후 다시 시도해 주세요."), 429
+        today_cnt = conn.execute(
+            "SELECT COUNT(*) FROM applications WHERE ip = ? AND created_at LIKE ?",
+            (client_ip, today_prefix + "%",),
+        ).fetchone()[0]
+        if today_cnt >= 2:
+            conn.close()
+            return jsonify(ok=False, error="오늘 신청 가능 횟수를 초과했습니다. 내일 다시 시도해 주세요."), 429
+
+    sym_str = ", ".join(str(x) for x in symbols)
+    inv_str = ", ".join(str(x) for x in other_invest)
+
     conn.execute(
         """
-        INSERT INTO applications (seed, experience, symbols, other_symbols, other_invest, name, phone, agreed, source, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)
+        INSERT INTO applications (seed, experience, symbols, other_symbols, other_invest, name, phone, agreed, source, ip, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)
         """,
-        (seed, experience, sym_str, other_symbols, inv_str, name, phone, source, now_str),
+        (seed, experience, sym_str, other_symbols, inv_str, name, phone, source, client_ip, now_str),
     )
     conn.commit()
     conn.close()
@@ -307,8 +404,9 @@ def submit_apply():
             mapped = "그 외(다우30·오일·유로 등)" if "그 외" in str(s) else str(s)
             payload.append(("entry.623331288", mapped))
         extra_note = f"{other_symbols} [유입:{source}]".strip() if source else other_symbols
-        if extra_note:
-            payload.append(("entry.1158469024", extra_note))
+        ip_note = f"[IP: {client_ip}]" if client_ip else "[IP: unknown]"
+        extra_note = f"{extra_note} {ip_note}".strip()
+        payload.append(("entry.1158469024", extra_note))
         for inv in other_invest:
             payload.append(("entry.1440790549", str(inv)))
         requests.post(form_url, data=payload, timeout=8)
@@ -340,6 +438,7 @@ def master_applications():
                 "name": r["name"],
                 "phone": r["phone"],
                 "source": r["source"] if "source" in r.keys() else "",
+                "ip": (r["ip"] or "") if "ip" in r.keys() else "",
                 "createdAt": r["created_at"],
             }
             for r in rows
