@@ -261,54 +261,58 @@
   .radar-name .masked-name, .radar-code.masked-code { filter: blur(5px); opacity: 0.62; user-select: none; pointer-events: none; }
   .radar-unlock { display: inline-flex; align-items: center; gap: 3px; margin-top: 5px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--gold-border); background: var(--gold-dim); color: var(--gold-strong); font-size: 9.5px; font-weight: 800; cursor: pointer; font-family: inherit; }
   .radar-item.locked { border-style: dashed; }
-  .quest-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
-  .quest-btn { padding: 8px 4px; border-radius: 11px; border: 1px solid var(--border); background: var(--panel-2); color: var(--muted); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 1px; font-family: inherit; }
-  .quest-btn .lv { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 800; }
-  .quest-btn .nm { font-size: 9.5px; font-weight: 700; opacity: 0.9; }
+  .quest-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+  .quest-btn { padding: 6px 3px; border-radius: 11px; border: 1px solid var(--border); background: var(--panel-2); color: var(--muted); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-family: inherit; min-height: 46px; }
+  .quest-btn .lv { font-family: inherit; font-size: 13px; font-weight: 800; line-height: 1.2; }
+  .quest-btn .nm { font-size: 9px; font-weight: 700; opacity: 0.85; line-height: 1.15; text-align: center; }
   .quest-btn.active { background: linear-gradient(135deg, rgba(229,193,88,0.22), rgba(229,193,88,0.05)); border-color: var(--gold-border); color: var(--gold-strong); }
-  .quest-info { margin-top: 9px; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,0.25); border: 1px solid var(--border); font-size: 11px; color: var(--text); line-height: 1.6; }
+  .quest-info { margin-top: 6px; padding: 6px 9px; border-radius: 10px; background: rgba(0,0,0,0.25); border: 1px solid var(--border); font-size: 12px; color: var(--text); line-height: 1.45; }
   .quest-info b { color: var(--gold-strong); font-weight: 800; }
   .quest-info .q-line { display: block; }
-  .quest-info .q-next { color: var(--gold-strong); font-weight: 700; margin-top: 3px; display: block; }
-  .quest-limit { margin-top: 7px; padding: 7px 10px; border-radius: 10px; background: var(--gold-dim); border: 1px solid var(--gold-border); font-size: 11px; color: var(--text); display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; align-items: center; }
-  .quest-limit b { color: var(--gold-strong); font-family: 'JetBrains Mono', monospace; font-weight: 800; }
+  .quest-info .q-next { color: var(--gold-strong); font-weight: 700; margin-top: 2px; display: block; }
+  .quest-limit { margin-top: 5px; padding: 5px 9px; border-radius: 10px; background: var(--gold-dim); border: 1px solid var(--gold-border); font-size: 11.5px; color: var(--text); display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .quest-limit b { color: var(--gold-strong); font-family: inherit; font-weight: 800; }
   .quest-limit b.used-up { color: var(--red); }
-  /* 해외선물 Lv.0~Lv.3 퀘스트 해제 (마스터 전용 테스트 UI) */
-  .fq-matrix { display: flex; flex-direction: column; gap: 5px; margin-top: 8px; }
-  .fq-row { display: flex; align-items: flex-start; gap: 8px; padding: 7px 9px; border-radius: 10px; border: 1px solid var(--border); background: rgba(0,0,0,0.25); font-size: 11px; line-height: 1.45; color: var(--muted); cursor: pointer; }
+  /* 해외선물 등급별 혜택: 중장년 고객 눈높이 초간단 UI (마스터 미리보기) */
+  .fq-list { display: flex; flex-direction: column; gap: 4px; margin-top: 0; }
+  .fq-card { position: relative; padding: 6px 9px; border-radius: 11px; background: var(--panel-2); border: 1px solid var(--border); overflow: hidden; }
+  .fq-card.open { border-color: rgba(16,185,129,0.30); }
+  .fq-card.locked { border-style: dashed; }
+  .fq-row-hd { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .fq-sym { font-size: 15.5px; font-weight: 800; color: var(--text); letter-spacing: -0.2px; }
+  .fq-chips { display: inline-flex; align-items: center; gap: 3px; flex-wrap: wrap; }
+  .fq-chip { display: inline-block; padding: 1px 5px; border-radius: 6px; border: 1px solid var(--border); background: rgba(255,255,255,0.05); font-size: 10.5px; font-weight: 800; color: var(--muted); }
+  .fq-chip.on { color: var(--green); border-color: rgba(16,185,129,0.35); background: var(--green-dim); }
+  .fq-chip.tag { color: var(--gold-strong); border-color: var(--gold-border); background: var(--gold-dim); }
+  .fq-open-badge { margin-left: auto; font-size: 11px; font-weight: 800; color: var(--green); white-space: nowrap; }
+  .fq-row-body { display: flex; align-items: center; gap: 4px 6px; flex-wrap: wrap; margin-top: 2px; font-size: 14px; line-height: 1.32; }
+  .fq-sig { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; color: var(--text); white-space: nowrap; }
+  .fq-sig .fq-tf { display: inline-block; padding: 1px 5px; border-radius: 6px; border: 1px solid var(--border); background: rgba(255,255,255,0.05); font-size: 10.5px; font-weight: 800; color: var(--gold-strong); white-space: nowrap; }
+  .fq-sig .dir-up { color: var(--green); }
+  .fq-sig .dir-dn { color: var(--red); }
+  .fq-sig .price { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; font-weight: 800; color: var(--text); }
+  .fq-open-txt { color: var(--green); font-weight: 800; }
+  .fq-sub-txt { color: var(--muted); font-size: 12px; font-weight: 700; }
+  .fq-new { font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: var(--gold-dim); color: var(--gold-strong); border: 1px solid var(--gold-border); white-space: nowrap; }
+  .fq-locked-line { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+  .fq-lockbtn { font-size: 11px; font-weight: 800; line-height: 1.3; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--gold-border); background: var(--gold-dim); color: var(--gold-strong); cursor: pointer; font-family: inherit; white-space: nowrap; }
+  .fq-lockbtn:active { transform: scale(0.97); }
+  /* 잠긴 항목: 종목명·시간은 선명하게, 방향·가격만 모자이크 */
+  .fq-blur { filter: blur(4.5px); opacity: 0.62; user-select: none; pointer-events: none; }
+  .fq-note { margin-top: 6px; padding: 5px 9px; border-radius: 10px; background: rgba(229,193,88,0.06); border: 1px dashed var(--gold-border); font-size: 11px; color: var(--text); line-height: 1.4; }
+  .fq-details { margin-top: 6px; border-radius: 10px; border: 1px solid var(--border); background: rgba(0,0,0,0.25); }
+  .fq-summary { list-style: none; cursor: pointer; padding: 6px 9px; font-size: 12px; font-weight: 800; color: var(--gold-strong); display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .fq-summary::-webkit-details-marker { display: none; }
+  .fq-caret { display: inline-block; transition: transform 0.15s; font-size: 11px; }
+  .fq-details[open] .fq-caret { transform: rotate(180deg); }
+  .fq-matrix { display: flex; flex-direction: column; gap: 5px; padding: 0 8px 8px; }
+  .fq-row { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: 9px; border: 1px solid var(--border); background: rgba(0,0,0,0.25); font-size: 11.5px; line-height: 1.4; color: var(--muted); cursor: pointer; }
   .fq-row.active { border-color: var(--gold-border); background: var(--gold-dim); color: var(--text); }
-  .fq-row .fq-lv { font-family: 'JetBrains Mono', monospace; font-weight: 800; font-size: 10.5px; color: var(--gold-strong); white-space: nowrap; min-width: 96px; }
-  .fq-row .fq-cond { display: block; font-family: inherit; font-size: 9.5px; color: var(--muted); font-weight: 600; margin-top: 1px; }
+  .fq-row .fq-lv { font-weight: 800; font-size: 11.5px; color: var(--gold-strong); white-space: nowrap; min-width: 84px; }
+  .fq-row .fq-cond { display: block; font-size: 9.5px; color: var(--muted); font-weight: 600; margin-top: 1px; }
   .fq-row.active .fq-cond { color: var(--text); opacity: 0.85; }
   .fq-row .fq-scope { flex: 1; }
   .fq-row.active .fq-scope { color: var(--text); font-weight: 700; }
-  .fq-list { display: flex; flex-direction: column; gap: 7px; margin-top: 9px; }
-  .fq-card { position: relative; padding: 10px 11px; border-radius: 13px; background: var(--panel-2); border: 1px solid var(--border); overflow: hidden; }
-  .fq-card.open { border-color: rgba(16,185,129,0.30); }
-  .fq-card.locked { border-style: dashed; }
-  .fq-card-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-  .fq-sym { font-size: 13px; font-weight: 800; color: var(--text); }
-  .fq-sym .fq-code { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); margin-left: 5px; font-weight: 600; }
-  .fq-tf { display: inline-block; margin-left: 5px; padding: 1px 6px; border-radius: 6px; border: 1px solid var(--border); background: rgba(255,255,255,0.05); font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 800; color: var(--gold-strong); }
-  .fq-lvtag { font-size: 9.5px; font-weight: 800; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); background: rgba(255,255,255,0.05); color: var(--muted); white-space: nowrap; }
-  .fq-lvtag.open { background: var(--green-dim); color: var(--green); border-color: rgba(16,185,129,0.35); }
-  .fq-lvtag.lock { background: var(--gold-dim); color: var(--gold-strong); border-color: var(--gold-border); cursor: pointer; font-family: inherit; }
-  .fq-badge-row { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-top: 6px; }
-  .fq-hit { font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: var(--gold-dim); color: var(--gold-strong); border: 1px solid var(--gold-border); }
-  .fq-hit.live { background: rgba(16,185,129,0.14); color: var(--green); border-color: rgba(16,185,129,0.35); }
-  .fq-signal { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,0.25); border: 1px solid var(--border); font-size: 11.5px; }
-  .fq-signal .k { font-size: 9.5px; color: var(--muted); font-weight: 700; }
-  .fq-signal .v { font-family: 'JetBrains Mono', monospace; font-weight: 800; color: var(--text); }
-  .fq-dir { padding: 2px 8px; border-radius: 999px; font-family: inherit; font-weight: 800; font-size: 10.5px; }
-  .fq-dir.long { background: rgba(16,185,129,0.16); color: var(--green); border: 1px solid rgba(16,185,129,0.4); }
-  .fq-dir.short { background: rgba(244,63,94,0.14); color: var(--red); border: 1px solid rgba(244,63,94,0.4); }
-  .fq-time { margin-left: auto; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: var(--muted); }
-  /* 잠긴 항목: 종목명·시간프레임은 선명하게, 방향·진입가만 모자이크 */
-  .fq-blur { filter: blur(5px); opacity: 0.72; user-select: none; pointer-events: none; }
-  .fq-note { margin-top: 9px; padding: 8px 10px; border-radius: 10px; background: rgba(229,193,88,0.06); border: 1px dashed var(--gold-border); font-size: 10.5px; color: var(--text); line-height: 1.5; }
-  .fq-limit { margin-top: 7px; padding: 7px 10px; border-radius: 10px; background: var(--gold-dim); border: 1px solid var(--gold-border); font-size: 11px; color: var(--text); display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; align-items: center; }
-  .fq-limit b { color: var(--gold-strong); font-family: 'JetBrains Mono', monospace; font-weight: 800; }
-  .fq-limit b.used-up { color: var(--red); }
   .rep-sub { font-size: 10.5px; color: var(--muted); margin: 2px 0 10px; line-height: 1.5; }
   .rep-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 7px; }
   .rep-grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; margin-bottom: 7px; }
@@ -412,21 +416,21 @@
     <button class="seg-btn" id="catCoinBtn" onclick="switchCatTab('coin')">코인</button>
   </div>
 
-  <!-- Lv.0~Lv.3 퀘스트 단계별 해제 (마스터 미리보기: 해외선물·국내주식·코인 탭 공통 공유) -->
+  <!-- 내 등급 혜택 보기 (마스터 미리보기: 해외선물·국내주식·코인 탭 공통 공유) -->
   <div id="masterQuestWrap" hidden>
-    <div class="card gold-card" id="radarQuestCard" style="padding:11px 12px;">
+    <div class="card gold-card" id="radarQuestCard" style="padding:10px 11px;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-        <div style="font-size:12px; font-weight:800; color:var(--gold-strong);">🎮 퀘스트 단계별 해제 <span style="font-size:9.5px; color:var(--muted); font-weight:700;">(마스터 미리보기)</span></div>
-        <span class="radar-badge gold" id="radarQuestNowBadge">Lv.3 VIP</span>
+        <div style="font-size:13.5px; font-weight:800; color:var(--gold-strong);">내 등급 혜택 보기 <span style="font-size:9.5px; color:var(--muted); font-weight:700;">(마스터 미리보기)</span></div>
+        <span class="radar-badge gold" id="radarQuestNowBadge">VIP</span>
       </div>
       <div class="quest-bar" id="radarQuestBar">
-        <button class="quest-btn" id="radarQuestLv0" onclick="setRadarLevel('Lv.0')"><span class="lv">Lv.0</span><span class="nm">체험</span></button>
-        <button class="quest-btn" id="radarQuestLv1" onclick="setRadarLevel('Lv.1')"><span class="lv">Lv.1</span><span class="nm">입문</span></button>
-        <button class="quest-btn" id="radarQuestLv2" onclick="setRadarLevel('Lv.2')"><span class="lv">Lv.2</span><span class="nm">액티브</span></button>
-        <button class="quest-btn" id="radarQuestLv3" onclick="setRadarLevel('Lv.3')"><span class="lv">Lv.3</span><span class="nm">VIP</span></button>
+        <button class="quest-btn" id="radarQuestLv0" onclick="setRadarLevel('Lv.0')"><span class="lv">무료체험</span><span class="nm">지금 바로</span></button>
+        <button class="quest-btn" id="radarQuestLv1" onclick="setRadarLevel('Lv.1')"><span class="lv">회원</span><span class="nm">신청하면 열림</span></button>
+        <button class="quest-btn" id="radarQuestLv2" onclick="setRadarLevel('Lv.2')"><span class="lv">거래회원</span><span class="nm">첫 입금 후</span></button>
+        <button class="quest-btn" id="radarQuestLv3" onclick="setRadarLevel('Lv.3')"><span class="lv">VIP</span><span class="nm">전체 열림</span></button>
       </div>
       <div class="quest-info" id="radarQuestInfo"></div>
-      <div class="quest-limit" id="radarQuestLimit"><span>📝 오늘 방향성 브리핑 요청 한도 확인 중...</span></div>
+      <div class="quest-limit" id="radarQuestLimit"><span>📝 내 보유 종목 질문 한도 확인 중...</span></div>
     </div>
   </div>
 
@@ -523,18 +527,15 @@
   </div>
 
   <div id="futuresView" class="futures-view">
-  <!-- 마스터 전용: 해외선물 Lv.0~Lv.3 퀘스트 해제 테스트 UI (직원·고객 비노출) -->
+  <!-- 마스터 전용: 해외선물 등급별 혜택 (직원·고객 비노출) -->
   <div id="futuresQuestPanel" hidden>
-    <div class="card gold-card" id="futuresQuestCard">
-      <div class="radar-head">
-        <div class="radar-title">🎯 해외선물 Lv.0~Lv.3 퀘스트 해제 <span style="font-size:9.5px; color:var(--muted); font-weight:700;">(마스터 미리보기)</span></div>
-        <span class="radar-badge gold" id="futuresQuestNowBadge">Lv.3 VIP</span>
-      </div>
-      <div style="font-size:11px; color:var(--muted); line-height:1.5;">위 <b style="color:var(--gold-strong);">Lv.0~Lv.3</b> 버튼을 누르면 아래 종목·분봉·알림 카드의 잠금이 바로 바뀝니다.</div>
-      <div class="fq-matrix" id="futuresQuestMatrix"></div>
-      <div class="fq-limit" id="futuresQuestLimit"><span>📝 방향성 브리핑 한도 확인 중...</span></div>
+    <div class="card gold-card" id="futuresQuestCard" style="padding:9px 11px;">
       <div class="fq-list" id="futuresQuestList"></div>
-      <div class="fq-note">※ 기존 실거래 고객은 Lv.2~3 자동 유지(신규·무료체험 유입 고객 전용 퀘스트)</div>
+      <details class="fq-details" id="futuresQuestDetails">
+        <summary class="fq-summary">📋 등급별 혜택 표 보기 <span class="fq-caret">▾</span></summary>
+        <div class="fq-matrix" id="futuresQuestMatrix"></div>
+      </details>
+      <div class="fq-note">※ 기존 거래 중인 회원님은 그대로 다 열려 있어요.</div>
     </div>
   </div>
 
@@ -2197,51 +2198,67 @@ async function disableWebPush() {
 const RADAR_MODE_LABEL = { day: '장전/당일 포착', close: '장마감 최고 구간' };
 const RADAR_LEVEL_ORDER = ['Lv.0', 'Lv.1', 'Lv.2', 'Lv.3'];
 const RADAR_LEVELS = {
-  'Lv.0': { name: '체험', condition: '접속 즉시', limit: 0, next: 'Lv.1', nextCondition: '계좌 개설 또는 체험 신청',
-    benefit: '장마감 최고 구간 1위 완전 공개 · 나머지 종목은 수치 공개(종목명·코드만 모자이크) · 방향성 브리핑 1일 0건' },
-  'Lv.1': { name: '입문', condition: '계좌 개설 또는 체험 신청', limit: 1, next: 'Lv.2', nextCondition: '첫 입금 또는 1랏 거래',
-    benefit: 'Lv.0 혜택 + 당일 포착 3위 1개 완전 공개 · 방향성 브리핑 1일 1건' },
-  'Lv.2': { name: '액티브', condition: '첫 입금 또는 1랏 거래', limit: 2, next: 'Lv.3', nextCondition: '월 랏수 달성 또는 잔고 유지',
-    benefit: '당일 포착 TOP 1~3위 완전 공개 · 장전 브리핑 알림 · 방향성 브리핑 1일 2건' },
-  'Lv.3': { name: 'VIP', condition: '월 랏수 달성 또는 잔고 유지', limit: 3, next: '', nextCondition: '',
-    benefit: 'TOP 1~6위 전 종목 완전 공개 · 장전·장마감 이중 알림 · 방향성 브리핑 1일 3건' },
+  'Lv.0': { name: '무료체험', when: '지금 바로', limit: 0, next: 'Lv.1',
+    now: '장마감 1위 종목', nextGuide: '신청만 하면 당일 3위·질문 1번 열림' },
+  'Lv.1': { name: '회원', when: '신청하면 열림', limit: 1, next: 'Lv.2',
+    now: '장마감 1위 + 당일 3위 1개 · 질문 하루 1번', nextGuide: '첫 입금하면 1~3위·알림·질문 하루 2번 열림' },
+  'Lv.2': { name: '거래회원', when: '첫 입금 후', limit: 2, next: 'Lv.3',
+    now: '당일 1~3위 + 장전 알림 · 질문 하루 2번', nextGuide: 'VIP 되면 1~6위·이중 알림까지 열림' },
+  'Lv.3': { name: 'VIP', when: '전체 열림', limit: 3, next: '',
+    now: '1~6위 전 종목 · 이중 알림 · 질문 하루 3번', nextGuide: '최고 등급이에요 · 전부 열려 있어요' },
 };
 
-// 해외선물 탭 전용 Lv.0~Lv.3 해제 매트릭스 (한도 0/1/2/3은 주식·코인과 동일 공유)
+// 해외선물 탭 전용 등급별 혜택 (중장년 고객 눈높이 쉬운 한글)
 const FUTURES_LEVELS = {
-  'Lv.0': { name: '체험', condition: '접속 즉시', limit: 0, next: 'Lv.1', nextCondition: '가입·체험 신청',
-    scope: '나스닥(US100) 60분봉 + 지난 타점 1건만 공개',
-    benefit: '나스닥(US100) 60분봉 + 지난 타점 1건만 공개 · 방향성 브리핑 1일 0건' },
-  'Lv.1': { name: '입문', condition: '가입·체험 신청', limit: 1, next: 'Lv.2', nextCondition: '첫 입금·최소 1랏',
-    scope: '나스닥·골드(XAUUSD) 15·60분봉 + 기본 시그널',
-    benefit: '나스닥·골드(XAUUSD) 15·60분봉 + 기본 시그널 · 방향성 브리핑 1일 1건' },
-  'Lv.2': { name: '액티브', condition: '첫 입금·최소 1랏', limit: 2, next: 'Lv.3', nextCondition: '월 랏수·잔고 유지',
-    scope: '1·5분 단타봉 + 실시간 타점 웹푸시 ON',
-    benefit: '1·5분 단타봉 + 실시간 타점 웹푸시 ON · 방향성 브리핑 1일 2건' },
-  'Lv.3': { name: 'VIP', condition: '월 랏수·잔고 유지', limit: 3, next: '', nextCondition: '',
-    scope: '전 종목·전 지표(히든 포함) + 이중 알림(웹푸시+텔레그램)',
-    benefit: '전 종목·전 지표(히든 포함) + 이중 알림(웹푸시+텔레그램) · 방향성 브리핑 1일 3건' },
+  'Lv.0': { name: '무료체험', when: '지금 바로', limit: 0, next: 'Lv.1',
+    now: '나스닥 지난 신호 1개', nextGuide: '신청만 하면 골드·실시간 신호 열림',
+    scope: '나스닥 60분 지난 신호 1개 · 내 종목 질문 하루 0번' },
+  'Lv.1': { name: '회원', when: '신청하면 열림', limit: 1, next: 'Lv.2',
+    now: '나스닥·골드 60·15분 신호 · 내 종목 질문 하루 1번', nextGuide: '첫 입금하면 5·1분 단타·핸드폰 알림 열림',
+    scope: '나스닥·골드 60·15분 신호 · 내 종목 질문 하루 1번' },
+  'Lv.2': { name: '거래회원', when: '첫 입금 후', limit: 2, next: 'Lv.3',
+    now: '나스닥·골드 5·1분 단타 + 핸드폰 실시간 알림', nextGuide: 'VIP 되면 나머지 종목·숨겨진 핵심 신호까지 열림',
+    scope: '5·1분 단타 + 핸드폰 실시간 알림 · 내 종목 질문 하루 2번' },
+  'Lv.3': { name: 'VIP', when: '전체 열림', limit: 3, next: '',
+    now: '전 종목 · 숨겨진 핵심 신호 · 텔레그램 알림까지 전부', nextGuide: '최고 등급이에요 · 전부 열려 있어요',
+    scope: '전 종목·숨겨진 핵심 신호 + 핸드폰·텔레그램 알림 · 내 종목 질문 하루 3번' },
 };
 
-// 해외선물 레이더 카드 목록(종목·분봉·알림) — minLv 이상에서 방향·진입가 공개
-// Lv.0: US100 60m 지난 타점 1건 완전 공개 → Lv.1 나스닥·골드 15·60m → Lv.2 1·5m 단타봉+웹푸시 → Lv.3 전 종목·히든·이중 알림
-const FUTURES_QUEST_ITEMS = [
-  { name: '나스닥', code: 'US100', tf: '60분봉', hit: '지난 타점 1건 공개', live: true, minLv: 0, kind: 'past', dir: 'LONG', entry: '25,982.40', time: '어제 23:10' },
-  { name: '나스닥', code: 'US100', tf: '15분봉', hit: '실시간 시그널 감지', live: false, minLv: 1, kind: 'sig', dir: 'SHORT', entry: '26,014.20', time: '오늘 14:05' },
-  { name: '골드', code: 'XAUUSD', tf: '60분봉', hit: '실시간 시그널 감지', live: false, minLv: 1, kind: 'sig', dir: 'LONG', entry: '3,676.80', time: '오늘 13:00' },
-  { name: '골드', code: 'XAUUSD', tf: '15분봉', hit: '실시간 시그널 감지', live: false, minLv: 1, kind: 'sig', dir: 'LONG', entry: '3,682.10', time: '오늘 13:45' },
-  { name: '나스닥', code: 'US100', tf: '5분봉', hit: '5분봉에서 타점 포착됨!', live: false, minLv: 2, kind: 'live', dir: 'LONG', entry: '25,996.50', time: '방금 전' },
-  { name: '나스닥', code: 'US100', tf: '1분봉', hit: '실시간 시그널 감지', live: true, minLv: 2, kind: 'live', dir: 'SHORT', entry: '26,008.00', time: '방금 전' },
-  { name: '골드', code: 'XAUUSD', tf: '5분봉', hit: '5분봉에서 타점 포착됨!', live: false, minLv: 2, kind: 'live', dir: 'SHORT', entry: '3,684.90', time: '방금 전' },
-  { name: '골드', code: 'XAUUSD', tf: '1분봉', hit: '실시간 시그널 감지', live: true, minLv: 2, kind: 'live', dir: 'LONG', entry: '3,679.20', time: '방금 전' },
-  { name: '실시간 타점 웹푸시', code: 'ALERT', tf: '알림', hit: '실시간 시그널 감지', live: true, minLv: 2, kind: 'alert', text: '웹푸시 ON · 타점 포착 즉시 알림' },
-  { name: '다우', code: 'US30', tf: '15분봉', hit: '실시간 시그널 감지', live: true, minLv: 3, kind: 'sig', dir: 'LONG', entry: '44,105.0', time: '방금 전' },
-  { name: '오일', code: 'WTI', tf: '60분봉', hit: '실시간 시그널 감지', live: true, minLv: 3, kind: 'sig', dir: 'SHORT', entry: '76.08', time: '방금 전' },
-  { name: '항셍', code: 'HSI', tf: '15분봉', hit: '실시간 시그널 감지', live: true, minLv: 3, kind: 'sig', dir: 'LONG', entry: '19,842', time: '방금 전' },
-  { name: '유로', code: 'EURUSD', tf: '15분봉', hit: '실시간 시그널 감지', live: true, minLv: 3, kind: 'sig', dir: 'SHORT', entry: '1.0742', time: '방금 전' },
-  { name: '비트코인 CFD', code: 'BTCUSD', tf: '5분봉', hit: '5분봉에서 타점 포착됨!', live: false, minLv: 3, kind: 'live', dir: 'LONG', entry: '44,985.0', time: '방금 전' },
-  { name: '히든 지표', code: 'BB60+MACD', tf: '5분봉', hit: '실시간 시그널 감지', live: true, minLv: 3, kind: 'hidden', dir: 'SHORT', entry: '25,990.0', time: '방금 전' },
-  { name: '이중 알림', code: 'ALERT', tf: '알림', hit: '실시간 시그널 감지', live: true, minLv: 3, kind: 'alert', text: '웹푸시 + 텔레그램 이중 알림 ON' },
+// 해외선물 등급별 혜택 6줄 (종목·분봉을 한 줄로 묶어 중장년 고객도 한눈에)
+// dir: 'up' = ▲ 올라갈 신호(매수), 'down' = ▼ 내려갈 신호(매도)
+const FUTURES_QUEST_ROWS = [
+  { key: 'nasdaq', title: '나스닥',
+    chips: [{ label: '60분', minLv: 0 }, { label: '15분', minLv: 1 }, { label: '5분', minLv: 2 }, { label: '1분', minLv: 2 }],
+    items: [
+      { tf: '어제 60분', rawTf: '60분', minLv: 0, dir: 'up', price: '25,982.40' },
+      { tf: '15분', rawTf: '15분', minLv: 1, dir: 'down', price: '26,014.20' },
+      { tf: '5분', rawTf: '5분', minLv: 2, dir: 'up', price: '25,996.50' },
+      { tf: '1분', rawTf: '1분', minLv: 2, dir: 'down', price: '26,008.00' },
+    ] },
+  { key: 'gold', title: '골드',
+    chips: [{ label: '60분', minLv: 1 }, { label: '15분', minLv: 1 }, { label: '5분', minLv: 2 }, { label: '1분', minLv: 2 }],
+    items: [
+      { tf: '60분', rawTf: '60분', minLv: 1, dir: 'up', price: '3,676.80' },
+      { tf: '15분', rawTf: '15분', minLv: 1, dir: 'up', price: '3,682.10' },
+      { tf: '5분', rawTf: '5분', minLv: 2, dir: 'down', price: '3,684.90' },
+      { tf: '1분', rawTf: '1분', minLv: 2, dir: 'up', price: '3,679.20' },
+    ] },
+  { key: 'popular', title: '다우 · 오일 · 항셍', tag: '인기 종목',
+    items: [
+      { name: '다우', tf: '15분', minLv: 3, dir: 'up', price: '44,105.0' },
+      { name: '오일', tf: '60분', minLv: 3, dir: 'down', price: '76.08' },
+      { name: '항셍', tf: '15분', minLv: 3, dir: 'up', price: '19,842' },
+    ] },
+  { key: 'fxbtc', title: '유로 · 비트코인',
+    items: [
+      { name: '유로', tf: '15분', minLv: 3, dir: 'down', price: '1.0742' },
+      { name: '비트코인', tf: '5분', minLv: 3, dir: 'up', price: '44,985.0' },
+    ] },
+  { key: 'alert', title: '핸드폰 실시간 알림', kind: 'alert', minLv: 2, fullLv: 3 },
+  { key: 'hidden', title: '숨겨진 핵심 신호', minLv: 3,
+    items: [
+      { tf: '5분', rawTf: '5분', minLv: 3, dir: 'down', price: '25,990.0' },
+    ] },
 ];
 
 // 모드별로 '완전 공개(종목명·코드)'되는 순위. 나머지는 수치만 선명하게 보이고 종목명·코드만 모자이크.
@@ -2297,6 +2314,8 @@ function syncMasterRadarLock() {
     if (fql) fql.innerHTML = '';
     const fqm = document.getElementById('futuresQuestMatrix');
     if (fqm) fqm.innerHTML = '';
+    const fqd = document.getElementById('futuresQuestDetails');
+    if (fqd) fqd.open = false;
     state.catTab = 'futures';
     state.radarReports = { items: [], todayCount: 0, loaded: false, loading: false, telegramConfigured: false, telegramMissing: [], masterPushDevices: 0 };
     ['kr', 'coin'].forEach(k => {
@@ -2372,28 +2391,27 @@ function renderRadarQuest() {
     if (b) b.classList.toggle('active', id === lvId);
   });
   const badge = document.getElementById('radarQuestNowBadge');
-  if (badge) badge.textContent = lvId + ' ' + lv.name;
+  if (badge) badge.textContent = lv.name;
   const info = document.getElementById('radarQuestInfo');
   if (info) {
-    const nextHtml = lv.next
-      ? `<span class="q-next">➡️ 다음 단계(${lv.next})까지: ${radarEsc(lv.nextCondition)}</span>`
-      : (isFut ? '<span class="q-next">🏆 최고 단계 달성 · 전 종목·전 지표(히든 포함) + 이중 알림</span>' : '<span class="q-next">🏆 최고 단계 달성 · TOP 1~6위 전 종목 공개</span>');
-    info.innerHTML = `<span class="q-line">✅ 현재 단계 달성 조건: <b>${radarEsc(lv.condition)}</b></span>`
-      + `<span class="q-line">🎁 오늘 열리는 것: ${radarEsc(lv.benefit)}</span>`
-      + nextHtml;
+    const nextLv = lv.next ? (lvMap[lv.next] || RADAR_LEVELS[lv.next]) : null;
+    const nextHtml = nextLv
+      ? `<span class="q-next">➡️ 다음 단계(${radarEsc(nextLv.name)}): ${radarEsc(lv.nextGuide)}</span>`
+      : `<span class="q-next">🏆 ${radarEsc(lv.nextGuide)}</span>`;
+    info.innerHTML = `<span class="q-line">✅ 지금 열리는 것: <b>${radarEsc(lv.now)}</b></span>` + nextHtml;
   }
   const used = Number((state.radarReports && state.radarReports.todayCount) || 0);
   const limitEl = document.getElementById('radarQuestLimit');
   if (limitEl) {
     if (lv.limit <= 0) {
-      limitEl.innerHTML = `<span>📝 오늘 방향성 브리핑 요청 한도 <b>0건</b></span><span>Lv.1(${radarEsc((lvMap['Lv.1'] || RADAR_LEVELS['Lv.1']).condition)}) 달성 시 <b>1일 1건</b> 열림</span>`;
+      limitEl.innerHTML = `<span>📝 내 보유 종목 질문 오늘 <b>0번</b></span><span>회원부터 하루 1번 열려요</span>`;
     } else {
       const rem = Math.max(0, lv.limit - used);
-      limitEl.innerHTML = `<span>📝 오늘 방향성 브리핑 요청 한도 (${lvId} ${radarEsc(lv.name)}) <b>${used} / ${lv.limit}건 사용</b></span><span><b class="${rem > 0 ? '' : 'used-up'}">남은 ${rem}건</b></span>`;
+      limitEl.innerHTML = `<span>📝 내 보유 종목 질문 오늘 <b>${used}번 사용</b> (하루 ${lv.limit}번)</span><span><b class="${rem > 0 ? '' : 'used-up'}">${rem > 0 ? '남은 ' + rem + '번' : '오늘 다 썼어요'}</b></span>`;
     }
   }
   const repBadge = document.getElementById('radarReportLevelBadge');
-  if (repBadge) repBadge.textContent = `${lvId} ${lv.name} · 1일 ${lv.limit}건`;
+  if (repBadge) repBadge.textContent = `${lv.name} · 하루 ${lv.limit}번`;
   renderFuturesQuest();
 }
 
@@ -2401,55 +2419,99 @@ function futuresLvNum(level) {
   return Math.max(0, Math.min(3, parseInt(String(level || '').replace(/\D/g, ''), 10) || 0));
 }
 
-// 해외선물 Lv.0~Lv.3 퀘스트 해제 카드 목록 (마스터 전용 미리보기 — state.radarLevel 공유)
+function fqDirHtml(dir) {
+  return dir === 'up'
+    ? '<span class="dir-up">▲ 올라갈 신호(매수)</span>'
+    : '<span class="dir-dn">▼ 내려갈 신호(매도)</span>';
+}
+
+function fqLevelName(minLv) {
+  const q = FUTURES_LEVELS['Lv.' + minLv];
+  return q ? q.name : 'VIP';
+}
+
+function fqLockBtn(minLv) {
+  const nm = fqLevelName(minLv);
+  return `<button class="fq-lockbtn" onclick="setRadarLevel('Lv.${minLv}')" title="${radarEsc(nm)}에서 열려요">🔒 ${radarEsc(nm)}</button>`;
+}
+
+function fqItemLabel(it) {
+  return it.name ? it.name : it.tf;
+}
+
+function fqGroupTfLabel(items) {
+  if (items.length === 1) return items[0].name || items[0].tf;
+  if (items.every(it => !it.name && it.rawTf)) {
+    return items.map(it => it.rawTf.replace('분', '')).join('·') + '분';
+  }
+  return items[0].name || items[0].tf;
+}
+
+// 해외선물 등급별 혜택 6줄 (마스터 전용 미리보기 — state.radarLevel 공유)
 function renderFuturesQuest() {
   const lvId = FUTURES_LEVELS[state.radarLevel] ? state.radarLevel : 'Lv.3';
-  const lv = FUTURES_LEVELS[lvId];
   const curN = futuresLvNum(lvId);
-  const badge = document.getElementById('futuresQuestNowBadge');
-  if (badge) badge.textContent = lvId + ' ' + lv.name;
   const mat = document.getElementById('futuresQuestMatrix');
   if (mat) {
     mat.innerHTML = RADAR_LEVEL_ORDER.map(id => {
       const q = FUTURES_LEVELS[id];
       const active = id === lvId;
-      return `<div class="fq-row${active ? ' active' : ''}" role="button" tabindex="0" onclick="setRadarLevel('${id}')" title="${id} 단계로 전환">`
-        + `<span class="fq-lv">${id} ${radarEsc(q.name)}${active ? ' ✓' : ''}<span class="fq-cond">${radarEsc(q.condition)}</span></span>`
-        + `<span class="fq-scope">${radarEsc(q.scope)} · 브리핑 ${q.limit}건/일</span></div>`;
+      return `<div class="fq-row${active ? ' active' : ''}" role="button" tabindex="0" onclick="setRadarLevel('${id}')" title="${radarEsc(q.name)}로 보기">`
+        + `<span class="fq-lv">${radarEsc(q.name)}${active ? ' ✓' : ''}<span class="fq-cond">${radarEsc(q.when)}</span></span>`
+        + `<span class="fq-scope">${radarEsc(q.scope)}</span></div>`;
     }).join('');
-  }
-  const lim = document.getElementById('futuresQuestLimit');
-  if (lim) {
-    if (lv.limit <= 0) {
-      lim.innerHTML = `<span>📝 방향성 브리핑 한도 (${lvId} ${radarEsc(lv.name)}) <b>0건/일</b></span><span>Lv.1(${radarEsc(FUTURES_LEVELS['Lv.1'].condition)}) 달성 시 <b>1일 1건</b> 열림</span>`;
-    } else {
-      const used = Number((state.radarReports && state.radarReports.todayCount) || 0);
-      const rem = Math.max(0, lv.limit - used);
-      lim.innerHTML = `<span>📝 방향성 브리핑 한도 (${lvId} ${radarEsc(lv.name)}) <b>${used} / ${lv.limit}건 사용</b></span><span><b class="${rem > 0 ? '' : 'used-up'}">남은 ${rem}건</b> · Lv.0 0 → Lv.1 1 → Lv.2 2 → Lv.3 3건/일</span>`;
-    }
   }
   const list = document.getElementById('futuresQuestList');
   if (!list) return;
-  list.innerHTML = FUTURES_QUEST_ITEMS.map(it => {
-    const open = curN >= it.minLv;
-    const dirHtml = it.kind === 'alert'
-      ? `<span class="k">알림</span><span class="v${open ? '' : ' fq-blur'}">${radarEsc(it.text || '')}</span>`
-      : `<span class="k">방향</span><span class="v${open ? '' : ' fq-blur'}"><span class="fq-dir ${it.dir === 'LONG' ? 'long' : 'short'}">${it.dir === 'LONG' ? '▲ 매수 (LONG)' : '▼ 매도 (SHORT)'}</span></span>`
-        + `<span class="k" style="margin-left:4px;">진입가</span><span class="v${open ? '' : ' fq-blur'}">${radarEsc(it.entry || '')}</span>`
-        + `<span class="fq-time">${radarEsc(it.time || '')}</span>`;
-    const tagHtml = open
-      ? `<span class="fq-lvtag open">✓ Lv.${it.minLv} 공개</span>`
-      : `<button class="fq-lvtag lock" onclick="setRadarLevel('Lv.${it.minLv}')" title="Lv.${it.minLv} 단계에서 방향·진입가가 열립니다">🔒 Lv.${it.minLv} 해제</button>`;
-    return `<div class="fq-card ${open ? 'open' : 'locked'}">
-      <div class="fq-card-hd">
-        <div>
-          <div class="fq-sym">${radarEsc(it.name)}<span class="fq-code">${radarEsc(it.code)}</span><span class="fq-tf">${radarEsc(it.tf)}</span></div>
-          <div class="fq-badge-row"><span class="fq-hit${it.live ? ' live' : ''}">${radarEsc(it.hit)}</span></div>
-        </div>
-        ${tagHtml}
-      </div>
-      <div class="fq-signal">${dirHtml}</div>
-    </div>`;
+  list.innerHTML = FUTURES_QUEST_ROWS.map(row => {
+    const items = row.items || [];
+    const rowMin = row.minLv != null ? row.minLv : Math.min.apply(null, items.map(it => it.minLv));
+    const rowMax = row.fullLv != null ? row.fullLv : (row.maxLv != null ? row.maxLv : Math.max.apply(null, items.map(it => it.minLv)));
+    const anyOpen = curN >= rowMin;
+    const allOpen = curN >= rowMax;
+    let chipsHtml = '';
+    if (row.chips) {
+      chipsHtml = '<span class="fq-chips">' + row.chips.map(ch =>
+        `<span class="fq-chip${curN >= ch.minLv ? ' on' : ''}">${radarEsc(ch.label)}</span>`
+      ).join('') + '</span>';
+    } else if (row.tag) {
+      chipsHtml = `<span class="fq-chips"><span class="fq-chip tag">${radarEsc(row.tag)}</span></span>`;
+    }
+    let bodyHtml = '';
+    if (row.kind === 'alert') {
+      if (anyOpen) {
+        bodyHtml += '<span class="fq-open-txt">✓ 핸드폰 실시간 알림 켜짐</span>';
+        bodyHtml += curN >= 3
+          ? '<span class="fq-open-txt">✓ 텔레그램 알림도 켜짐</span>'
+          : '<span class="fq-sub-txt">VIP는 텔레그램 알림도 같이</span>';
+      } else {
+        bodyHtml += '<span class="fq-new">오늘 신호 나옴!</span>'
+          + '<span class="fq-sig"><span class="fq-blur">타점 포착되면 핸드폰으로 바로 알림</span></span>'
+          + fqLockBtn(rowMin);
+      }
+    } else {
+      const groups = {};
+      items.forEach(it => { (groups[it.minLv] = groups[it.minLv] || []).push(it); });
+      Object.keys(groups).map(Number).sort((a, b) => a - b).forEach(gLv => {
+        const gItems = groups[gLv];
+        if (curN >= gLv) {
+          gItems.forEach(it => {
+            bodyHtml += `<span class="fq-sig"><span class="fq-tf">${radarEsc(fqItemLabel(it))}</span>${fqDirHtml(it.dir)}<span class="price">${radarEsc(it.price)}</span></span>`;
+          });
+        } else {
+          const first = gItems[0];
+          bodyHtml += `<span class="fq-locked-line"><span class="fq-new">오늘 신호 나옴!</span>`
+            + `<span class="fq-sig"><span class="fq-tf">${radarEsc(fqGroupTfLabel(gItems))}</span><span class="fq-blur">${fqDirHtml(first.dir)} <span class="price">${radarEsc(first.price)}</span></span></span>`
+            + fqLockBtn(gLv) + '</span>';
+        }
+      });
+    }
+    const openBadge = allOpen
+      ? `<span class="fq-open-badge">✓ ${row.kind === 'alert' ? (curN >= 3 ? '다 열림' : '켜짐') : '다 열림'}</span>`
+      : '';
+    return `<div class="fq-card ${anyOpen ? 'open' : 'locked'}">`
+      + `<div class="fq-row-hd"><span class="fq-sym">${radarEsc(row.title)}</span>${chipsHtml}${openBadge}</div>`
+      + `<div class="fq-row-body">${bodyHtml}</div></div>`;
   }).join('');
 }
 
