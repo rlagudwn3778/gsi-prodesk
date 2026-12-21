@@ -1734,7 +1734,7 @@ def _radar_pick_items(kind, mode, rows, universe_label, market_name):
             break
     if not cand:
         return []
-    picked = sorted(cand, key=lambda r: _radar_score(kind, mode, r, sorted_vals), reverse=True)[:6]
+    picked = sorted(cand, key=lambda r: _radar_score(kind, mode, r, sorted_vals), reverse=True)[:3]
     items = []
     for i, r in enumerate(picked, 1):
         vol_rank = 1 + sum(1 for x in rows if x["value"] > r["value"])
@@ -2319,16 +2319,16 @@ def master_radar_scorecard():
 # ===========================================================================
 RADAR_QUEST = [
     {"id": "Lv.0", "name": "체험", "condition": "접속 즉시", "reportLimit": 0,
-     "benefit": "장마감 최고 구간 1위 완전 공개 · 나머지 종목은 수치 공개(종목명·코드만 모자이크) · 방향성 브리핑 1일 0건",
+     "benefit": "오늘 TOP 3 중 3위 1종목 완전 공개 · 1·2위는 수치 공개(종목명·코드만 모자이크) · 방향성 브리핑 1일 0건",
      "next": "Lv.1", "nextCondition": "계좌 개설 또는 체험 신청"},
     {"id": "Lv.1", "name": "입문", "condition": "계좌 개설 또는 체험 신청", "reportLimit": 1,
-     "benefit": "Lv.0 혜택 + 당일 포착 3위 1개 완전 공개 · 방향성 브리핑 1일 1건",
+     "benefit": "오늘 TOP 3 중 1위 1종목 완전 공개 · 2·3위는 수치 공개(종목명·코드만 모자이크) · 방향성 브리핑 1일 1건",
      "next": "Lv.2", "nextCondition": "첫 입금 또는 1랏 거래"},
     {"id": "Lv.2", "name": "액티브", "condition": "첫 입금 또는 1랏 거래", "reportLimit": 2,
-     "benefit": "당일 포착 TOP 1~3위 완전 공개 · 장전 브리핑 알림 · 방향성 브리핑 1일 2건",
+     "benefit": "오늘 TOP 3 중 1위 1종목 완전 공개 + 핸드폰 실시간 알림 ON · 방향성 브리핑 1일 2건",
      "next": "Lv.3", "nextCondition": "월 랏수 달성 또는 잔고 유지"},
     {"id": "Lv.3", "name": "VIP", "condition": "월 랏수 달성 또는 잔고 유지", "reportLimit": 3,
-     "benefit": "TOP 1~6위 전 종목 완전 공개 · 장전·장마감 이중 알림 · 방향성 브리핑 1일 3건",
+     "benefit": "오늘 TOP 3 전체 종목 완전 공개 · 장전·장마감 이중 알림 · 방향성 브리핑 1일 3건",
      "next": "", "nextCondition": ""},
 ]
 RADAR_QUEST_BY_ID = {q["id"]: q for q in RADAR_QUEST}

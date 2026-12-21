@@ -515,7 +515,7 @@
           <button class="seg-btn" id="radarKrModeCloseBtn" onclick="setRadarMode('kr','close')">장마감 최고 구간</button>
         </div>
         <div id="radarKrList"><div class="radar-empty">레이더 데이터를 불러오는 중...</div></div>
-        <div class="radar-legend">※ 거래대금 쏠림과 당일 탄력으로 추린 참고 목록이며, 상승률은 당일 시가 기준입니다.</div>
+        <div class="radar-legend">※ 거래대금 쏠림과 당일 탄력으로 추린 상위 3종목 참고 목록이며, 상승률은 당일 시가 기준입니다.</div>
       </div>
       <div class="disclaimer" id="radarKrDisclaimer">※ 본 레이더는 공개 시세 데이터를 기반으로 자동 요약한 참고 정보이며, 매매 추천·투자 권유가 아닙니다. 모든 매매 판단과 최종 책임은 본인에게 있습니다.</div>
     </div>
@@ -538,7 +538,7 @@
           <button class="seg-btn" id="radarCoinModeCloseBtn" onclick="setRadarMode('coin','close')">장마감 최고 구간</button>
         </div>
         <div id="radarCoinList"><div class="radar-empty">레이더 데이터를 불러오는 중...</div></div>
-        <div class="radar-legend">※ 거래대금 쏠림과 당일 탄력으로 추린 참고 목록이며, 상승률은 09:00 기준가 대비입니다.</div>
+        <div class="radar-legend">※ 거래대금 쏠림과 당일 탄력으로 추린 상위 3종목 참고 목록이며, 상승률은 09:00 기준가 대비입니다.</div>
       </div>
       <div class="disclaimer" id="radarCoinDisclaimer">※ 본 레이더는 공개 시세 데이터를 기반으로 자동 요약한 참고 정보이며, 매매 추천·투자 권유가 아닙니다. 모든 매매 판단과 최종 책임은 본인에게 있습니다.</div>
     </div>
@@ -2252,31 +2252,29 @@ const RADAR_MODE_LABEL = { day: '장전/당일 포착', close: '장마감 최고
 const RADAR_LEVEL_ORDER = ['Lv.0', 'Lv.1', 'Lv.2', 'Lv.3'];
 const RADAR_LEVELS = {
   'Lv.0': { name: '무료체험', when: '지금 바로', limit: 0, next: 'Lv.1',
-    now: '장마감 1위 종목', nextGuide: '신청만 하면 당일 3위·질문 1번 열림' },
+    now: '오늘 TOP 3 중 3위 1종목만 공개 (1·2위는 수치만) · 질문 0번', nextGuide: '회원 되면 오늘 1위 1종목·질문 하루 1번 열림' },
   'Lv.1': { name: '회원', when: '신청하면 열림', limit: 1, next: 'Lv.2',
-    now: '장마감 1위 + 당일 3위 1개 · 질문 하루 1번', nextGuide: '첫 입금하면 1~3위·알림·질문 하루 2번 열림' },
+    now: '오늘 TOP 3 중 1위 1종목 공개 (2·3위 잠금) · 질문 하루 1번', nextGuide: '첫 입금하면 핸드폰 실시간 알림 ON·질문 하루 2번 열림' },
   'Lv.2': { name: '거래회원', when: '첫 입금 후', limit: 2, next: 'Lv.3',
-    now: '당일 1~3위 + 장전 알림 · 질문 하루 2번', nextGuide: 'VIP 되면 1~6위·이중 알림까지 열림' },
+    now: '오늘 TOP 3 중 1위 1종목 공개 (2·3위 잠금) + 핸드폰 실시간 알림 ON · 질문 하루 2번', nextGuide: 'VIP 되면 TOP 3 전체 공개·이중 알림까지 열림' },
   'Lv.3': { name: 'VIP', when: '전체 열림', limit: 3, next: '',
-    now: '1~6위 전 종목 · 이중 알림 · 질문 하루 3번', nextGuide: '최고 등급이에요 · 전부 열려 있어요' },
+    now: '오늘 TOP 3 전체 공개 · 이중 알림 · 질문 하루 3번', nextGuide: '최고 등급이에요 · 전부 열려 있어요' },
 };
 
-// 모드별로 '완전 공개(종목명·코드)'되는 순위. 나머지는 수치만 선명하게 보이고 종목명·코드만 모자이크.
-// 장마감 최고 구간: Lv.0 1위 → Lv.2 1~3위 → Lv.3 1~6위 / 당일 포착: Lv.1 3위 → Lv.2 1~3위 → Lv.3 1~6위
+// TOP 3 기준 '완전 공개(종목명·코드)' 순위. 나머지는 수치만 선명하게 보이고 종목명·코드만 모자이크.
+// 무료체험(Lv.0) 3위 1개 / 회원·거래회원(Lv.1·Lv.2) 1위 1개 / VIP(Lv.3) 1~3위 전체
 function radarRevealRanks(level, mode) {
   const lv = Math.max(0, Math.min(3, parseInt(String(level || '').replace(/\D/g, ''), 10) || 0));
-  if (mode !== 'close') {
-    if (lv >= 3) return [1, 2, 3, 4, 5, 6];
-    if (lv >= 2) return [1, 2, 3];
-    if (lv >= 1) return [3];
-    return [];
-  }
-  if (lv >= 3) return [1, 2, 3, 4, 5, 6];
-  if (lv >= 2) return [1, 2, 3];
-  return [1];
+  if (lv >= 3) return [1, 2, 3];
+  if (lv >= 1) return [1];
+  return [3];
 }
 
-function radarUnlockLevel(mode, rank) {
+function radarUnlockLevel(mode, rank, currentLevel) {
+  const cur = Math.max(0, RADAR_LEVEL_ORDER.indexOf(currentLevel));
+  for (let i = cur + 1; i < RADAR_LEVEL_ORDER.length; i++) {
+    if (radarRevealRanks(RADAR_LEVEL_ORDER[i], mode).includes(rank)) return RADAR_LEVEL_ORDER[i];
+  }
   for (let i = 0; i < RADAR_LEVEL_ORDER.length; i++) {
     if (radarRevealRanks(RADAR_LEVEL_ORDER[i], mode).includes(rank)) return RADAR_LEVEL_ORDER[i];
   }
@@ -2647,21 +2645,26 @@ function renderRadar(kind) {
   } else if (d.notice) {
     html += `<div class="radar-notice">ℹ️ ${radarEsc(d.notice)}</div>`;
   }
-  if (d.liveAvailable && d.items && d.items.length) {
-    const reveal = radarRevealRanks(state.radarLevel, slot.mode);
-    // 상단 요약: 오늘 포착 종목의 기준가 대비 평균 최고 상승률 / 최고 1위
-    const topBaseLabel = (d.items.find(x => x && x.baseLabel) || {}).baseLabel || (isKr ? '시가 기준' : '09:00 기준');
-    const peakVals = d.items.map(x => Number(x.gainPeakPct)).filter(v => isFinite(v));
+  const topItems = (d.items || []).slice(0, 3);
+  if (d.liveAvailable && topItems.length) {
+    let reveal = radarRevealRanks(state.radarLevel, slot.mode);
+    if (!topItems.some(it => reveal.includes(Number(it.rank)))) {
+      // 해당 순위가 없는 날(3종목 미만)엔 맨 뒤 순위 1개만 공개
+      reveal = [Number(topItems[topItems.length - 1].rank)];
+    }
+    // 상단 요약: 오늘 핵심 3종목의 기준가 대비 평균 최고 상승률 / 최고 1위
+    const topBaseLabel = (topItems.find(x => x && x.baseLabel) || {}).baseLabel || (isKr ? '시가 기준' : '09:00 기준');
+    const peakVals = topItems.map(x => Number(x.gainPeakPct)).filter(v => isFinite(v));
     if (peakVals.length) {
       const avgPeak = peakVals.reduce((a, b) => a + b, 0) / peakVals.length;
       const topPeak = Math.max.apply(null, peakVals);
       const sgn = v => (v >= 0 ? '+' : '');
       html += `<div class="radar-gain-summary">
-        <div class="radar-gain-summary-main">오늘 포착 ${peakVals.length}종목 · ${radarEsc(topBaseLabel)} 대비 평균 최고 <b>${sgn(avgPeak)}${avgPeak.toFixed(1)}%</b><span class="top">상위 1위 <b>${sgn(topPeak)}${topPeak.toFixed(1)}%</b></span></div>
+        <div class="radar-gain-summary-main">오늘 핵심 ${peakVals.length}종목 · ${radarEsc(topBaseLabel)} 대비 평균 최고 <b>${sgn(avgPeak)}${avgPeak.toFixed(1)}%</b><span class="top">· 상위 1위 <b>${sgn(topPeak)}${topPeak.toFixed(1)}%</b></span></div>
         <div class="radar-gain-summary-note">※ 현재는 당일 시가(09:00) 기준 계산치이며, 매일 장전(08:30) 실제 추천 종목 고정 기록을 붙일 수 있습니다.</div>
       </div>`;
     }
-    html += d.items.map(it => {
+    html += topItems.map(it => {
       const up = Number(it.chgPct) >= 0;
       const chgTxt = (up ? '+' : '') + Number(it.chgPct).toFixed(2) + '%';
       const isLocked = !reveal.includes(Number(it.rank));
@@ -2674,7 +2677,7 @@ function renderRadar(kind) {
         <div class="radar-gain-main"><span>${radarEsc(baseLbl)} → 최고</span><span class="peak${peak !== null && peak < 0 ? ' down' : ''}">${peakTxt}</span></div>
         <div class="radar-gain-sub">기준가 ${radarEsc(it.basePriceText || '-')} <span class="base-arrow">→</span> 현재가 ${radarEsc(it.priceText)} <b class="${nowG !== null && nowG < 0 ? 'down' : 'up'}">(현재 ${nowTxt})</b></div>
       </div>`;
-      const unlockLv = isLocked ? radarUnlockLevel(slot.mode, Number(it.rank)) : '';
+      const unlockLv = isLocked ? radarUnlockLevel(slot.mode, Number(it.rank), state.radarLevel) : '';
       const whyHtml = (it.why || []).map(line => {
         const idx = String(line).indexOf(' — ');
         if (idx > 0) {
