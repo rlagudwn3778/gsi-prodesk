@@ -9,7 +9,8 @@ import threading
 import time
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
-from urllib.parse import quote, unquote
+from html import escape as html_escape
+from urllib.parse import quote as url_quote, unquote
 from flask import Flask, jsonify, request, send_from_directory
 import requests
 
@@ -250,9 +251,43 @@ def row_to_dict(row):
     }
 
 
+INDEX_HTML_CACHE = {"mtime": None, "html": ""}
+
+
+def _index_html():
+    """index.html을 캐시하되 파일이 바뀌면 다시 읽는다."""
+    mtime = os.path.getmtime("index.html")
+    if INDEX_HTML_CACHE["mtime"] != mtime:
+        with open("index.html", "r", encoding="utf-8") as f:
+            INDEX_HTML_CACHE["html"] = f.read()
+        INDEX_HTML_CACHE["mtime"] = mtime
+    return INDEX_HTML_CACHE["html"]
+
+
+def _manifest_dict(uid=""):
+    with open("manifest.webmanifest", "r", encoding="utf-8") as f:
+        data = json.load(f)
+    uid = (uid or "").strip()
+    if uid:
+        data["start_url"] = "/?uid=" + url_quote(uid, safe="")
+        data["scope"] = "/"
+    return data
+
+
 @app.get("/")
 def home():
-    resp = send_from_directory(".", "index.html")
+    uid = (request.args.get("uid") or "").strip()
+    html = _index_html()
+    if uid:
+        # iOS Safari 홈 화면 추가는 초기 HTML의 <link rel="manifest">를 기준으로 install 하므로
+        # 고객 ?uid= 링크로 열렸을 때 서버가 manifest 링크 자체를 ?uid= 포함 URL로 내려준다.
+        link_href = "/manifest.json?uid=" + url_quote(uid, safe="")
+        html = html.replace(
+            'href="/manifest.webmanifest"',
+            'href="' + html_escape(link_href, quote=True) + '"',
+            1,
+        )
+    resp = app.response_class(html, mimetype="text/html")
     resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     return resp
 
@@ -446,10 +481,13 @@ def master_applications():
     )
 
 
+@app.get("/manifest.json")
 @app.get("/manifest.webmanifest")
 def manifest_file():
-    resp = send_from_directory(".", "manifest.webmanifest", mimetype="application/manifest+json")
-    resp.headers["Cache-Control"] = "public, max-age=86400"
+    uid = (request.args.get("uid") or "").strip()
+    data = _manifest_dict(uid)
+    resp = app.response_class(json.dumps(data, ensure_ascii=False, indent=2), mimetype="application/manifest+json")
+    resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     return resp
 
 

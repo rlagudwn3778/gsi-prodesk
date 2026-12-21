@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-title" content="GSI Pro-Desk">
 <meta name="theme-color" content="#060911">
 <link rel="apple-touch-icon" href="/icon-192.png">
-<link rel="manifest" href="/manifest.webmanifest">
+<link rel="manifest" id="manifestLink" href="/manifest.webmanifest">
 <title>GSI × Culture Capital · Pro-Desk</title>
 <style>
   :root {
@@ -960,8 +960,31 @@ const PLATFORM_PRESETS = {
   ],
 };
 
+function resolveInitialUid() {
+  let urlUid = '';
+  try { urlUid = (new URLSearchParams(window.location.search).get('uid') || '').trim(); } catch (e) {}
+  // 고객 링크(?uid=)로 한 번이라도 들어오면 영구 저장 → 홈화면 아이콘('/')으로 열어도 고객 모드 유지
+  try { if (urlUid) localStorage.setItem('gsi_customer_uid', urlUid); } catch (e) {}
+  let staffToken = '';
+  try { staffToken = localStorage.getItem('gsi_sid') || localStorage.getItem('gsi_role') || localStorage.getItem('gsi_spass') || ''; } catch (e) {}
+  if (urlUid) return urlUid;
+  // 이미 임직원/마스터 로그인 상태면 직원/마스터 우선
+  if (staffToken) return '';
+  try { return (localStorage.getItem('gsi_customer_uid') || '').trim(); } catch (e) { return ''; }
+}
+
+function syncManifestUid(uid) {
+  try {
+    const link = document.getElementById('manifestLink');
+    if (link && uid) {
+      const want = '/manifest.json?uid=' + encodeURIComponent(uid);
+      if (link.getAttribute('href') !== want) link.setAttribute('href', want);
+    }
+  } catch (e) {}
+}
+
 let state = {
-  uid: new URLSearchParams(window.location.search).get('uid') || '',
+  uid: resolveInitialUid(),
   sym: 'US100', tf: '5m', preset: 'alphaview', platform: 'TV', dir: 'LONG', newsSym: 'ALL', symNews: {},
   tpSlMode: 'auto', rr: 2.0, slMult: 1.0, lotPer1k: 0.30,
   viewCount: 45, viewOffset: 0, _winStart: 0,
@@ -1068,8 +1091,11 @@ async function doStaffLogin() {
   fetchQuote();
 }
 
+let _custFallbackTried = false;
+
 async function checkLicense() {
   try {
+    syncManifestUid(state.uid);
     const r = await fetch(`api/license?uid=${encodeURIComponent(state.uid)}`);
     const d = await r.json();
     if (d.requireStaffAuth) {
@@ -1097,6 +1123,14 @@ async function checkLicense() {
         localStorage.removeItem('gsi_role');
         state.staffId = ''; state.passcode = ''; state.role = '';
         syncMasterRadarLock();
+        // 직원 토큰이 만료·무효라면 저장된 고객 uid로 고객 모드 폴백 (임직원 로그인 화면 노출 방지)
+        let savedCustUid = '';
+        try { savedCustUid = (localStorage.getItem('gsi_customer_uid') || '').trim(); } catch (e) {}
+        if (!_custFallbackTried && savedCustUid && !state.uid) {
+          _custFallbackTried = true;
+          state.uid = savedCustUid;
+          return checkLicense();
+        }
       }
       document.getElementById('staffGateOverlay').classList.add('show');
       return;
