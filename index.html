@@ -301,6 +301,30 @@
   .radar-empty { padding: 16px 12px; border-radius: 13px; background: var(--panel-2); border: 1px dashed var(--border); font-size: 12px; color: var(--muted); text-align: center; line-height: 1.6; }
   .radar-notice { padding: 10px 12px; border-radius: 12px; background: rgba(244,63,94,0.08); border: 1px solid rgba(244,63,94,0.35); color: #fda4af; font-size: 11.5px; line-height: 1.55; margin-bottom: 8px; }
   .radar-legend { font-size: 10px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
+  /* 내 요청 내역(고객 화면 미리보기) · 마스터 알림 설정 */
+  .rep-mine-hd { margin: 14px 0 8px; padding-top: 10px; border-top: 1px dashed var(--border); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .rep-mine-item { padding: 10px 11px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--border); margin-bottom: 7px; display: flex; flex-direction: column; gap: 6px; }
+  .rep-mine-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .rep-mine-time { font-size: 10px; color: var(--muted); font-family: 'JetBrains Mono', monospace; white-space: nowrap; }
+  .rep-steps { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .rep-step { font-size: 9.5px; font-weight: 800; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); background: rgba(255,255,255,0.03); color: var(--muted); }
+  .rep-step.done { background: var(--green-dim); color: var(--green); border-color: rgba(16,185,129,0.35); }
+  .rep-step.active { background: var(--gold-dim); color: var(--gold-strong); border-color: var(--gold-border); }
+  .rep-step-arrow { font-size: 9px; color: var(--muted); opacity: 0.7; }
+  .rep-note-box { margin-top: 2px; padding: 10px 11px; border-radius: 10px; background: rgba(229,193,88,0.08); border: 1px solid var(--gold-border); }
+  .rep-note-box.empty { background: rgba(255,255,255,0.03); border-style: dashed; border-color: var(--border); color: var(--muted); font-size: 11px; }
+  .rep-note-box-title { font-size: 10px; font-weight: 800; color: var(--gold-strong); margin-bottom: 5px; }
+  .rep-note-box-body { font-size: 12px; color: var(--text); line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+  .rep-mine-disclaimer { font-size: 10px; color: var(--muted); margin: 4px 0 0; line-height: 1.5; }
+  .rep-alert-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding: 9px 10px; border-radius: 10px; background: rgba(0,0,0,0.25); border: 1px solid var(--border); }
+  .rep-alert-info { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; font-size: 10.5px; }
+  .rep-alert-pill { font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border); }
+  .rep-alert-pill.on { background: var(--green-dim); color: var(--green); border-color: rgba(16,185,129,0.35); }
+  .rep-alert-pill.off { background: var(--red-dim); color: #fda4af; border-color: rgba(244,63,94,0.35); }
+  .rep-alert-miss { font-size: 10px; color: #fda4af; }
+  .rep-alert-msg { margin-top: 7px; padding: 8px 10px; border-radius: 9px; font-size: 11px; font-weight: 700; line-height: 1.5; background: rgba(255,255,255,0.04); border: 1px solid var(--border); color: var(--muted); }
+  .rep-alert-msg.ok { background: var(--green-dim); border-color: rgba(16,185,129,0.35); color: #6ee7b7; }
+  .rep-alert-msg.err { background: var(--red-dim); border-color: rgba(244,63,94,0.35); color: #fda4af; }
 </style>
 </head>
 <body>
@@ -437,6 +461,21 @@
       <button class="rep-submit" id="repSubmitBtn" onclick="submitRadarReport()">방향성 브리핑 요청하기</button>
       <div class="rep-msg" id="repMsg" hidden></div>
       <div class="radar-legend" id="repDisclaimer">※ 향후 시장 흐름에 대한 참고용 시나리오 브리핑이며, 개별 매매 지시나 투자 자문이 아닙니다. 투자 판단과 책임은 본인에게 있습니다.</div>
+
+      <!-- 마스터 알림 설정 상태 (텔레그램 환경변수 · 마스터 웹푸시 기기) -->
+      <div class="rep-alert-bar" id="radarAlertBar">
+        <div class="rep-alert-info" id="radarAlertInfo"><span class="rep-alert-pill">알림 설정 확인 중...</span></div>
+        <button class="mini-btn" id="radarMasterPushBtn" onclick="registerMasterPush()">🔔 이 기기를 마스터 알림 기기로 등록</button>
+      </div>
+      <div class="rep-alert-msg" id="radarMasterPushMsg" hidden></div>
+
+      <!-- 내 요청 내역 (고객 화면 미리보기) -->
+      <div class="rep-mine-hd">
+        <div class="radar-why-title" style="margin:0;">👤 내 요청 내역 <span class="rep-queue-counts">(고객 화면 미리보기)</span></div>
+      </div>
+      <div id="radarMyRequestList"><div class="radar-empty">아직 요청하신 방향성 브리핑이 없습니다.</div></div>
+      <div class="rep-mine-disclaimer" id="repMineDisclaimer">※ 향후 시장 흐름에 대한 참고용 시나리오 브리핑이며, 개별 매매 지시나 투자 자문이 아닙니다. 투자 판단과 책임은 본인에게 있습니다.</div>
+
       <div class="rep-queue-hd">
         <div class="radar-why-title" style="margin:0;">🗂️ 마스터 접수 현황<span class="rep-queue-counts" id="radarReportCounts"></span></div>
         <button class="radar-refresh" id="radarReportRefreshBtn" onclick="loadRadarReports(true)">🔄 새로고침</button>
@@ -831,7 +870,7 @@ let state = {
   ownerStaff: '',
   catTab: 'futures',
   radarLevel: (function () { try { var v = localStorage.getItem('gsi_radar_level'); return ['Lv.0', 'Lv.1', 'Lv.2', 'Lv.3'].indexOf(v) >= 0 ? v : 'Lv.3'; } catch (e) { return 'Lv.3'; } })(),
-  radarReports: { items: [], todayCount: 0, loaded: false, loading: false },
+  radarReports: { items: [], todayCount: 0, loaded: false, loading: false, telegramConfigured: false, telegramMissing: [], masterPushDevices: 0 },
   radar: {
     kr: { mode: 'day', data: null, ts: 0, loading: false },
     coin: { mode: 'day', data: null, ts: 0, loading: false },
@@ -2161,7 +2200,7 @@ function syncMasterRadarLock() {
     view.hidden = true;
     fut.hidden = false;
     state.catTab = 'futures';
-    state.radarReports = { items: [], todayCount: 0, loaded: false, loading: false };
+    state.radarReports = { items: [], todayCount: 0, loaded: false, loading: false, telegramConfigured: false, telegramMissing: [], masterPushDevices: 0 };
     ['kr', 'coin'].forEach(k => {
       if (state.radar && state.radar[k]) { state.radar[k].data = null; state.radar[k].ts = 0; state.radar[k].mode = 'day'; }
     });
@@ -2173,6 +2212,12 @@ function syncMasterRadarLock() {
     if (rc) rc.textContent = '';
     const rm = document.getElementById('repMsg');
     if (rm) rm.hidden = true;
+    const ml = document.getElementById('radarMyRequestList');
+    if (ml) ml.innerHTML = '<div class="radar-empty">아직 요청하신 방향성 브리핑이 없습니다.</div>';
+    const ai = document.getElementById('radarAlertInfo');
+    if (ai) ai.innerHTML = '<span class="rep-alert-pill">알림 설정 확인 중...</span>';
+    const am = document.getElementById('radarMasterPushMsg');
+    if (am) { am.hidden = true; am.textContent = ''; }
     updateCatTabBtns();
     return;
   }
@@ -2420,9 +2465,13 @@ async function loadRadarReports(force) {
     if (d && d.ok) {
       slot.items = d.items || [];
       slot.todayCount = Number(d.todayCount || 0);
+      slot.telegramConfigured = !!d.telegramConfigured;
+      slot.telegramMissing = d.telegramMissing || [];
+      slot.masterPushDevices = Number(d.masterPushDevices || 0);
       slot.loaded = true;
       renderRadarQuest();
       renderRadarReports();
+      renderRadarAlertBar();
     }
   } catch (e) {
     repShowMsg('err', '⚠️ 접수 현황을 불러오지 못했습니다. 새로고침을 눌러 다시 시도해 주세요.');
@@ -2451,6 +2500,7 @@ function renderRadarReports() {
   }
   if (!items.length) {
     box.innerHTML = '<div class="radar-empty">아직 접수된 방향성 브리핑 요청이 없습니다. 위 폼에서 첫 요청을 넣어 보세요.</div>';
+    renderRadarMyRequests(items);
     return;
   }
   box.innerHTML = items.map(it => {
@@ -2475,6 +2525,89 @@ function renderRadarReports() {
       </div>
     </div>`;
   }).join('');
+  renderRadarMyRequests(items);
+}
+
+function renderRadarMyRequests(items) {
+  const box = document.getElementById('radarMyRequestList');
+  if (!box) return;
+  const list = (items || state.radarReports.items || []).slice(0, 10);
+  if (!list.length) {
+    box.innerHTML = '<div class="radar-empty">아직 요청하신 방향성 브리핑이 없습니다.</div>';
+    return;
+  }
+  const steps = ['접수대기', '확인중', '알림완료'];
+  box.innerHTML = list.map(it => {
+    const curIdx = Math.max(0, steps.indexOf(it.status));
+    const stepsHtml = steps.map((s, i) => {
+      const cls = i < curIdx ? 'done' : (i === curIdx ? 'active' : '');
+      return `<span class="rep-step ${cls}">${s}</span>` + (i < steps.length - 1 ? '<span class="rep-step-arrow">→</span>' : '');
+    }).join('');
+    const note = (it.expertNote || '').trim();
+    let noteHtml = '';
+    if (it.status === '알림완료') {
+      noteHtml = note
+        ? `<div class="rep-note-box"><div class="rep-note-box-title">📊 전문가 시나리오 브리핑</div><div class="rep-note-box-body">${radarEsc(note)}</div></div>`
+        : '<div class="rep-note-box empty">아직 전문가 시나리오 메모가 등록되지 않았습니다.</div>';
+    }
+    return `<div class="rep-mine-item">
+      <div class="rep-mine-row">
+        <div class="rep-sym">${radarEsc(it.symbolName)}<span class="radar-code">${it.market === 'kr' ? '국내주식' : '코인'}</span></div>
+        <span class="rep-mine-time">${radarEsc(it.createdAtKst)}</span>
+      </div>
+      <div class="rep-steps">${stepsHtml}</div>
+      ${noteHtml}
+    </div>`;
+  }).join('');
+}
+
+function renderRadarAlertBar() {
+  const info = document.getElementById('radarAlertInfo');
+  if (!info) return;
+  const slot = state.radarReports || {};
+  const tgOk = !!slot.telegramConfigured;
+  const missing = (slot.telegramMissing || []).join(', ');
+  const dev = Number(slot.masterPushDevices || 0);
+  info.innerHTML = `<span class="rep-alert-pill ${tgOk ? 'on' : 'off'}">📨 텔레그램 알림 ${tgOk ? '설정됨' : '미설정'}</span>`
+    + `<span class="rep-alert-pill ${dev > 0 ? 'on' : 'off'}">🔔 마스터 웹푸시 기기 ${dev}대</span>`
+    + (!tgOk && missing ? `<span class="rep-alert-miss">Render 환경변수 필요: ${radarEsc(missing)}</span>` : '');
+}
+
+async function registerMasterPush() {
+  if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
+  const box = document.getElementById('radarMasterPushMsg');
+  const show = (t, k) => { if (!box) return; box.hidden = false; box.className = 'rep-alert-msg ' + (k || ''); box.textContent = t; };
+  try {
+    if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+      show('❌ 이 브라우저에서는 웹푸시가 지원되지 않습니다. 아이폰은 Safari → 홈 화면에 추가한 앱에서 실행해 주세요.', 'err');
+      return;
+    }
+    show('⏳ 알림 권한 요청 및 마스터 기기 등록 중...');
+    const perm = await Notification.requestPermission();
+    if (perm !== 'granted') { show('❌ 알림 권한이 허용되지 않았습니다.', 'err'); return; }
+    const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+    await navigator.serviceWorker.ready;
+    const vr = await fetch('/api/push/vapid', { headers: getPushHeaders() });
+    const vd = await safeJson(vr);
+    if (!vd.ok) throw new Error(vd.error || 'VAPID 키 조회 실패');
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      const appKey = urlBase64ToUint8Array(String(vd.publicKey || '').trim());
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: appKey });
+    }
+    const sr = await fetch('/api/push/subscribe', {
+      method: 'POST',
+      headers: getPushHeaders(),
+      body: JSON.stringify({ subscription: sub.toJSON(), sym: state.sym || 'US100', tf: 'ALL', preset: state.preset || 'jeju04_bb60_macd' })
+    });
+    const sd = await safeJson(sr);
+    if (!sd.ok) throw new Error(sd.error || '구독 저장 실패');
+    localStorage.setItem('gsi_push_endpoint', sub.endpoint);
+    show('✅ 이 기기가 마스터 알림 기기로 등록되었습니다.', 'ok');
+    await loadRadarReports(true);
+  } catch (e) {
+    show('❌ ' + (e.message || e), 'err');
+  }
 }
 
 async function updateRadarReportStatus(id, status) {
@@ -2495,7 +2628,14 @@ async function updateRadarReportStatus(id, status) {
       const idx = list.findIndex(x => x.id === d.item.id);
       if (idx >= 0) list[idx] = d.item; else await loadRadarReports(true);
       renderRadarReports();
-      repShowMsg('ok', `✅ #${d.item.id} ${d.item.symbolName} → ${d.item.status} 로 변경되었습니다.`);
+      let extra = '';
+      if (status === '알림완료') {
+        const att = Number(d.pushAttempted || 0), sent = Number(d.pushSent || 0), failed = Number(d.pushFailed || 0);
+        if (att > 0) extra = ` · 🔔 마스터 웹푸시 발송 ${sent}건` + (failed ? ` (실패 ${failed}건)` : '');
+        else extra = ` · 🔔 ${d.pushReason || '구독된 마스터 기기 없음'}`;
+      }
+      repShowMsg('ok', `✅ #${d.item.id} ${d.item.symbolName} → ${d.item.status} 로 변경되었습니다.${extra}`);
+      loadRadarReports(true);
     } else {
       repShowMsg('err', '⚠️ ' + ((d && d.error) || '상태를 변경하지 못했습니다.'));
     }
@@ -2561,7 +2701,10 @@ async function submitRadarReport() {
     if (d && d.ok) {
       const total = Number(d.todayCount != null ? d.todayCount : (state.radarReports.todayCount + 1));
       state.radarReports.todayCount = total;
-      repShowMsg('ok', `✅ ${d.message} · 남은 일일 한도 ${d.remaining}건 (${d.level})`);
+      let tgTxt = '';
+      if (d.telegramNotified) tgTxt = ' · 📨 캡틴 텔레그램 알림 발송 완료';
+      else if (d.telegramReason) tgTxt = ` · 📨 텔레그램 알림 미발송 (${d.telegramReason})`;
+      repShowMsg('ok', `✅ ${d.message} · 남은 일일 한도 ${d.remaining}건 (${d.level})${tgTxt}`);
       document.getElementById('repName').value = '';
       document.getElementById('repAvg').value = '';
       document.getElementById('repQty').value = '';
@@ -2602,6 +2745,15 @@ window.addEventListener('storage', function(e) {
   await loadPresets();
   await checkLicense();
   syncMasterRadarLock();
+  try {
+    if (new URLSearchParams(window.location.search).get('tab') === 'radar' && isMasterRadarAllowed()) {
+      switchCatTab('kr');
+      setTimeout(() => {
+        const el = document.getElementById('radarReportCard');
+        if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 300);
+    }
+  } catch (e) {}
   renderSymbolStrip();
   updateLotsUI();
   selectSym('US100');
