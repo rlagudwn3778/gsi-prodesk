@@ -859,27 +859,9 @@ def get_news():
     return jsonify(ok=True, sym=sym, items=items)
 
 
-@app.get("/api/quote")
-def quote():
-    uid = request.args.get("uid", "").strip()
-    staff_id = unquote(request.headers.get("X-Staff-Id", ""))
-    passcode = request.headers.get("X-Staff-Pass", "")
-
-    if uid:
-        conn = get_db()
-        row = conn.execute("SELECT * FROM licenses WHERE uid = ?", (uid,)).fetchone()
-        conn.close()
-        if not row:
-            return jsonify(ok=False, locked=True, reason="등록되지 않은 고객 코드입니다."), 403
-        info = row_to_dict(row)
-        if not info["active"]:
-            return jsonify(ok=False, locked=True, reason=info["reason"]), 403
-    else:
-        if not verify_staff_or_master(staff_id, passcode):
-            return jsonify(ok=False, locked=True, reason="직원 전용 인증이 필요합니다."), 401
-
-    sym = request.args.get("sym", "US100")
-    tf = request.args.get("tf", "5m")
+def _quote_payload(sym="US100", tf="5m"):
+    """실시간 MTR/Yahoo 시세·캔들·지표 페이로드 계산 (읽기 전용 · DB 무접촉).
+    인증은 호출부(/api/quote, /api/preview/quote)에서 처리한다. 실패 시 예외를 그대로 올린다."""
     yf_sym = SYMBOL_MAP.get(sym, "NQ=F")
     interval, rng = INTERVAL_MAP.get(tf, ("5m", "1d"))
     dec = 5 if sym == "EURUSD" else 2
@@ -1019,20 +1001,69 @@ def quote():
 
         ema9 = [round(x, dec) for x in calc_ema(closes_all, 9)[-show_n:]]
 
-        return jsonify(
-            ok=True, live=True, sym=sym, yf_sym=yf_sym, tf=tf, dec=dec,
-            price=round(price, dec), chg_pct=chg_pct, entry=entry, tp=tp, sl=sl, atr=round(atr, dec),
-            raw_candles=[[round(o, dec), round(c, dec), round(h, dec), round(l, dec)] for (o, c, h, l) in vis_candles],
-            all_closes=[round(x, dec) for x in closes_all],
-            ema=ema9,
-            ma60=ma60[-show_n:],
-            ma120=ma120[-show_n:],
-            bbUp=bb_up[-show_n:],
-            bbLo=bb_lo[-show_n:],
-            macdLine=[round(x, dec) for x in macd_line[-show_n:]],
-            macdSig=[round(x, dec) for x in macd_sig[-show_n:]],
-            macdHist=macd_hist[-show_n:],
-        )
+        return {
+            "ok": True, "live": True, "sym": sym, "yf_sym": yf_sym, "tf": tf, "dec": dec,
+            "price": round(price, dec), "chg_pct": chg_pct, "entry": entry, "tp": tp, "sl": sl, "atr": round(atr, dec),
+            "raw_candles": [[round(o, dec), round(c, dec), round(h, dec), round(l, dec)] for (o, c, h, l) in vis_candles],
+            "all_closes": [round(x, dec) for x in closes_all],
+            "ema": ema9,
+            "ma60": ma60[-show_n:],
+            "ma120": ma120[-show_n:],
+            "bbUp": bb_up[-show_n:],
+            "bbLo": bb_lo[-show_n:],
+            "macdLine": [round(x, dec) for x in macd_line[-show_n:]],
+            "macdSig": [round(x, dec) for x in macd_sig[-show_n:]],
+            "macdHist": macd_hist[-show_n:],
+        }
+    except Exception:
+        raise
+
+
+@app.get("/api/quote")
+def quote():
+    uid = request.args.get("uid", "").strip()
+    staff_id = unquote(request.headers.get("X-Staff-Id", ""))
+    passcode = request.headers.get("X-Staff-Pass", "")
+
+    if uid:
+        conn = get_db()
+        row = conn.execute("SELECT * FROM licenses WHERE uid = ?", (uid,)).fetchone()
+        conn.close()
+        if not row:
+            return jsonify(ok=False, locked=True, reason="등록되지 않은 고객 코드입니다."), 403
+        info = row_to_dict(row)
+        if not info["active"]:
+            return jsonify(ok=False, locked=True, reason=info["reason"]), 403
+    else:
+        if not verify_staff_or_master(staff_id, passcode):
+            return jsonify(ok=False, locked=True, reason="직원 전용 인증이 필요합니다."), 401
+
+    sym = request.args.get("sym", "US100")
+    tf = request.args.get("tf", "5m")
+    try:
+        return jsonify(**_quote_payload(sym, tf))
+    except Exception as e:
+        return jsonify(ok=False, error=str(e)), 502
+
+
+# ===========================================================================
+# 회의용 미리보기 전용 읽기 전용 시세 (GET 1개)
+# - _preview_guard(): PREVIEW_ENABLED 존중, X-Preview-Token 헤더 또는 ?preview= 토큰 필수(없으면 401)
+# - DB·발송·수정 없음. 기존 /api/quote 의 시세 계산 헬퍼(_quote_payload)를 그대로 재사용
+# ===========================================================================
+@app.get("/api/preview/quote")
+def preview_quote():
+    denied = _preview_guard()
+    if denied:
+        return denied
+    sym = request.args.get("sym", "US100")
+    tf = request.args.get("tf", "5m")
+    if sym not in SYMBOL_MAP:
+        sym = "US100"
+    if tf not in INTERVAL_MAP:
+        tf = "5m"
+    try:
+        return jsonify(**_quote_payload(sym, tf))
     except Exception as e:
         return jsonify(ok=False, error=str(e)), 502
 
@@ -1690,8 +1721,43 @@ def _preview_guard():
     return None
 
 
+# 회의용 미리보기(국내주식·코인 탭 하단)에 정적으로만 보여 주는 읽기 전용 예시 브리핑 카드.
+# 실제 stock_reports DB·마스터 접수 큐·신청/수정/삭제/알림 기능과 전혀 연결되지 않는다.
+PREVIEW_BRIEF_EXAMPLE_HTML = '''
+    <!-- [preview-readonly] 보유 종목 방향성 브리핑 예시 (정적 예시 데이터 · 입력/수정/삭제/발송 버튼 없음) -->
+    <div class="card gold-card" id="previewBriefExampleCard">
+      <div class="radar-head">
+        <div class="radar-title">📝 보유 종목 방향성 브리핑 예시</div>
+        <div style="display:flex; gap:5px; flex-wrap:wrap; justify-content:flex-end; align-items:center;">
+          <span class="radar-badge gold" id="previewBriefStatusBadge">예시 브리핑 · 알림완료</span>
+          <span class="radar-badge" id="previewBriefReadonlyChip">읽기 전용</span>
+        </div>
+      </div>
+      <div class="rep-sub">담당 전문가 확인 후 앞으로의 흐름·주요 시나리오 알림</div>
+      <div class="card" style="margin-top:10px; padding:11px 12px; background:rgba(0,0,0,0.22); border:1px solid var(--border);">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+          <div style="font-size:14px; font-weight:800; color:var(--text);">트론 <span style="font-size:10.5px; color:var(--muted); font-weight:700;">코인</span></div>
+          <span class="radar-badge green" id="previewBriefDoneBadge">알림완료</span>
+        </div>
+        <div class="radar-meta" style="margin-top:6px;">
+          <span class="radar-badge">매수가 300원</span>
+          <span class="radar-badge">수량 100,000개</span>
+          <span class="radar-badge">투자금액 30,000,000원</span>
+        </div>
+        <div id="previewBriefBody" style="margin-top:9px; padding:10px 11px; border-radius:10px; background:rgba(229,193,88,0.08); border:1px solid var(--gold-border); font-size:12px; line-height:1.65; color:var(--text);">
+          지금 트론(378원)은 최근 5일째 377~386원 사이에서 힘겨루기 중이에요. 거래대금도 15.7억 수준으로 잠잠해서 아직 방향을 확 잡건 못한 흐름입니다.<br>
+          우선 385~386원 위를 거래량 실리면서 뚫어 주는지부터 보면 좋을 것 같아요. 거기 안착하면 400원대(30일 고점 426원)까지 시야가 열리거든요. 반대로 14일 평균인 374원이 밀리면 아래 350원 부근까지 열어 두고 느긋하게 지켜보는 구간입니다.<br>
+          요즘처럼 지루한 장엔 조급해하지 마시고 위아래 핵심 자리만 체크해 보세요!
+          <div style="margin-top:6px; font-size:10.5px; color:var(--muted);">※ 시황 참고용 의견이며 매매 지시·투자 자문이 아닙니다.</div>
+        </div>
+      </div>
+      <div class="radar-legend">※ 회의용 미리보기용 예시 브리핑입니다. 실제 접수·수정·알림 발송 기능은 제공하지 않습니다.</div>
+    </div>'''
+
+
 def _apply_preview_mode_html(html):
-    """프리뷰 HTML: 본문 마커 + 직원 게이트/브리핑 요청 폼·마스터 큐 마크업 제거(읽기 전용)."""
+    """프리뷰 HTML: 본문 마커 + 직원 게이트/브리핑 요청 폼·마스터 큐 마크업 제거(읽기 전용).
+    요청 폼·마스터 큐 대신 읽기 전용 예시 브리핑 카드(트론)를 정적으로 심는다."""
     html = html.replace("<body>", '<body class="preview-mode" data-preview-mode="1">', 1)
     # 임직원 로그인 게이트: 내용 제거하고 inert placeholder만 유지
     html = re.sub(
@@ -1701,10 +1767,11 @@ def _apply_preview_mode_html(html):
         count=1,
         flags=re.S,
     )
-    # 보유 종목 방향성 브리핑 요청 폼 + 내 요청 내역 + 마스터 접수 현황: 프리뷰에서 완전 제외
+    # 보유 종목 방향성 브리핑 요청 폼 + 내 요청 내역 + 마스터 접수 현황: 프리뷰에서 완전 제외하고,
+    # 그 자리에 실제 큐와 무관한 정적 예시 카드만 대신 배치한다.
     html = re.sub(
         r'<!-- 보유 종목 방향성 브리핑 요청:.*?(?=\n  </div>\n\n  <div id="futuresView")',
-        '\n    <!-- [preview-readonly] 요청·발송·관리 큐 제외 -->',
+        lambda _m: PREVIEW_BRIEF_EXAMPLE_HTML,
         html,
         count=1,
         flags=re.S,

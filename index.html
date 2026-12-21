@@ -490,7 +490,6 @@
   /* ===== 회의용 읽기 전용 미리보기 (?preview=토큰) ===== */
   .preview-mode #staffGateOverlay, .preview-mode #lockOverlay { display: none !important; }
   .preview-mode #radarReportCard { display: none !important; }
-  .preview-mode #catFuturesBtn { display: none !important; }
   .preview-mode #pushBtn, .preview-mode #gearBtn, .preview-mode #installBtn { display: none !important; }
   .preview-banner { display: none; position: sticky; top: 0; z-index: 60; max-width: 520px; margin: 0 auto 8px; padding: 7px 12px; border-radius: 10px; background: linear-gradient(135deg, rgba(246,216,120,0.16), rgba(212,175,55,0.08)); border: 1px solid var(--gold-border); color: var(--gold-strong); font-size: 11px; font-weight: 800; letter-spacing: -0.1px; text-align: center; backdrop-filter: blur(6px); }
   .preview-mode .preview-banner { display: flex; align-items: center; justify-content: center; gap: 6px; }
@@ -1377,16 +1376,21 @@ function setRisk(lotPer1k, lbl, btn) {
 
 async function fetchQuote() {
   if (state.locked) return;
-  if (!state.uid && !state.passcode) return;
+  const pv = isPreviewMode();
+  if (!pv && !state.uid && !state.passcode) return;
   try {
-    const res = await fetch(`api/quote?sym=${state.sym}&tf=${state.tf}&uid=${encodeURIComponent(state.uid)}`, {
-      headers: { 'X-Staff-Id': encodeURIComponent(state.staffId), 'X-Staff-Pass': state.passcode }
-    });
+    const res = pv
+      ? await fetch(`api/preview/quote?sym=${state.sym}&tf=${state.tf}`, { headers: { 'X-Preview-Token': previewToken() } })
+      : await fetch(`api/quote?sym=${state.sym}&tf=${state.tf}&uid=${encodeURIComponent(state.uid)}`, {
+          headers: { 'X-Staff-Id': encodeURIComponent(state.staffId), 'X-Staff-Pass': state.passcode }
+        });
     if (res.status === 401) {
+      if (pv) { radarAuthFailed(); return; }
       document.getElementById('staffGateOverlay').classList.add('show');
       return;
     }
     if (res.status === 403) {
+      if (pv) return;
       const err = await res.json();
       state.locked = true;
       document.getElementById('lockReason').textContent = err.reason || '이용이 정지되었습니다.';
@@ -2445,7 +2449,7 @@ function radarAuthFailed() {
 }
 
 function updateCatTabBtns() {
-  const tab = isMasterRadarAllowed() ? (state.catTab || 'futures') : 'futures';
+  const tab = isRadarViewAllowed() ? (state.catTab || 'futures') : 'futures';
   const btnMap = { futures: 'catFuturesBtn', kr: 'catKrBtn', coin: 'catCoinBtn' };
   Object.keys(btnMap).forEach(t => {
     const b = document.getElementById(btnMap[t]);
@@ -2492,9 +2496,7 @@ function syncMasterRadarLock() {
     return;
   }
   tabs.hidden = false;
-  const pvMode = isPreviewMode();
-  if (pvMode && state.catTab !== 'kr' && state.catTab !== 'coin') state.catTab = 'kr';
-  if (!pvMode && state.catTab !== 'kr' && state.catTab !== 'coin') {
+  if (state.catTab !== 'kr' && state.catTab !== 'coin') {
     state.catTab = 'futures';
     fut.hidden = false;
     view.hidden = true;
@@ -2516,7 +2518,6 @@ function syncMasterRadarLock() {
 
 function switchCatTab(tab) {
   if (!isRadarViewAllowed()) { syncMasterRadarLock(); return; }
-  if (isPreviewMode() && tab !== 'kr' && tab !== 'coin') tab = 'kr';
   state.catTab = (tab === 'kr' || tab === 'coin') ? tab : 'futures';
   const fut = document.getElementById('futuresView');
   const view = document.getElementById('masterRadarView');
@@ -3335,13 +3336,18 @@ window.addEventListener('storage', function(e) {
     const sb = document.getElementById('staffBadge'); if (sb) sb.textContent = '회의용 미리보기';
     const up = document.getElementById('uidPill'); if (up) up.textContent = 'PREVIEW';
     const lt = document.getElementById('liveTxt'); if (lt) lt.textContent = '읽기 전용 미리보기';
-    const fb = document.getElementById('catFuturesBtn'); if (fb) fb.style.display = 'none';
+    const tt = document.getElementById('trialTxt'); if (tt) tt.textContent = '🔎 회의용 미리보기 · 읽기 전용 (실시간 시세 조회 가능)';
+    const et = document.getElementById('expDateTxt'); if (et) et.textContent = 'PREVIEW';
     const rc = document.getElementById('radarReportCard'); if (rc) rc.remove();
     updatePushBtnVis();
+    refreshPresetDropdown();
     syncMasterRadarLock();
-    switchCatTab('kr');
+    switchCatTab('futures');
     renderSymbolStrip();
     updateLotsUI();
+    selectSym('US100');
+    renderNews();
+    setInterval(fetchQuote, 6000);
     return;
   }
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
