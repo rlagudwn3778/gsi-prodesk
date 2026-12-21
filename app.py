@@ -1573,6 +1573,471 @@ def _push_watcher_loop():
         time.sleep(60)
 
 
+# ===========================================================================
+# MASTER-ONLY HIDDEN SCALP RADAR (hero: 해외선물 기존 화면과 완전 분리)
+# - 모든 신규 API는 X-Master-Pin == MASTER_PIN 이 아니면 401
+# - 코인   : 업비트 공개 API 실시간 (캐시 35초)
+# - 국내주식: 네이버 금융 공개 API 실시간 (캐시 45초), 실패 시 가짜 데이터 없이 liveAvailable=false
+# - 원복   : 이 커밋을 git revert 1회 하면 기존 화면·API·푸시워처와 무관하게 제거됨
+# ===========================================================================
+RADAR_CACHE = {}
+RADAR_CACHE_LOCK = threading.Lock()
+RADAR_TTL = {"coin": 35, "kr": 45}
+RADAR_FAIL_TTL = 15
+RADAR_FORCE_MIN_GAP = 5
+RADAR_MODE_LABEL = {"day": "장전/당일 포착", "close": "장마감 최고 구간"}
+RADAR_STABLE_CODES = {"USDT", "USDC", "USDS", "DAI", "TUSD", "FDUSD", "PYUSD", "USDE", "USD1", "USDD", "GUSD", "USDP"}
+RADAR_DISCLAIMER = "※ 본 레이더는 공개 시세 데이터를 기반으로 거래대금·당일 변동폭·고점 대비 위치를 자동 요약한 참고 정보이며, 특정 종목의 매수·매도 추천이나 투자 권유가 아닙니다. 모든 매매 판단과 최종 투자 책임은 본인에게 있습니다."
+
+
+def _radar_guard():
+    pin = request.headers.get("X-Master-Pin", "")
+    if not pin or pin != MASTER_PIN:
+        return jsonify(ok=False, error="캡틴 마스터 비밀번호가 필요합니다."), 401
+    return None
+
+
+def _radar_kst_str(dt=None):
+    return (dt or datetime.now(KST)).strftime("%Y-%m-%d %H:%M:%S KST")
+
+
+def _radar_num(v):
+    try:
+        if v is None:
+            return None
+        if isinstance(v, (int, float)):
+            return float(v)
+        s = str(v).replace(",", "").strip()
+        if not s or s in ("N/A", "-"):
+            return None
+        return float(s)
+    except Exception:
+        return None
+
+
+def _radar_eok(won):
+    try:
+        won = float(won)
+    except Exception:
+        return "-"
+    if won >= 1e12:
+        jo = int(won // 1e12)
+        eok = int((won % 1e12) // 1e8)
+        return f"{jo:,}조 {eok:,}억" if eok else f"{jo:,}조"
+    if won >= 1e8:
+        return f"{won / 1e8:,.0f}억"
+    if won >= 1e4:
+        return f"{won / 1e4:,.0f}만"
+    return f"{won:,.0f}"
+
+
+def _radar_price_text(p):
+    try:
+        p = float(p)
+    except Exception:
+        return "-"
+    if p >= 100:
+        return f"{p:,.0f}원"
+    if p >= 1:
+        return f"{p:,.2f}".rstrip("0").rstrip(".") + "원"
+    return f"{p:,.4f}".rstrip("0").rstrip(".") + "원"
+
+
+def _radar_pos_label(pos):
+    if pos >= 97:
+        return "당일 고점 부근 유지"
+    if pos >= 90:
+        return "당일 고점 가까움"
+    if pos >= 75:
+        return "당일 고점 아래 중상단"
+    if pos >= 55:
+        return "당일 중단"
+    return "당일 고점 대비 눌림"
+
+
+def _radar_asc_pct(sorted_vals, v):
+    import bisect
+    n = len(sorted_vals)
+    if n <= 0:
+        return 0.0
+    return bisect.bisect_right(sorted_vals, v) / float(n)
+
+
+def _radar_why_lines(kind, r, universe_label):
+    val_lbl = "24시간 거래대금" if kind == "coin" else "당일 거래대금"
+    return [
+        f"① 거래대금 쏠림 — {val_lbl} {r['valueText']}원 · {universe_label} 상위 {r['volPct']}% 구간",
+        f"② 당일 탄력 — 전일 대비 {r['chgPct']:+.2f}% · 시가 대비 {r['openChgPct']:+.2f}% · 고가-저가 변동폭 {r['rangePct']:.1f}%",
+        f"③ 고점 대비 위치 — 현재가 {r['priceText']} · 당일 고가 {r['highText']}의 {r['posPct']:.1f}% ({_radar_pos_label(r['posPct'])})",
+    ]
+
+
+def _radar_fail_payload(kind, mode, notice, now=None):
+    now = now or datetime.now(KST)
+    return {
+        "ok": True,
+        "kind": kind,
+        "mode": mode,
+        "modeLabel": RADAR_MODE_LABEL.get(mode, mode),
+        "liveAvailable": False,
+        "live": False,
+        "source": "업비트 공개 API (Upbit)" if kind == "coin" else "네이버 금융 실시간 시세 (Naver Finance)",
+        "sourceShort": "UPBIT" if kind == "coin" else "NAVER",
+        "marketStatus": "확인 불가",
+        "dataTimeKst": "",
+        "fetchedAtKst": _radar_kst_str(now),
+        "fetchedAtIso": now.isoformat(timespec="seconds"),
+        "cached": False,
+        "notice": notice,
+        "universe": 0,
+        "items": [],
+        "disclaimer": RADAR_DISCLAIMER,
+    }
+
+
+def _radar_score(kind, mode, r, sorted_vals):
+    vp = _radar_asc_pct(sorted_vals, r["value"])
+    if kind == "coin":
+        if mode == "close":
+            return 0.45 * (r["pos"] / 100.0) + 0.30 * vp + 0.15 * min(r["chg"], 15) / 15.0 + 0.10 * min(r["rng"], 15) / 15.0
+        return 0.30 * vp + 0.25 * min(r["rng"], 20) / 20.0 + 0.25 * min(r["chg"], 20) / 20.0 + 0.20 * (r["pos"] / 100.0)
+    if mode == "close":
+        return 0.45 * (r["pos"] / 100.0) + 0.30 * vp + 0.15 * min(r["chg"], 15) / 15.0 + 0.10 * min(r["rng"], 15) / 15.0
+    return 0.30 * vp + 0.25 * min(r["rng"], 15) / 15.0 + 0.25 * min(r["chg"], 20) / 20.0 + 0.20 * (r["pos"] / 100.0)
+
+
+def _radar_pick_items(kind, mode, rows, universe_label, market_name):
+    if not rows:
+        return []
+    sorted_vals = sorted(r["value"] for r in rows)
+    if kind == "coin":
+        if mode == "close":
+            steps = [(1e9, 88), (3e8, 82), (1e8, 70), (0, 0)]
+        else:
+            steps = [(3e9, 1.0), (1e9, 0.6), (3e8, 0.3), (0, 0)]
+    else:
+        if mode == "close":
+            steps = [(1e9, 88), (3e8, 82), (1e8, 70), (0, 0)]
+        else:
+            steps = [(3e9, 0.8), (1e9, 0.5), (3e8, 0.2), (0, 0)]
+    cand = []
+    for min_val, thr in steps:
+        if mode == "close":
+            cand = [r for r in rows if r["chg"] > 0 and r["value"] >= min_val and r["pos"] >= thr]
+        else:
+            cand = [r for r in rows if r["chg"] > 0 and r["value"] >= min_val and r["rng"] >= thr]
+        if len(cand) >= 6 or thr == 0:
+            break
+    if not cand:
+        return []
+    picked = sorted(cand, key=lambda r: _radar_score(kind, mode, r, sorted_vals), reverse=True)[:6]
+    items = []
+    for i, r in enumerate(picked, 1):
+        vol_rank = 1 + sum(1 for x in rows if x["value"] > r["value"])
+        vol_pct = max(1, min(100, int(round(vol_rank / float(len(rows)) * 100))))
+        item = {
+            "rank": i,
+            "code": r["code"],
+            "name": r["name"],
+            "market": r.get("marketName") or market_name,
+            "price": round(r["price"], 4),
+            "priceText": _radar_price_text(r["price"]),
+            "highText": _radar_price_text(r["high"]),
+            "lowText": _radar_price_text(r["low"]),
+            "chgPct": round(r["chg"], 2),
+            "openChgPct": round(r["ochg"], 2),
+            "rangePct": round(r["rng"], 2),
+            "posPct": round(r["pos"], 1),
+            "value": r["value"],
+            "valueText": _radar_eok(r["value"]),
+            "volPct": vol_pct,
+            "score": round(_radar_score(kind, mode, r, sorted_vals), 4),
+        }
+        item["why"] = _radar_why_lines(kind, item, universe_label)
+        items.append(item)
+    return items
+
+
+def _build_coin_radar(mode):
+    now = datetime.now(KST)
+    headers = {"User-Agent": "Mozilla/5.0 (GSI-ProDesk master radar)", "Accept": "application/json"}
+    with RADAR_CACHE_LOCK:
+        name_cache = RADAR_CACHE.get("upbit_names")
+    name_map = name_cache["map"] if name_cache and (time.time() - name_cache["ts"] < 3600) else None
+    if name_map is None:
+        mr = requests.get("https://api.upbit.com/v1/market/all", headers=headers, timeout=(2.5, 5))
+        mr.raise_for_status()
+        mk = mr.json()
+        name_map = {m["market"]: (m.get("korean_name") or m["market"]) for m in mk if str(m.get("market", "")).startswith("KRW-")}
+        if not name_map:
+            raise ValueError("upbit market/all empty")
+        with RADAR_CACHE_LOCK:
+            RADAR_CACHE["upbit_names"] = {"ts": time.time(), "map": name_map}
+    tr = requests.get("https://api.upbit.com/v1/ticker/all?quote_currencies=KRW", headers=headers, timeout=(2.5, 7))
+    tr.raise_for_status()
+    raw = tr.json()
+    rows = []
+    for t in raw:
+        mkt = str(t.get("market") or "")
+        if not mkt.startswith("KRW-") or mkt not in name_map:
+            continue
+        if mkt.split("-", 1)[1] in RADAR_STABLE_CODES:
+            continue
+        price = _radar_num(t.get("trade_price"))
+        high = _radar_num(t.get("high_price"))
+        low = _radar_num(t.get("low_price"))
+        op = _radar_num(t.get("opening_price"))
+        val = _radar_num(t.get("acc_trade_price_24h"))
+        if not price or not high or not low or not val:
+            continue
+        chg = (_radar_num(t.get("signed_change_rate")) or 0.0) * 100.0
+        rng = ((high - low) / low * 100.0) if (low > 0 and high > low) else 0.0
+        pos = (price / high * 100.0) if high > 0 else 0.0
+        ochg = ((price - op) / op * 100.0) if (op and op > 0) else chg
+        rows.append({
+            "code": mkt,
+            "name": name_map[mkt],
+            "marketName": "업비트 KRW",
+            "price": price,
+            "high": high,
+            "low": low,
+            "value": val,
+            "chg": chg,
+            "rng": max(0.0, rng),
+            "pos": max(0.0, min(100.0, pos)),
+            "ochg": ochg,
+            "ts": _radar_num(t.get("timestamp")) or 0,
+        })
+    if not rows:
+        raise ValueError("upbit ticker empty")
+    items = _radar_pick_items("coin", mode, rows, f"KRW 마켓 {len(rows)}종목", "업비트 KRW")
+    latest_ms = max(r["ts"] for r in rows)
+    data_time = _radar_kst_str(datetime.fromtimestamp(latest_ms / 1000.0, KST)) if latest_ms else _radar_kst_str(now)
+    return {
+        "ok": True,
+        "kind": "coin",
+        "mode": mode,
+        "modeLabel": RADAR_MODE_LABEL.get(mode, mode),
+        "liveAvailable": True,
+        "live": True,
+        "source": "업비트 공개 API (Upbit)",
+        "sourceShort": "UPBIT",
+        "marketStatus": "24시간 거래",
+        "dataTimeKst": data_time,
+        "fetchedAtKst": _radar_kst_str(now),
+        "fetchedAtIso": now.isoformat(timespec="seconds"),
+        "cached": False,
+        "notice": "",
+        "universe": len(rows),
+        "items": items,
+        "disclaimer": RADAR_DISCLAIMER,
+    }
+
+
+def _build_kr_radar(mode):
+    now = datetime.now(KST)
+    headers = {
+        "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+        "Referer": "https://m.stock.naver.com/",
+        "Accept": "application/json",
+    }
+    tmo = (2.5, 4.0)
+    codes = {}
+    src_ok = 0
+    for sosok, mkt_name in ((0, "KOSPI"), (1, "KOSDAQ")):
+        try:
+            r = requests.get(
+                f"https://m.stock.naver.com/api/json/sise/siseListJson.nhn?menu=quant&sosok={sosok}&pageSize=30&page=1",
+                headers=headers, timeout=tmo,
+            )
+            r.raise_for_status()
+            for it in (r.json().get("result") or {}).get("itemList") or []:
+                if it.get("etf") or it.get("etn"):
+                    continue
+                nm = str(it.get("nm") or "")
+                cd = str(it.get("cd") or "")
+                if not re.match(r"^[0-9A-Z]{6}$", cd) or re.search(r"(우|우B|우C|우\d?)$", nm):
+                    continue
+                codes.setdefault(cd, {"name": nm, "market": mkt_name})
+            src_ok += 1
+        except Exception:
+            pass
+    for mkt_name in ("KOSPI", "KOSDAQ"):
+        try:
+            r = requests.get(
+                f"https://m.stock.naver.com/api/stocks/up/{mkt_name}?page=1&pageSize=25",
+                headers=headers, timeout=tmo,
+            )
+            r.raise_for_status()
+            for it in r.json().get("stocks") or []:
+                if it.get("stockEndType") != "stock":
+                    continue
+                nm = str(it.get("stockName") or "")
+                cd = str(it.get("itemCode") or "")
+                if not re.match(r"^[0-9A-Z]{6}$", cd) or re.search(r"(우|우B|우C|우\d?)$", nm):
+                    continue
+                codes.setdefault(cd, {"name": nm, "market": mkt_name})
+            src_ok += 1
+        except Exception:
+            pass
+    for mkt_name in ("KOSPI", "KOSDAQ"):
+        try:
+            r = requests.get(
+                f"https://m.stock.naver.com/api/stocks/marketValue/{mkt_name}?page=1&pageSize=15",
+                headers=headers, timeout=tmo,
+            )
+            r.raise_for_status()
+            for it in r.json().get("stocks") or []:
+                if it.get("stockEndType") != "stock":
+                    continue
+                nm = str(it.get("stockName") or "")
+                cd = str(it.get("itemCode") or "")
+                if not re.match(r"^[0-9A-Z]{6}$", cd) or re.search(r"(우|우B|우C|우\d?)$", nm):
+                    continue
+                codes.setdefault(cd, {"name": nm, "market": mkt_name})
+            src_ok += 1
+        except Exception:
+            pass
+    if src_ok == 0 or not codes:
+        raise RuntimeError("naver ranking sources unavailable")
+    code_list = list(codes.keys())[:150]
+    datas = []
+    poll_ok = 0
+    for i in range(0, len(code_list), 60):
+        chunk = code_list[i:i + 60]
+        try:
+            r = requests.get(
+                "https://polling.finance.naver.com/api/realtime/domestic/stock/" + ",".join(chunk),
+                headers=headers, timeout=(2.5, 6.0),
+            )
+            r.raise_for_status()
+            datas.extend(r.json().get("datas") or [])
+            poll_ok += 1
+        except Exception:
+            pass
+    if poll_ok == 0 or not datas:
+        raise RuntimeError("naver polling unavailable")
+    rows = []
+    open_seen = False
+    for d in datas:
+        code = str(d.get("itemCode") or "")
+        name = str(d.get("stockName") or (codes.get(code) or {}).get("name") or code)
+        price = _radar_num(d.get("closePriceRaw"))
+        high = _radar_num(d.get("highPriceRaw"))
+        low = _radar_num(d.get("lowPriceRaw"))
+        op = _radar_num(d.get("openPriceRaw"))
+        val = _radar_num(d.get("accumulatedTradingValueRaw"))
+        chg = _radar_num(d.get("fluctuationsRatioRaw"))
+        stop_type = d.get("tradeStopType") if isinstance(d.get("tradeStopType"), dict) else {}
+        stop = stop_type.get("name")
+        if not price or not high or not low or not val or chg is None:
+            continue
+        if stop and stop != "TRADING":
+            continue
+        if str(d.get("marketStatus") or "") == "OPEN":
+            open_seen = True
+        ex = ((d.get("stockExchangeType") if isinstance(d.get("stockExchangeType"), dict) else {}) or {}).get("code") or ""
+        mkt_name = "KOSPI" if ex == "KS" else ("KOSDAQ" if ex == "KQ" else (codes.get(code) or {}).get("market", "KRX"))
+        rng = ((high - low) / low * 100.0) if (low > 0 and high > low) else 0.0
+        pos = (price / high * 100.0) if high > 0 else 0.0
+        ochg = ((price - op) / op * 100.0) if (op and op > 0) else chg
+        rows.append({
+            "code": code,
+            "name": name,
+            "marketName": mkt_name,
+            "price": price,
+            "high": high,
+            "low": low,
+            "value": val,
+            "chg": chg,
+            "rng": max(0.0, rng),
+            "pos": max(0.0, min(100.0, pos)),
+            "ochg": ochg,
+        })
+    if not rows:
+        raise RuntimeError("naver polling rows empty")
+    if open_seen:
+        market_status = "장중"
+    elif now.strftime("%H%M") < "0900":
+        market_status = "장전"
+    else:
+        market_status = "장마감"
+    items = _radar_pick_items("kr", mode, rows, f"KOSPI·KOSDAQ {len(rows)}종목", "KRX")
+    return {
+        "ok": True,
+        "kind": "kr",
+        "mode": mode,
+        "modeLabel": RADAR_MODE_LABEL.get(mode, mode),
+        "liveAvailable": True,
+        "live": True,
+        "source": "네이버 금융 실시간 시세 (Naver Finance)",
+        "sourceShort": "NAVER",
+        "marketStatus": market_status,
+        "dataTimeKst": _radar_kst_str(now),
+        "fetchedAtKst": _radar_kst_str(now),
+        "fetchedAtIso": now.isoformat(timespec="seconds"),
+        "cached": False,
+        "notice": "",
+        "universe": len(rows),
+        "items": items,
+        "disclaimer": RADAR_DISCLAIMER,
+    }
+
+
+def _radar_respond(kind):
+    mode = request.args.get("mode", "day")
+    if mode not in ("day", "close"):
+        mode = "day"
+    force = request.args.get("refresh", "") == "1"
+    now_ts = time.time()
+    key = f"{kind}:{mode}"
+    with RADAR_CACHE_LOCK:
+        cached = RADAR_CACHE.get(key)
+    if cached:
+        age = now_ts - cached["ts"]
+        ttl = RADAR_TTL[kind] if cached["payload"].get("liveAvailable") else RADAR_FAIL_TTL
+        if age < ttl and not (force and age >= RADAR_FORCE_MIN_GAP):
+            payload = dict(cached["payload"])
+            payload["cached"] = True
+            return jsonify(payload)
+    now = datetime.now(KST)
+    try:
+        payload = _build_coin_radar(mode) if kind == "coin" else _build_kr_radar(mode)
+    except Exception as e:
+        app.logger.warning("master radar %s fetch failed: %s", kind, str(e)[:200])
+        if cached and cached["payload"].get("liveAvailable"):
+            payload = dict(cached["payload"])
+            payload["cached"] = True
+            payload["stale"] = True
+            payload["notice"] = "일시적으로 새 시세를 받지 못해 직전 조회 데이터를 표시합니다. (" + str(payload.get("fetchedAtKst", "")) + " 조회)"
+            return jsonify(payload)
+        notice = (
+            "국내주식 실시간 시세를 현재 서버에서 불러오지 못했습니다. KIS API 키 연동 시 실시간 전환됩니다. (가짜 예시 데이터로 표시하지 않습니다)"
+            if kind == "kr"
+            else "업비트 공개 API 응답을 불러오지 못했습니다. 잠시 후 다시 새로고침해 주세요."
+        )
+        payload = _radar_fail_payload(kind, mode, notice, now)
+    with RADAR_CACHE_LOCK:
+        RADAR_CACHE[key] = {"ts": time.time(), "payload": payload}
+    return jsonify(payload)
+
+
+@app.get("/api/master/radar/coin")
+def master_radar_coin():
+    denied = _radar_guard()
+    if denied:
+        return denied
+    return _radar_respond("coin")
+
+
+@app.get("/api/master/radar/kr")
+def master_radar_kr():
+    denied = _radar_guard()
+    if denied:
+        return denied
+    return _radar_respond("kr")
+
+
 if not os.environ.get("GSI_DISABLE_WATCHER"):
     threading.Thread(target=_push_watcher_loop, daemon=True).start()
 

@@ -226,6 +226,45 @@
   .cust-row { padding: 9px; border-radius: 10px; background: rgba(255,255,255,0.04); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; font-size: 11.5px; }
   .cust-actions { display: flex; gap: 5px; flex-wrap: wrap; }
   .mini-btn { padding: 5px 8px; border-radius: 7px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); font-size: 10.5px; font-weight: 700; cursor: pointer; }
+
+  /* ===== MASTER-ONLY HIDDEN RADAR (기존 테마 변수만 사용) ===== */
+  [hidden] { display: none !important; }
+  .futures-view, .radar-wrap { display: flex; flex-direction: column; gap: 12px; }
+  .cat-tabs { margin-bottom: 0; }
+  .cat-tabs .seg-btn { padding: 9px 6px; font-size: 12px; }
+  .cat-tabs .seg-btn.active { background: linear-gradient(135deg, rgba(229,193,88,0.20), rgba(229,193,88,0.05)); }
+  .radar-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+  .radar-title { font-size: 14px; font-weight: 800; color: var(--gold-strong); display: flex; align-items: center; gap: 6px; }
+  .radar-refresh { padding: 6px 10px; border-radius: 9px; border: 1px solid var(--gold-border); background: var(--gold-dim); color: var(--gold-strong); font-size: 11px; font-weight: 800; cursor: pointer; }
+  .radar-refresh:disabled { opacity: 0.55; }
+  .radar-meta { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; margin-bottom: 9px; }
+  .radar-badge { font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,0.06); color: var(--muted); border: 1px solid var(--border); }
+  .radar-badge.gold { background: var(--gold-dim); color: var(--gold-strong); border-color: var(--gold-border); }
+  .radar-badge.green { background: var(--green-dim); color: var(--green); border-color: rgba(16,185,129,0.3); }
+  .radar-badge.red { background: var(--red-dim); color: var(--red); border-color: rgba(244,63,94,0.35); }
+  .radar-item { position: relative; padding: 11px 12px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--border); margin-bottom: 8px; overflow: hidden; }
+  .radar-item.top1 { border-color: var(--gold-border); background: linear-gradient(135deg, rgba(229,193,88,0.10), rgba(20,28,46,0.85)); }
+  .radar-item-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .radar-rank { font-size: 10px; font-weight: 800; color: var(--gold-strong); margin-bottom: 2px; }
+  .radar-name { font-size: 13.5px; font-weight: 800; color: var(--text); }
+  .radar-code { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); margin-left: 5px; font-weight: 600; }
+  .radar-price { font-family: 'JetBrains Mono', monospace; font-size: 15px; font-weight: 800; text-align: right; white-space: nowrap; }
+  .radar-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+  .radar-stat { padding: 6px 7px; border-radius: 9px; background: rgba(0,0,0,0.25); border: 1px solid var(--border); text-align: center; }
+  .radar-stat .k { font-size: 9.5px; color: var(--muted); font-weight: 600; }
+  .radar-stat .v { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 800; margin-top: 1px; }
+  .radar-why { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: rgba(229,193,88,0.06); border: 1px dashed var(--gold-border); }
+  .radar-why-title { font-size: 10.5px; font-weight: 800; color: var(--gold-strong); margin-bottom: 4px; }
+  .radar-why-line { font-size: 11.5px; color: var(--text); line-height: 1.5; display: flex; gap: 5px; margin-top: 2px; }
+  .radar-why-line b { color: var(--gold-strong); font-weight: 700; white-space: nowrap; }
+  .radar-guest .radar-blur { filter: blur(7px); opacity: 0.55; pointer-events: none; user-select: none; }
+  .radar-guest .radar-lock { display: flex; }
+  .radar-lock { display: none; position: absolute; inset: 0; z-index: 2; align-items: center; justify-content: center; flex-direction: column; text-align: center; padding: 10px; background: rgba(6,9,17,0.30); }
+  .radar-lock b { font-size: 12px; color: var(--gold-strong); font-weight: 800; }
+  .radar-lock span { font-size: 10.5px; color: var(--text); opacity: 0.9; margin-top: 2px; }
+  .radar-empty { padding: 16px 12px; border-radius: 13px; background: var(--panel-2); border: 1px dashed var(--border); font-size: 12px; color: var(--muted); text-align: center; line-height: 1.6; }
+  .radar-notice { padding: 10px 12px; border-radius: 12px; background: rgba(244,63,94,0.08); border: 1px solid rgba(244,63,94,0.35); color: #fda4af; font-size: 11.5px; line-height: 1.55; margin-bottom: 8px; }
+  .radar-legend { font-size: 10px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
 </style>
 </head>
 <body>
@@ -270,6 +309,72 @@
     </div>
   </div>
 
+  <!-- ===== MASTER-ONLY CATEGORY TABS & HIDDEN RADAR (로그인 role==='master' 일 때만 표시) ===== -->
+  <div class="seg-row cat-tabs" id="masterCatTabs" hidden>
+    <button class="seg-btn active" id="catFuturesBtn" onclick="switchCatTab('futures')">해외선물</button>
+    <button class="seg-btn" id="catKrBtn" onclick="switchCatTab('kr')">국내주식</button>
+    <button class="seg-btn" id="catCoinBtn" onclick="switchCatTab('coin')">코인</button>
+  </div>
+
+  <div id="masterRadarView" class="radar-wrap" hidden>
+    <div class="card gold-card" style="padding:10px 12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <div style="font-size:11.5px; font-weight:800; color:var(--gold-strong);">🔎 노출 미리보기</div>
+        <div class="seg-row" style="margin-bottom:0; flex:1; min-width:200px;">
+          <button class="seg-btn active" id="radarPrevVipBtn" onclick="setRadarPreview('vip')">VIP 공개</button>
+          <button class="seg-btn" id="radarPrevGuestBtn" onclick="setRadarPreview('guest')">비회원(블러)</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 국내주식 히든 단타 레이더 -->
+    <div id="radarKrPanel" class="radar-wrap" hidden>
+      <div class="card gold-card">
+        <div class="radar-head">
+          <div class="radar-title">📡 국내주식 히든 단타 레이더</div>
+          <button class="radar-refresh" id="radarKrRefresh" onclick="loadMasterRadar('kr', true)">🔄 새로고침</button>
+        </div>
+        <div class="radar-meta">
+          <span class="radar-badge gold" id="radarKrModeBadge">장전/당일 포착</span>
+          <span class="radar-badge" id="radarKrSourceBadge">출처 확인 중</span>
+          <span class="radar-badge green" id="radarKrStatusBadge">상태 확인 중</span>
+          <span class="radar-badge" id="radarKrTimeBadge">조회 시각 --:--:-- KST</span>
+        </div>
+        <div class="seg-row" id="radarKrModeRow">
+          <button class="seg-btn active" id="radarKrModeDayBtn" onclick="setRadarMode('kr','day')">장전/당일 포착</button>
+          <button class="seg-btn" id="radarKrModeCloseBtn" onclick="setRadarMode('kr','close')">장마감 최고 구간</button>
+        </div>
+        <div id="radarKrList"><div class="radar-empty">레이더 데이터를 불러오는 중...</div></div>
+        <div class="radar-legend">※ 분봉·보조지표 없이 거래대금 쏠림, 당일 탄력(변동폭), 고점 대비 위치만으로 추린 참고 목록입니다.</div>
+      </div>
+      <div class="disclaimer" id="radarKrDisclaimer">※ 본 레이더는 공개 시세 데이터를 기반으로 자동 요약한 참고 정보이며, 매매 추천·투자 권유가 아닙니다. 모든 매매 판단과 최종 책임은 본인에게 있습니다.</div>
+    </div>
+
+    <!-- 코인 히든 단타 레이더 -->
+    <div id="radarCoinPanel" class="radar-wrap" hidden>
+      <div class="card gold-card">
+        <div class="radar-head">
+          <div class="radar-title">📡 코인 히든 단타 레이더</div>
+          <button class="radar-refresh" id="radarCoinRefresh" onclick="loadMasterRadar('coin', true)">🔄 새로고침</button>
+        </div>
+        <div class="radar-meta">
+          <span class="radar-badge gold" id="radarCoinModeBadge">장전/당일 포착</span>
+          <span class="radar-badge" id="radarCoinSourceBadge">출처 확인 중</span>
+          <span class="radar-badge green" id="radarCoinStatusBadge">상태 확인 중</span>
+          <span class="radar-badge" id="radarCoinTimeBadge">조회 시각 --:--:-- KST</span>
+        </div>
+        <div class="seg-row" id="radarCoinModeRow">
+          <button class="seg-btn active" id="radarCoinModeDayBtn" onclick="setRadarMode('coin','day')">장전/당일 포착</button>
+          <button class="seg-btn" id="radarCoinModeCloseBtn" onclick="setRadarMode('coin','close')">장마감 최고 구간</button>
+        </div>
+        <div id="radarCoinList"><div class="radar-empty">레이더 데이터를 불러오는 중...</div></div>
+        <div class="radar-legend">※ 분봉·보조지표 없이 거래대금 쏠림, 당일 탄력(변동폭), 고점 대비 위치만으로 추린 참고 목록입니다.</div>
+      </div>
+      <div class="disclaimer" id="radarCoinDisclaimer">※ 본 레이더는 공개 시세 데이터를 기반으로 자동 요약한 참고 정보이며, 매매 추천·투자 권유가 아닙니다. 모든 매매 판단과 최종 책임은 본인에게 있습니다.</div>
+    </div>
+  </div>
+
+  <div id="futuresView" class="futures-view">
   <div class="trial-banner" id="trialBanner">
     <span id="trialTxt">⏳ 체험 / 이용 상태 확인 중</span>
     <span id="expDateTxt" style="font-family:'JetBrains Mono',monospace; font-size:10.5px;">--</span>
@@ -429,6 +534,7 @@
   </div>
 
   <div class="disclaimer">※ 본 화면은 GSI × Culture Capital MTR 실시간 시세 기반 차트 분석 및 리스크 계산 보조 도구입니다. 모든 거래 판단과 최종 주문 실행 책임은 투자자 본인에게 있습니다.</div>
+  </div><!-- /futuresView -->
 </div>
 
 <!-- Team Leader Admin Modal -->
@@ -652,6 +758,12 @@ let state = {
   passcode: localStorage.getItem('gsi_spass') || '',
   role: localStorage.getItem('gsi_role') || '',
   ownerStaff: '',
+  catTab: 'futures',
+  radarPreview: 'vip',
+  radar: {
+    kr: { mode: 'day', data: null, ts: 0, loading: false },
+    coin: { mode: 'day', data: null, ts: 0, loading: false },
+  },
 };
 
 const JEJU04_SHARED_STAFF = ['제주01', '제주02', '제주04', '제주06', '제주07'];
@@ -730,6 +842,7 @@ async function doStaffLogin() {
   if (d.role === 'master') { document.getElementById('tabMasterBtn').style.display = 'block'; document.getElementById('tabOverviewBtn').style.display = 'block'; }
   if (d.staffId === '제주04') state.preset = 'jeju04_bb60_macd';
   updatePushBtnVis();
+  syncMasterRadarLock();
   refreshPresetDropdown();
   document.getElementById('staffBadge').textContent = d.staffName;
   document.getElementById('trialTxt').textContent = `🛡️ 임직원 인증 완료 (${d.staffName})`;
@@ -754,6 +867,7 @@ async function checkLicense() {
           if (ld.role === 'master') { document.getElementById('tabMasterBtn').style.display = 'block'; document.getElementById('tabOverviewBtn').style.display = 'block'; }
           if (state.staffId === '제주04') state.preset = 'jeju04_bb60_macd';
           updatePushBtnVis();
+          syncMasterRadarLock();
           refreshPresetDropdown();
           document.getElementById('staffBadge').textContent = ld.staffName;
           document.getElementById('trialTxt').textContent = `🛡️ 임직원 인증 완료 (${ld.staffName})`;
@@ -764,6 +878,7 @@ async function checkLicense() {
         localStorage.removeItem('gsi_spass');
         localStorage.removeItem('gsi_role');
         state.staffId = ''; state.passcode = ''; state.role = '';
+        syncMasterRadarLock();
       }
       document.getElementById('staffGateOverlay').classList.add('show');
       return;
@@ -792,6 +907,7 @@ async function checkLicense() {
     document.getElementById('trialTxt').textContent = `⏳ 이용 가능: ${days}일 ${hrs}시간 남음`;
     document.getElementById('expDateTxt').textContent = `만료 ${d.expiresAt}`;
     updateLotsUI();
+    syncMasterRadarLock();
   } catch (e) {}
 }
 
@@ -1908,6 +2024,222 @@ async function disableWebPush() {
   }
 }
 
+/* ======================================================================
+   MASTER-ONLY HIDDEN RADAR (해외선물 | 국내주식 | 코인)
+   - 로그인 role === 'master' 이고 고객 링크(?uid=)가 아닐 때만 탭/레이더 표시
+   - 직원·고객 로그인/로그아웃(또는 다른 탭에서의 변경) 즉시 hidden 처리
+   - 데이터는 X-Master-Pin 이 있어야만 서버(/api/master/radar/*)가 200 응답
+   ====================================================================== */
+const RADAR_MODE_LABEL = { day: '장전/당일 포착', close: '장마감 최고 구간' };
+
+function isMasterRadarAllowed() {
+  return state.role === 'master' && !state.uid && !!state.passcode;
+}
+
+function updateCatTabBtns() {
+  const tab = isMasterRadarAllowed() ? (state.catTab || 'futures') : 'futures';
+  const btnMap = { futures: 'catFuturesBtn', kr: 'catKrBtn', coin: 'catCoinBtn' };
+  Object.keys(btnMap).forEach(t => {
+    const b = document.getElementById(btnMap[t]);
+    if (b) b.classList.toggle('active', t === tab);
+  });
+}
+
+function syncMasterRadarLock() {
+  const tabs = document.getElementById('masterCatTabs');
+  const view = document.getElementById('masterRadarView');
+  const fut = document.getElementById('futuresView');
+  if (!tabs || !view || !fut) return;
+  const allowed = isMasterRadarAllowed();
+  if (!allowed) {
+    tabs.hidden = true;
+    view.hidden = true;
+    fut.hidden = false;
+    state.catTab = 'futures';
+    ['kr', 'coin'].forEach(k => {
+      if (state.radar && state.radar[k]) { state.radar[k].data = null; state.radar[k].ts = 0; state.radar[k].mode = 'day'; }
+    });
+    ['radarKrList', 'radarCoinList'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = '<div class="radar-empty">레이더 데이터를 불러오는 중...</div>'; });
+    ['radarKrPanel', 'radarCoinPanel'].forEach(id => { const el = document.getElementById(id); if (el) el.hidden = true; });
+    updateCatTabBtns();
+    return;
+  }
+  tabs.hidden = false;
+  if (state.catTab !== 'kr' && state.catTab !== 'coin') {
+    state.catTab = 'futures';
+    fut.hidden = false;
+    view.hidden = true;
+  } else {
+    fut.hidden = true;
+    view.hidden = false;
+    document.getElementById('radarKrPanel').hidden = state.catTab !== 'kr';
+    document.getElementById('radarCoinPanel').hidden = state.catTab !== 'coin';
+  }
+  updateCatTabBtns();
+}
+
+function switchCatTab(tab) {
+  if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
+  state.catTab = (tab === 'kr' || tab === 'coin') ? tab : 'futures';
+  const fut = document.getElementById('futuresView');
+  const view = document.getElementById('masterRadarView');
+  fut.hidden = state.catTab !== 'futures';
+  view.hidden = state.catTab === 'futures';
+  document.getElementById('radarKrPanel').hidden = state.catTab !== 'kr';
+  document.getElementById('radarCoinPanel').hidden = state.catTab !== 'coin';
+  updateCatTabBtns();
+  if (state.catTab === 'kr' || state.catTab === 'coin') {
+    applyRadarPreview();
+    const slot = state.radar[state.catTab];
+    if (!slot.data || (Date.now() - slot.ts > 30000)) loadMasterRadar(state.catTab, false);
+  }
+}
+
+function setRadarPreview(p) {
+  state.radarPreview = p === 'guest' ? 'guest' : 'vip';
+  applyRadarPreview();
+}
+
+function applyRadarPreview() {
+  const guest = state.radarPreview === 'guest';
+  ['radarKrList', 'radarCoinList'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('radar-guest', guest);
+  });
+  const vb = document.getElementById('radarPrevVipBtn');
+  const gb = document.getElementById('radarPrevGuestBtn');
+  if (vb) vb.classList.toggle('active', !guest);
+  if (gb) gb.classList.toggle('active', guest);
+}
+
+function setRadarMode(kind, mode) {
+  const slot = state.radar[kind];
+  if (!slot || slot.mode === mode) return;
+  slot.mode = mode;
+  loadMasterRadar(kind, false);
+}
+
+function radarEsc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function radarTimeKst(txt) {
+  const m = String(txt || '').match(/(\d{2}:\d{2}:\d{2})/);
+  return m ? (m[1] + ' KST') : '--:--:-- KST';
+}
+
+async function loadMasterRadar(kind, force) {
+  if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
+  const isKr = kind === 'kr';
+  const slot = state.radar[kind];
+  const btn = document.getElementById(isKr ? 'radarKrRefresh' : 'radarCoinRefresh');
+  const list = document.getElementById(isKr ? 'radarKrList' : 'radarCoinList');
+  if (!slot || !list) return;
+  if (slot.loading) return;
+  slot.loading = true;
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ 조회 중'; }
+  try {
+    const res = await fetch(`api/master/radar/${kind}?mode=${slot.mode}${force ? '&refresh=1' : ''}`, { headers: { 'X-Master-Pin': state.passcode } });
+    if (res.status === 401) { syncMasterRadarLock(); return; }
+    const data = await res.json();
+    if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
+    slot.data = data;
+    slot.ts = Date.now();
+    renderRadar(kind);
+  } catch (e) {
+    if (isMasterRadarAllowed()) {
+      list.innerHTML = '<div class="radar-empty">⚠️ 레이더를 불러오지 못했습니다. 새로고침을 눌러 다시 시도해 주세요.</div>';
+    }
+  } finally {
+    slot.loading = false;
+    if (btn) { btn.disabled = false; btn.textContent = '🔄 새로고침'; }
+  }
+}
+
+function renderRadar(kind) {
+  const isKr = kind === 'kr';
+  const p = isKr ? 'radarKr' : 'radarCoin';
+  const slot = state.radar[kind];
+  const d = slot.data;
+  const list = document.getElementById(p + 'List');
+  if (!list) return;
+  const modeBadge = document.getElementById(p + 'ModeBadge');
+  if (modeBadge) modeBadge.textContent = RADAR_MODE_LABEL[slot.mode] || slot.mode;
+  const dayBtn = document.getElementById(p + 'ModeDayBtn');
+  const closeBtn = document.getElementById(p + 'ModeCloseBtn');
+  if (dayBtn) dayBtn.classList.toggle('active', slot.mode === 'day');
+  if (closeBtn) closeBtn.classList.toggle('active', slot.mode === 'close');
+  if (!d) { list.innerHTML = '<div class="radar-empty">레이더 데이터를 불러오는 중...</div>'; return; }
+  const srcBadge = document.getElementById(p + 'SourceBadge');
+  if (srcBadge) srcBadge.textContent = '출처 · ' + (d.source || (isKr ? '네이버 금융' : '업비트'));
+  const stBadge = document.getElementById(p + 'StatusBadge');
+  if (stBadge) {
+    stBadge.textContent = '● ' + (d.liveAvailable ? (d.marketStatus || '실시간') : '실시간 불가');
+    stBadge.className = 'radar-badge ' + (d.liveAvailable ? 'green' : 'red');
+  }
+  const timeBadge = document.getElementById(p + 'TimeBadge');
+  if (timeBadge) timeBadge.textContent = '조회 시각 ' + radarTimeKst(d.fetchedAtKst) + (d.cached ? ' (캐시)' : '');
+  const dis = document.getElementById(p + 'Disclaimer');
+  if (dis && d.disclaimer) dis.textContent = d.disclaimer;
+
+  let html = '';
+  if (!d.liveAvailable) {
+    html += `<div class="radar-notice">⚠️ ${radarEsc(d.notice || '실시간 시세를 불러오지 못했습니다.')}</div>`;
+  } else if (d.notice) {
+    html += `<div class="radar-notice">ℹ️ ${radarEsc(d.notice)}</div>`;
+  }
+  if (d.liveAvailable && d.items && d.items.length) {
+    html += d.items.map(it => {
+      const up = Number(it.chgPct) >= 0;
+      const chgTxt = (up ? '+' : '') + Number(it.chgPct).toFixed(2) + '%';
+      const whyHtml = (it.why || []).map(line => {
+        const idx = String(line).indexOf(' — ');
+        if (idx > 0) {
+          return `<div class="radar-why-line"><b>${radarEsc(String(line).slice(0, idx))}</b><span>${radarEsc(String(line).slice(idx + 3))}</span></div>`;
+        }
+        return `<div class="radar-why-line"><span>${radarEsc(line)}</span></div>`;
+      }).join('');
+      return `<div class="radar-item ${it.rank === 1 ? 'top1' : ''}">
+        <div class="radar-lock"><b>🔒 VIP 회원 전용</b><span>실시간 단타 레이더 · 선정 종목 전체 공개</span></div>
+        <div class="radar-blur">
+          <div class="radar-item-hd">
+            <div>
+              <div class="radar-rank">TOP ${it.rank} · ${radarEsc(it.market || '')}</div>
+              <div class="radar-name">${radarEsc(it.name)}<span class="radar-code">${radarEsc(it.code)}</span></div>
+            </div>
+            <div>
+              <div class="radar-price">${radarEsc(it.priceText)}</div>
+              <div style="text-align:right; margin-top:2px;"><span class="chg-pill ${up ? 'up' : 'dn'}">${chgTxt}</span></div>
+            </div>
+          </div>
+          <div class="radar-stats">
+            <div class="radar-stat"><div class="k">${isKr ? '당일 거래대금' : '24시간 거래대금'}</div><div class="v">${radarEsc(it.valueText)}원</div></div>
+            <div class="radar-stat"><div class="k">당일 변동폭</div><div class="v">${Number(it.rangePct).toFixed(1)}%</div></div>
+            <div class="radar-stat"><div class="k">고점 대비 위치</div><div class="v">${Number(it.posPct).toFixed(1)}%</div></div>
+          </div>
+          <div class="radar-why">
+            <div class="radar-why-title">왜 잡혔나 (핵심 선정 이유)</div>
+            ${whyHtml}
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  } else if (d.liveAvailable) {
+    html += '<div class="radar-empty">지금 조건에 잡힌 종목이 없습니다. 잠시 후 새로고침해 주세요.</div>';
+  }
+  list.innerHTML = html;
+  applyRadarPreview();
+}
+
+window.addEventListener('storage', function(e) {
+  if (e.key === 'gsi_role' || e.key === 'gsi_spass' || e.key === 'gsi_sid') {
+    state.role = localStorage.getItem('gsi_role') || '';
+    state.passcode = localStorage.getItem('gsi_spass') || '';
+    state.staffId = localStorage.getItem('gsi_sid') || '';
+    syncMasterRadarLock();
+  }
+});
+
 (async function init() {
   updateTpSlVisBtn();
   bindChartPanZoom();
@@ -1918,6 +2250,7 @@ async function disableWebPush() {
   }
   await loadPresets();
   await checkLicense();
+  syncMasterRadarLock();
   renderSymbolStrip();
   updateLotsUI();
   selectSym('US100');
