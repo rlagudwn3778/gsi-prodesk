@@ -251,21 +251,24 @@ def row_to_dict(row):
     }
 
 
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+INDEX_HTML_PATH = os.path.join(BASE_DIR, "index.html")
+MANIFEST_PATH = os.path.join(BASE_DIR, "manifest.webmanifest")
 INDEX_HTML_CACHE = {"mtime": None, "html": ""}
 
 
 def _index_html():
     """index.html을 캐시하되 파일이 바뀌면 다시 읽는다."""
-    mtime = os.path.getmtime("index.html")
+    mtime = os.path.getmtime(INDEX_HTML_PATH)
     if INDEX_HTML_CACHE["mtime"] != mtime:
-        with open("index.html", "r", encoding="utf-8") as f:
+        with open(INDEX_HTML_PATH, "r", encoding="utf-8") as f:
             INDEX_HTML_CACHE["html"] = f.read()
         INDEX_HTML_CACHE["mtime"] = mtime
     return INDEX_HTML_CACHE["html"]
 
 
 def _manifest_dict(uid=""):
-    with open("manifest.webmanifest", "r", encoding="utf-8") as f:
+    with open(MANIFEST_PATH, "r", encoding="utf-8") as f:
         data = json.load(f)
     uid = (uid or "").strip()
     if uid:
