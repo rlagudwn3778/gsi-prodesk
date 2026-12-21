@@ -1745,7 +1745,7 @@ PREVIEW_BRIEF_EXAMPLE_HTML = '''
           <span class="radar-badge">투자금액 30,000,000원</span>
         </div>
         <div id="previewBriefBody" style="margin-top:9px; padding:10px 11px; border-radius:10px; background:rgba(229,193,88,0.08); border:1px solid var(--gold-border); font-size:12px; line-height:1.65; color:var(--text);">
-          지금 트론(378원)은 최근 5일째 377~386원 사이에서 힘겨루기 중이에요. 거래대금도 15.7억 수준으로 잠잠해서 아직 방향을 확 잡건 못한 흐름입니다.<br>
+          지금 트론(378원)은 최근 5일째 377~386원 사이에서 힘겨루기 중이에요. 거래대금도 15.7억 수준으로 잠잠해서 아직 방향을 확 잡진 못한 흐름입니다.<br>
           우선 385~386원 위를 거래량 실리면서 뚫어 주는지부터 보면 좋을 것 같아요. 거기 안착하면 400원대(30일 고점 426원)까지 시야가 열리거든요. 반대로 14일 평균인 374원이 밀리면 아래 350원 부근까지 열어 두고 느긋하게 지켜보는 구간입니다.<br>
           요즘처럼 지루한 장엔 조급해하지 마시고 위아래 핵심 자리만 체크해 보세요!
           <div style="margin-top:6px; font-size:10.5px; color:var(--muted);">※ 시황 참고용 의견이며 매매 지시·투자 자문이 아닙니다.</div>
