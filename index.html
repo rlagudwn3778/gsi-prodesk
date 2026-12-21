@@ -257,11 +257,46 @@
   .radar-why-title { font-size: 10.5px; font-weight: 800; color: var(--gold-strong); margin-bottom: 4px; }
   .radar-why-line { font-size: 11.5px; color: var(--text); line-height: 1.5; display: flex; gap: 5px; margin-top: 2px; }
   .radar-why-line b { color: var(--gold-strong); font-weight: 700; white-space: nowrap; }
-  .radar-guest .radar-blur { filter: blur(7px); opacity: 0.55; pointer-events: none; user-select: none; }
-  .radar-guest .radar-lock { display: flex; }
-  .radar-lock { display: none; position: absolute; inset: 0; z-index: 2; align-items: center; justify-content: center; flex-direction: column; text-align: center; padding: 10px; background: rgba(6,9,17,0.30); }
-  .radar-lock b { font-size: 12px; color: var(--gold-strong); font-weight: 800; }
-  .radar-lock span { font-size: 10.5px; color: var(--text); opacity: 0.9; margin-top: 2px; }
+  /* Lv.0~Lv.3 퀘스트 해제: 잠긴 종목은 전체 블러 없이 종목명·코드만 모자이크 */
+  .radar-name .masked-name, .radar-code.masked-code { filter: blur(5px); opacity: 0.62; user-select: none; pointer-events: none; }
+  .radar-unlock { display: inline-flex; align-items: center; gap: 3px; margin-top: 5px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--gold-border); background: var(--gold-dim); color: var(--gold-strong); font-size: 9.5px; font-weight: 800; cursor: pointer; font-family: inherit; }
+  .radar-item.locked { border-style: dashed; }
+  .quest-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+  .quest-btn { padding: 8px 4px; border-radius: 11px; border: 1px solid var(--border); background: var(--panel-2); color: var(--muted); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 1px; font-family: inherit; }
+  .quest-btn .lv { font-family: 'JetBrains Mono', monospace; font-size: 11.5px; font-weight: 800; }
+  .quest-btn .nm { font-size: 9.5px; font-weight: 700; opacity: 0.9; }
+  .quest-btn.active { background: linear-gradient(135deg, rgba(229,193,88,0.22), rgba(229,193,88,0.05)); border-color: var(--gold-border); color: var(--gold-strong); }
+  .quest-info { margin-top: 9px; padding: 8px 10px; border-radius: 10px; background: rgba(0,0,0,0.25); border: 1px solid var(--border); font-size: 11px; color: var(--text); line-height: 1.6; }
+  .quest-info b { color: var(--gold-strong); font-weight: 800; }
+  .quest-info .q-line { display: block; }
+  .quest-info .q-next { color: var(--gold-strong); font-weight: 700; margin-top: 3px; display: block; }
+  .quest-limit { margin-top: 7px; padding: 7px 10px; border-radius: 10px; background: var(--gold-dim); border: 1px solid var(--gold-border); font-size: 11px; color: var(--text); display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; align-items: center; }
+  .quest-limit b { color: var(--gold-strong); font-family: 'JetBrains Mono', monospace; font-weight: 800; }
+  .quest-limit b.used-up { color: var(--red); }
+  .rep-sub { font-size: 10.5px; color: var(--muted); margin: 2px 0 10px; line-height: 1.5; }
+  .rep-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 7px; }
+  .rep-grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; margin-bottom: 7px; }
+  .rep-grid .fld input, .rep-grid .fld select, .rep-grid3 .fld input { width: 100%; min-width: 0; font-family: 'JetBrains Mono', monospace; }
+  .rep-calc { font-size: 10px; color: var(--muted); margin-bottom: 9px; }
+  .rep-submit { width: 100%; padding: 12px; border-radius: 12px; border: none; background: linear-gradient(135deg, #f6d878, #d4af37); color: #171204; font-size: 13px; font-weight: 900; cursor: pointer; font-family: inherit; }
+  .rep-submit:disabled { opacity: 0.55; }
+  .rep-msg { margin-top: 8px; padding: 9px 11px; border-radius: 10px; font-size: 11.5px; font-weight: 700; line-height: 1.55; }
+  .rep-msg.ok { background: var(--green-dim); border: 1px solid rgba(16,185,129,0.35); color: #6ee7b7; }
+  .rep-msg.err { background: var(--red-dim); border: 1px solid rgba(244,63,94,0.35); color: #fda4af; }
+  .rep-queue-hd { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 14px 0 8px; padding-top: 10px; border-top: 1px dashed var(--border); }
+  .rep-queue-counts { font-size: 10px; color: var(--muted); font-weight: 700; margin-left: 4px; }
+  .rep-item { padding: 10px 11px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--border); margin-bottom: 7px; display: flex; flex-direction: column; gap: 6px; }
+  .rep-item-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .rep-sym { font-size: 13px; font-weight: 800; color: var(--text); }
+  .rep-sym .radar-code { margin-left: 4px; }
+  .rep-subline { font-size: 10.5px; color: var(--muted); margin-top: 1px; font-family: 'JetBrains Mono', monospace; }
+  .rep-badge { font-size: 10px; font-weight: 800; padding: 3px 8px; border-radius: 999px; white-space: nowrap; border: 1px solid var(--border); }
+  .rep-badge.wait { background: var(--gold-dim); color: var(--gold-strong); border-color: var(--gold-border); }
+  .rep-badge.check { background: rgba(56,189,248,0.14); color: #7dd3fc; border-color: rgba(56,189,248,0.4); }
+  .rep-badge.done { background: var(--green-dim); color: var(--green); border-color: rgba(16,185,129,0.35); }
+  .rep-note-input { width: 100%; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border); background: rgba(0,0,0,0.3); color: var(--text); font-size: 11.5px; outline: none; }
+  .rep-actions { display: flex; gap: 5px; flex-wrap: wrap; }
+  .rep-actions .mini-btn:disabled { opacity: 0.45; cursor: default; }
   .radar-empty { padding: 16px 12px; border-radius: 13px; background: var(--panel-2); border: 1px dashed var(--border); font-size: 12px; color: var(--muted); text-align: center; line-height: 1.6; }
   .radar-notice { padding: 10px 12px; border-radius: 12px; background: rgba(244,63,94,0.08); border: 1px solid rgba(244,63,94,0.35); color: #fda4af; font-size: 11.5px; line-height: 1.55; margin-bottom: 8px; }
   .radar-legend { font-size: 10px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
@@ -317,14 +352,20 @@
   </div>
 
   <div id="masterRadarView" class="radar-wrap" hidden>
-    <div class="card gold-card" style="padding:10px 12px;">
+    <!-- Lv.0~Lv.3 퀘스트 단계별 해제 (마스터 미리보기: 단계를 누르면 잠금 상태가 바로 바뀜) -->
+    <div class="card gold-card" id="radarQuestCard" style="padding:11px 12px;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-        <div style="font-size:11.5px; font-weight:800; color:var(--gold-strong);">🔎 노출 미리보기</div>
-        <div class="seg-row" style="margin-bottom:0; flex:1; min-width:200px;">
-          <button class="seg-btn active" id="radarPrevVipBtn" onclick="setRadarPreview('vip')">VIP 공개</button>
-          <button class="seg-btn" id="radarPrevGuestBtn" onclick="setRadarPreview('guest')">비회원(블러)</button>
-        </div>
+        <div style="font-size:12px; font-weight:800; color:var(--gold-strong);">🎮 퀘스트 단계별 해제 <span style="font-size:9.5px; color:var(--muted); font-weight:700;">(마스터 미리보기)</span></div>
+        <span class="radar-badge gold" id="radarQuestNowBadge">Lv.3 VIP</span>
       </div>
+      <div class="quest-bar" id="radarQuestBar">
+        <button class="quest-btn" id="radarQuestLv0" onclick="setRadarLevel('Lv.0')"><span class="lv">Lv.0</span><span class="nm">체험</span></button>
+        <button class="quest-btn" id="radarQuestLv1" onclick="setRadarLevel('Lv.1')"><span class="lv">Lv.1</span><span class="nm">입문</span></button>
+        <button class="quest-btn" id="radarQuestLv2" onclick="setRadarLevel('Lv.2')"><span class="lv">Lv.2</span><span class="nm">액티브</span></button>
+        <button class="quest-btn" id="radarQuestLv3" onclick="setRadarLevel('Lv.3')"><span class="lv">Lv.3</span><span class="nm">VIP</span></button>
+      </div>
+      <div class="quest-info" id="radarQuestInfo"></div>
+      <div class="quest-limit" id="radarQuestLimit"><span>📝 오늘 리포트 요청 한도 확인 중...</span></div>
     </div>
 
     <!-- 국내주식 히든 단타 레이더 -->
@@ -371,6 +412,35 @@
         <div class="radar-legend">※ 분봉·보조지표 없이 거래대금 쏠림, 당일 탄력(변동폭), 고점 대비 위치만으로 추린 참고 목록입니다.</div>
       </div>
       <div class="disclaimer" id="radarCoinDisclaimer">※ 본 레이더는 공개 시세 데이터를 기반으로 자동 요약한 참고 정보이며, 매매 추천·투자 권유가 아닙니다. 모든 매매 판단과 최종 책임은 본인에게 있습니다.</div>
+    </div>
+
+    <!-- 보유 종목 데이터 리포트 요청: 접수 폼 + 마스터 확인 큐 (마스터 전용 레이더 탭 하단) -->
+    <div class="card gold-card" id="radarReportCard">
+      <div class="radar-head">
+        <div class="radar-title">📝 보유 종목 데이터 리포트 요청</div>
+        <span class="radar-badge gold" id="radarReportLevelBadge">Lv.3 VIP · 1일 3건</span>
+      </div>
+      <div class="rep-sub">담당 전문가 확인 후 시황·주요 가격대 리포트 알림</div>
+      <div class="rep-grid">
+        <div class="fld"><label for="repMarket">시장</label>
+          <select id="repMarket"><option value="kr">국내주식</option><option value="coin">코인</option></select></div>
+        <div class="fld"><label for="repName">종목명</label>
+          <input id="repName" type="text" placeholder="예: 삼성전자 / 비트코인" maxlength="60"></div>
+      </div>
+      <div class="rep-grid3">
+        <div class="fld"><label for="repAvg">매수가</label><input id="repAvg" type="number" inputmode="decimal" min="0" step="any" placeholder="0" oninput="state.repAmountManual=false; calcRepAmount();"></div>
+        <div class="fld"><label for="repQty">수량</label><input id="repQty" type="number" inputmode="decimal" min="0" step="any" placeholder="0" oninput="state.repAmountManual=false; calcRepAmount();"></div>
+        <div class="fld"><label for="repAmount">투자금액</label><input id="repAmount" type="number" inputmode="decimal" min="0" step="any" placeholder="자동 계산" oninput="state.repAmountManual=true; updateRepCalcHint();"></div>
+      </div>
+      <div class="rep-calc" id="repCalcHint">투자금액 = 매수가 × 수량 (자동 계산 · 직접 입력도 가능)</div>
+      <button class="rep-submit" id="repSubmitBtn" onclick="submitRadarReport()">리포트 요청하기</button>
+      <div class="rep-msg" id="repMsg" hidden></div>
+      <div class="radar-legend" id="repDisclaimer">※ 참고용 시장 데이터·시황 브리핑이며, 개별 매매 지시나 투자 자문이 아닙니다. 투자 판단과 책임은 본인에게 있습니다.</div>
+      <div class="rep-queue-hd">
+        <div class="radar-why-title" style="margin:0;">🗂️ 마스터 접수 현황<span class="rep-queue-counts" id="radarReportCounts"></span></div>
+        <button class="radar-refresh" id="radarReportRefreshBtn" onclick="loadRadarReports(true)">🔄 새로고침</button>
+      </div>
+      <div id="radarReportList"><div class="radar-empty">접수된 리포트 요청이 없습니다.</div></div>
     </div>
   </div>
 
@@ -759,7 +829,8 @@ let state = {
   role: localStorage.getItem('gsi_role') || '',
   ownerStaff: '',
   catTab: 'futures',
-  radarPreview: 'vip',
+  radarLevel: (function () { try { var v = localStorage.getItem('gsi_radar_level'); return ['Lv.0', 'Lv.1', 'Lv.2', 'Lv.3'].indexOf(v) >= 0 ? v : 'Lv.3'; } catch (e) { return 'Lv.3'; } })(),
+  radarReports: { items: [], todayCount: 0, loaded: false, loading: false },
   radar: {
     kr: { mode: 'day', data: null, ts: 0, loading: false },
     coin: { mode: 'day', data: null, ts: 0, loading: false },
@@ -2031,6 +2102,39 @@ async function disableWebPush() {
    - 데이터는 X-Master-Pin 이 있어야만 서버(/api/master/radar/*)가 200 응답
    ====================================================================== */
 const RADAR_MODE_LABEL = { day: '장전/당일 포착', close: '장마감 최고 구간' };
+const RADAR_LEVEL_ORDER = ['Lv.0', 'Lv.1', 'Lv.2', 'Lv.3'];
+const RADAR_LEVELS = {
+  'Lv.0': { name: '체험', condition: '접속 즉시', limit: 0, next: 'Lv.1', nextCondition: '계좌 개설 또는 체험 신청',
+    benefit: '장마감 최고 구간 1위 완전 공개 · 나머지 종목은 수치 공개(종목명·코드만 모자이크) · 리포트 1일 0건' },
+  'Lv.1': { name: '입문', condition: '계좌 개설 또는 체험 신청', limit: 1, next: 'Lv.2', nextCondition: '첫 입금 또는 1랏 거래',
+    benefit: 'Lv.0 혜택 + 당일 포착 3위 1개 완전 공개 · 리포트 1일 1건' },
+  'Lv.2': { name: '액티브', condition: '첫 입금 또는 1랏 거래', limit: 2, next: 'Lv.3', nextCondition: '월 랏수 달성 또는 잔고 유지',
+    benefit: '당일 포착 TOP 1~3위 완전 공개 · 장전 브리핑 알림 · 리포트 1일 2건' },
+  'Lv.3': { name: 'VIP', condition: '월 랏수 달성 또는 잔고 유지', limit: 3, next: '', nextCondition: '',
+    benefit: 'TOP 1~6위 전 종목 완전 공개 · 장전·장마감 이중 알림 · 리포트 1일 3건' },
+};
+
+// 모드별로 '완전 공개(종목명·코드)'되는 순위. 나머지는 수치만 선명하게 보이고 종목명·코드만 모자이크.
+// 장마감 최고 구간: Lv.0 1위 → Lv.2 1~3위 → Lv.3 1~6위 / 당일 포착: Lv.1 3위 → Lv.2 1~3위 → Lv.3 1~6위
+function radarRevealRanks(level, mode) {
+  const lv = Math.max(0, Math.min(3, parseInt(String(level || '').replace(/\D/g, ''), 10) || 0));
+  if (mode !== 'close') {
+    if (lv >= 3) return [1, 2, 3, 4, 5, 6];
+    if (lv >= 2) return [1, 2, 3];
+    if (lv >= 1) return [3];
+    return [];
+  }
+  if (lv >= 3) return [1, 2, 3, 4, 5, 6];
+  if (lv >= 2) return [1, 2, 3];
+  return [1];
+}
+
+function radarUnlockLevel(mode, rank) {
+  for (let i = 0; i < RADAR_LEVEL_ORDER.length; i++) {
+    if (radarRevealRanks(RADAR_LEVEL_ORDER[i], mode).includes(rank)) return RADAR_LEVEL_ORDER[i];
+  }
+  return 'Lv.3';
+}
 
 function isMasterRadarAllowed() {
   return state.role === 'master' && !state.uid && !!state.passcode;
@@ -2056,11 +2160,18 @@ function syncMasterRadarLock() {
     view.hidden = true;
     fut.hidden = false;
     state.catTab = 'futures';
+    state.radarReports = { items: [], todayCount: 0, loaded: false, loading: false };
     ['kr', 'coin'].forEach(k => {
       if (state.radar && state.radar[k]) { state.radar[k].data = null; state.radar[k].ts = 0; state.radar[k].mode = 'day'; }
     });
     ['radarKrList', 'radarCoinList'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = '<div class="radar-empty">레이더 데이터를 불러오는 중...</div>'; });
     ['radarKrPanel', 'radarCoinPanel'].forEach(id => { const el = document.getElementById(id); if (el) el.hidden = true; });
+    const rl = document.getElementById('radarReportList');
+    if (rl) rl.innerHTML = '<div class="radar-empty">접수된 리포트 요청이 없습니다.</div>';
+    const rc = document.getElementById('radarReportCounts');
+    if (rc) rc.textContent = '';
+    const rm = document.getElementById('repMsg');
+    if (rm) rm.hidden = true;
     updateCatTabBtns();
     return;
   }
@@ -2089,27 +2200,51 @@ function switchCatTab(tab) {
   document.getElementById('radarCoinPanel').hidden = state.catTab !== 'coin';
   updateCatTabBtns();
   if (state.catTab === 'kr' || state.catTab === 'coin') {
-    applyRadarPreview();
+    renderRadarQuest();
+    loadRadarReports(false);
     const slot = state.radar[state.catTab];
     if (!slot.data || (Date.now() - slot.ts > 30000)) loadMasterRadar(state.catTab, false);
   }
 }
 
-function setRadarPreview(p) {
-  state.radarPreview = p === 'guest' ? 'guest' : 'vip';
-  applyRadarPreview();
+function setRadarLevel(level) {
+  if (!RADAR_LEVELS[level]) return;
+  state.radarLevel = level;
+  try { localStorage.setItem('gsi_radar_level', level); } catch (e) {}
+  renderRadarQuest();
+  ['kr', 'coin'].forEach(k => { if (state.radar[k] && state.radar[k].data) renderRadar(k); });
 }
 
-function applyRadarPreview() {
-  const guest = state.radarPreview === 'guest';
-  ['radarKrList', 'radarCoinList'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.classList.toggle('radar-guest', guest);
+function renderRadarQuest() {
+  const lvId = RADAR_LEVELS[state.radarLevel] ? state.radarLevel : 'Lv.3';
+  const lv = RADAR_LEVELS[lvId];
+  RADAR_LEVEL_ORDER.forEach(id => {
+    const b = document.getElementById('radarQuestLv' + id.replace(/\D/g, ''));
+    if (b) b.classList.toggle('active', id === lvId);
   });
-  const vb = document.getElementById('radarPrevVipBtn');
-  const gb = document.getElementById('radarPrevGuestBtn');
-  if (vb) vb.classList.toggle('active', !guest);
-  if (gb) gb.classList.toggle('active', guest);
+  const badge = document.getElementById('radarQuestNowBadge');
+  if (badge) badge.textContent = lvId + ' ' + lv.name;
+  const info = document.getElementById('radarQuestInfo');
+  if (info) {
+    const nextHtml = lv.next
+      ? `<span class="q-next">➡️ 다음 단계(${lv.next})까지: ${radarEsc(lv.nextCondition)}</span>`
+      : '<span class="q-next">🏆 최고 단계 달성 · TOP 1~6위 전 종목 공개</span>';
+    info.innerHTML = `<span class="q-line">✅ 현재 단계 달성 조건: <b>${radarEsc(lv.condition)}</b></span>`
+      + `<span class="q-line">🎁 오늘 열리는 것: ${radarEsc(lv.benefit)}</span>`
+      + nextHtml;
+  }
+  const used = Number((state.radarReports && state.radarReports.todayCount) || 0);
+  const limitEl = document.getElementById('radarQuestLimit');
+  if (limitEl) {
+    if (lv.limit <= 0) {
+      limitEl.innerHTML = `<span>📝 오늘 리포트 요청 한도 <b>0건</b></span><span>Lv.1(${radarEsc(RADAR_LEVELS['Lv.1'].condition)}) 달성 시 <b>1일 1건</b> 열림</span>`;
+    } else {
+      const rem = Math.max(0, lv.limit - used);
+      limitEl.innerHTML = `<span>📝 오늘 리포트 요청 한도 (${lvId} ${radarEsc(lv.name)}) <b>${used} / ${lv.limit}건 사용</b></span><span><b class="${rem > 0 ? '' : 'used-up'}">남은 ${rem}건</b></span>`;
+    }
+  }
+  const repBadge = document.getElementById('radarReportLevelBadge');
+  if (repBadge) repBadge.textContent = `${lvId} ${lv.name} · 1일 ${lv.limit}건`;
 }
 
 function setRadarMode(kind, mode) {
@@ -2189,9 +2324,12 @@ function renderRadar(kind) {
     html += `<div class="radar-notice">ℹ️ ${radarEsc(d.notice)}</div>`;
   }
   if (d.liveAvailable && d.items && d.items.length) {
+    const reveal = radarRevealRanks(state.radarLevel, slot.mode);
     html += d.items.map(it => {
       const up = Number(it.chgPct) >= 0;
       const chgTxt = (up ? '+' : '') + Number(it.chgPct).toFixed(2) + '%';
+      const isLocked = !reveal.includes(Number(it.rank));
+      const unlockLv = isLocked ? radarUnlockLevel(slot.mode, Number(it.rank)) : '';
       const whyHtml = (it.why || []).map(line => {
         const idx = String(line).indexOf(' — ');
         if (idx > 0) {
@@ -2199,28 +2337,29 @@ function renderRadar(kind) {
         }
         return `<div class="radar-why-line"><span>${radarEsc(line)}</span></div>`;
       }).join('');
-      return `<div class="radar-item ${it.rank === 1 ? 'top1' : ''}">
-        <div class="radar-lock"><b>🔒 VIP 회원 전용</b><span>실시간 단타 레이더 · 선정 종목 전체 공개</span></div>
-        <div class="radar-blur">
-          <div class="radar-item-hd">
-            <div>
-              <div class="radar-rank">TOP ${it.rank} · ${radarEsc(it.market || '')}</div>
-              <div class="radar-name">${radarEsc(it.name)}<span class="radar-code">${radarEsc(it.code)}</span></div>
-            </div>
-            <div>
-              <div class="radar-price">${radarEsc(it.priceText)}</div>
-              <div style="text-align:right; margin-top:2px;"><span class="chg-pill ${up ? 'up' : 'dn'}">${chgTxt}</span></div>
-            </div>
+      const nameHtml = isLocked
+        ? `<div class="radar-name locked"><span class="masked-name">${radarEsc(it.name)}</span><span class="radar-code masked-code">${radarEsc(it.code)}</span></div>
+           <button class="radar-unlock" onclick="setRadarLevel('${unlockLv}')" title="${unlockLv} 단계에서 종목명·코드가 열립니다">🔒 ${unlockLv} 해제</button>`
+        : `<div class="radar-name">${radarEsc(it.name)}<span class="radar-code">${radarEsc(it.code)}</span></div>`;
+      return `<div class="radar-item ${it.rank === 1 && !isLocked ? 'top1' : ''}${isLocked ? ' locked' : ''}">
+        <div class="radar-item-hd">
+          <div>
+            <div class="radar-rank">TOP ${it.rank} · ${radarEsc(it.market || '')}</div>
+            ${nameHtml}
           </div>
-          <div class="radar-stats">
-            <div class="radar-stat"><div class="k">${isKr ? '당일 거래대금' : '24시간 거래대금'}</div><div class="v">${radarEsc(it.valueText)}원</div></div>
-            <div class="radar-stat"><div class="k">당일 변동폭</div><div class="v">${Number(it.rangePct).toFixed(1)}%</div></div>
-            <div class="radar-stat"><div class="k">고점 대비 위치</div><div class="v">${Number(it.posPct).toFixed(1)}%</div></div>
+          <div>
+            <div class="radar-price">${radarEsc(it.priceText)}</div>
+            <div style="text-align:right; margin-top:2px;"><span class="chg-pill ${up ? 'up' : 'dn'}">${chgTxt}</span></div>
           </div>
-          <div class="radar-why">
-            <div class="radar-why-title">왜 잡혔나 (핵심 선정 이유)</div>
-            ${whyHtml}
-          </div>
+        </div>
+        <div class="radar-stats">
+          <div class="radar-stat"><div class="k">${isKr ? '당일 거래대금' : '24시간 거래대금'}</div><div class="v">${radarEsc(it.valueText)}원</div></div>
+          <div class="radar-stat"><div class="k">당일 변동폭</div><div class="v">${Number(it.rangePct).toFixed(1)}%</div></div>
+          <div class="radar-stat"><div class="k">고점 대비 위치</div><div class="v">${Number(it.posPct).toFixed(1)}%</div></div>
+        </div>
+        <div class="radar-why">
+          <div class="radar-why-title">왜 잡혔나 (핵심 선정 이유)</div>
+          ${whyHtml}
         </div>
       </div>`;
     }).join('');
@@ -2228,7 +2367,192 @@ function renderRadar(kind) {
     html += '<div class="radar-empty">지금 조건에 잡힌 종목이 없습니다. 잠시 후 새로고침해 주세요.</div>';
   }
   list.innerHTML = html;
-  applyRadarPreview();
+}
+
+/* ---------- 보유 종목 데이터 리포트 요청: 접수 폼 + 마스터 확인 큐 ---------- */
+
+function updateRepCalcHint() {
+  const hint = document.getElementById('repCalcHint');
+  if (!hint) return;
+  const a = parseFloat(document.getElementById('repAvg').value) || 0;
+  const q = parseFloat(document.getElementById('repQty').value) || 0;
+  const amt = parseFloat(document.getElementById('repAmount').value) || 0;
+  if (state.repAmountManual) {
+    hint.textContent = '투자금액 직접 입력 중 (매수가·수량을 바꾸면 자동 계산으로 돌아갑니다)';
+  } else if (a > 0 && q > 0) {
+    hint.textContent = `자동 계산: ${a.toLocaleString('ko-KR')} × ${q.toLocaleString('ko-KR')} = ${amt.toLocaleString('ko-KR')}`;
+  } else {
+    hint.textContent = '투자금액 = 매수가 × 수량 (자동 계산 · 직접 입력도 가능)';
+  }
+}
+
+function calcRepAmount() {
+  const a = parseFloat(document.getElementById('repAvg').value) || 0;
+  const q = parseFloat(document.getElementById('repQty').value) || 0;
+  const el = document.getElementById('repAmount');
+  if (a > 0 && q > 0) el.value = String(Math.round(a * q * 100) / 100);
+  else el.value = '';
+  updateRepCalcHint();
+}
+
+function repShowMsg(kind, text) {
+  const el = document.getElementById('repMsg');
+  if (!el) return;
+  el.hidden = false;
+  el.className = 'rep-msg ' + kind;
+  el.textContent = text;
+}
+
+async function loadRadarReports(force) {
+  if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
+  const slot = state.radarReports;
+  if (!slot || slot.loading) return;
+  if (slot.loaded && !force) return;
+  slot.loading = true;
+  const btn = document.getElementById('radarReportRefreshBtn');
+  if (btn) btn.disabled = true;
+  try {
+    const res = await fetch(`api/master/radar/reports?simulatedLevel=${encodeURIComponent(state.radarLevel)}`, { headers: { 'X-Master-Pin': state.passcode } });
+    if (res.status === 401) { syncMasterRadarLock(); return; }
+    const d = await res.json();
+    if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
+    if (d && d.ok) {
+      slot.items = d.items || [];
+      slot.todayCount = Number(d.todayCount || 0);
+      slot.loaded = true;
+      renderRadarQuest();
+      renderRadarReports();
+    }
+  } catch (e) {
+    repShowMsg('err', '⚠️ 접수 현황을 불러오지 못했습니다. 새로고침을 눌러 다시 시도해 주세요.');
+  } finally {
+    slot.loading = false;
+    if (btn) btn.disabled = false;
+  }
+}
+
+function radarReportMoney(n) {
+  return Number(n || 0).toLocaleString('ko-KR', { maximumFractionDigits: 2 });
+}
+
+function renderRadarReports() {
+  const box = document.getElementById('radarReportList');
+  if (!box) return;
+  const items = (state.radarReports && state.radarReports.items) || [];
+  const cntEl = document.getElementById('radarReportCounts');
+  if (cntEl) {
+    if (!items.length) { cntEl.textContent = ''; }
+    else {
+      const c = { '접수대기': 0, '확인중': 0, '알림완료': 0 };
+      items.forEach(it => { if (c[it.status] != null) c[it.status] += 1; });
+      cntEl.textContent = ` · 접수대기 ${c['접수대기']} · 확인중 ${c['확인중']} · 알림완료 ${c['알림완료']}`;
+    }
+  }
+  if (!items.length) {
+    box.innerHTML = '<div class="radar-empty">아직 접수된 리포트 요청이 없습니다. 위 폼에서 첫 요청을 넣어 보세요.</div>';
+    return;
+  }
+  box.innerHTML = items.map(it => {
+    const cls = it.status === '알림완료' ? 'done' : (it.status === '확인중' ? 'check' : 'wait');
+    const note = radarEsc(it.expertNote || '');
+    return `<div class="rep-item" id="repItem_${it.id}">
+      <div class="rep-item-hd">
+        <div>
+          <div class="rep-sym">${radarEsc(it.symbolName)}<span class="radar-code">${it.market === 'kr' ? '국내주식' : '코인'}</span></div>
+          <div class="rep-subline">매수가 ${radarReportMoney(it.avgPrice)} · 수량 ${radarReportMoney(it.qty)} · 투자금액 ${radarReportMoney(it.amount)}</div>
+          <div class="rep-subline">#${it.id} · ${radarEsc(it.createdAtKst)}</div>
+        </div>
+        <span class="rep-badge ${cls}">${radarEsc(it.status)}</span>
+      </div>
+      <input class="rep-note-input" id="repNote_${it.id}" type="text" placeholder="전문가 메모 (선택)" value="${note}" maxlength="500">
+      <div class="rep-actions">
+        <button class="mini-btn" onclick="updateRadarReportStatus(${it.id}, '접수대기')" ${it.status === '접수대기' ? 'disabled' : ''}>접수대기</button>
+        <button class="mini-btn" onclick="updateRadarReportStatus(${it.id}, '확인중')" ${it.status === '확인중' ? 'disabled' : ''}>확인중</button>
+        <button class="mini-btn" onclick="updateRadarReportStatus(${it.id}, '알림완료')" ${it.status === '알림완료' ? 'disabled' : ''}>알림완료</button>
+        <button class="mini-btn" onclick="saveRadarReportNote(${it.id})">메모 저장</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function updateRadarReportStatus(id, status) {
+  if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
+  const noteEl = document.getElementById('repNote_' + id);
+  const body = { id: id, status: status };
+  if (noteEl) body.expert_note = noteEl.value;
+  try {
+    const res = await fetch('api/master/radar/report/status', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Master-Pin': state.passcode },
+      body: JSON.stringify(body)
+    });
+    if (res.status === 401) { syncMasterRadarLock(); return; }
+    const d = await res.json();
+    if (d && d.ok && d.item) {
+      const list = (state.radarReports && state.radarReports.items) || [];
+      const idx = list.findIndex(x => x.id === d.item.id);
+      if (idx >= 0) list[idx] = d.item; else await loadRadarReports(true);
+      renderRadarReports();
+      repShowMsg('ok', `✅ #${d.item.id} ${d.item.symbolName} → ${d.item.status} 로 변경되었습니다.`);
+    } else {
+      repShowMsg('err', '⚠️ ' + ((d && d.error) || '상태를 변경하지 못했습니다.'));
+    }
+  } catch (e) {
+    repShowMsg('err', '⚠️ 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+  }
+}
+
+function saveRadarReportNote(id) {
+  const list = (state.radarReports && state.radarReports.items) || [];
+  const it = list.find(x => x.id === id);
+  if (it) updateRadarReportStatus(id, it.status);
+}
+
+async function submitRadarReport() {
+  if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
+  const btn = document.getElementById('repSubmitBtn');
+  const market = document.getElementById('repMarket').value;
+  const name = document.getElementById('repName').value.trim();
+  const avg = parseFloat(document.getElementById('repAvg').value);
+  const qty = parseFloat(document.getElementById('repQty').value);
+  const amount = parseFloat(document.getElementById('repAmount').value);
+  if (!name) { repShowMsg('err', '종목명을 입력해 주세요.'); return; }
+  if (!(avg > 0)) { repShowMsg('err', '매수가를 0보다 큰 숫자로 입력해 주세요.'); return; }
+  if (!(qty > 0)) { repShowMsg('err', '수량을 0보다 큰 숫자로 입력해 주세요.'); return; }
+  btn.disabled = true;
+  btn.textContent = '⏳ 접수 중...';
+  try {
+    const payload = { market: market, symbol_name: name, avg_price: avg, qty: qty, simulatedLevel: state.radarLevel };
+    if (amount > 0) payload.amount = amount;
+    const res = await fetch('api/master/radar/report', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Master-Pin': state.passcode },
+      body: JSON.stringify(payload)
+    });
+    if (res.status === 401) { syncMasterRadarLock(); return; }
+    const d = await res.json();
+    if (d && d.ok) {
+      const total = Number(d.todayCount != null ? d.todayCount : (state.radarReports.todayCount + 1));
+      state.radarReports.todayCount = total;
+      repShowMsg('ok', `✅ ${d.message} · 남은 일일 한도 ${d.remaining}건 (${d.level})`);
+      document.getElementById('repName').value = '';
+      document.getElementById('repAvg').value = '';
+      document.getElementById('repQty').value = '';
+      document.getElementById('repAmount').value = '';
+      state.repAmountManual = false;
+      updateRepCalcHint();
+      renderRadarQuest();
+      await loadRadarReports(true);
+    } else {
+      repShowMsg('err', '⚠️ ' + ((d && d.error) || '접수하지 못했습니다.'));
+      renderRadarQuest();
+    }
+  } catch (e) {
+    repShowMsg('err', '⚠️ 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '리포트 요청하기';
+  }
 }
 
 window.addEventListener('storage', function(e) {

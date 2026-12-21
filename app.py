@@ -2038,6 +2038,220 @@ def master_radar_kr():
     return _radar_respond("kr")
 
 
+# ===========================================================================
+# MASTER-ONLY QUEST LEVELS (Lv.0~Lv.3) + 보유 종목 데이터 리포트 요청
+# - 신규 API 3개 모두 첫 줄에서 _radar_guard() (X-Master-Pin == MASTER_PIN) 401 검증
+# - 자본시장법 완화: '종목 추천/매매 지시/수익 보장' 표현 없이 '보유 종목 데이터 리포트 요청'
+# - stock_reports 테이블은 이 기능 전용 연결(_report_conn)에서 lazy 생성 (기존 DB 로직 무수정)
+# - 원복: 이 커밋을 git revert 1회 하면 기존 화면·API와 무관하게 제거됨
+# ===========================================================================
+RADAR_QUEST = [
+    {"id": "Lv.0", "name": "체험", "condition": "접속 즉시", "reportLimit": 0,
+     "benefit": "장마감 최고 구간 1위 완전 공개 · 나머지 종목은 수치 공개(종목명·코드만 모자이크) · 리포트 1일 0건",
+     "next": "Lv.1", "nextCondition": "계좌 개설 또는 체험 신청"},
+    {"id": "Lv.1", "name": "입문", "condition": "계좌 개설 또는 체험 신청", "reportLimit": 1,
+     "benefit": "Lv.0 혜택 + 당일 포착 3위 1개 완전 공개 · 리포트 1일 1건",
+     "next": "Lv.2", "nextCondition": "첫 입금 또는 1랏 거래"},
+    {"id": "Lv.2", "name": "액티브", "condition": "첫 입금 또는 1랏 거래", "reportLimit": 2,
+     "benefit": "당일 포착 TOP 1~3위 완전 공개 · 장전 브리핑 알림 · 리포트 1일 2건",
+     "next": "Lv.3", "nextCondition": "월 랏수 달성 또는 잔고 유지"},
+    {"id": "Lv.3", "name": "VIP", "condition": "월 랏수 달성 또는 잔고 유지", "reportLimit": 3,
+     "benefit": "TOP 1~6위 전 종목 완전 공개 · 장전·장마감 이중 알림 · 리포트 1일 3건",
+     "next": "", "nextCondition": ""},
+]
+RADAR_QUEST_BY_ID = {q["id"]: q for q in RADAR_QUEST}
+REPORT_STATUSES = ("접수대기", "확인중", "알림완료")
+REPORT_DONE_MSG = "접수가 완료되었습니다. 담당 전문가 확인 후 알림으로 회신드립니다."
+REPORT_DISCLAIMER = "참고용 시장 데이터·시황 브리핑이며, 개별 매매 지시나 투자 자문이 아닙니다. 투자 판단과 책임은 본인에게 있습니다."
+REPORT_TABLE_SQL = """
+CREATE TABLE IF NOT EXISTS stock_reports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    market TEXT NOT NULL DEFAULT 'kr',
+    symbol_name TEXT NOT NULL,
+    avg_price REAL NOT NULL DEFAULT 0,
+    qty REAL NOT NULL DEFAULT 0,
+    amount REAL NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT '접수대기',
+    expert_note TEXT NOT NULL DEFAULT '',
+    created_at_kst TEXT NOT NULL,
+    date_kst TEXT NOT NULL
+)
+"""
+
+
+def _radar_level_id(v, default="Lv.3"):
+    s = str(v if v is not None else "").strip().lower().replace(" ", "")
+    s = s.replace("레벨", "lv").replace("level", "lv")
+    m = re.match(r"^lv\.?([0-3])$", s)
+    if m:
+        return "Lv." + m.group(1)
+    if s in ("0", "1", "2", "3"):
+        return "Lv." + s
+    alias = {"체험": "Lv.0", "입문": "Lv.1", "액티브": "Lv.2", "vip": "Lv.3"}
+    return alias.get(s, default)
+
+
+def _report_conn():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    conn.execute(REPORT_TABLE_SQL)
+    return conn
+
+
+def _report_row_dict(row):
+    return {
+        "id": row["id"],
+        "market": row["market"],
+        "marketLabel": "국내주식" if row["market"] == "kr" else "코인",
+        "symbolName": row["symbol_name"],
+        "avgPrice": row["avg_price"],
+        "qty": row["qty"],
+        "amount": row["amount"],
+        "status": row["status"],
+        "expertNote": row["expert_note"] or "",
+        "createdAtKst": row["created_at_kst"],
+        "dateKst": row["date_kst"],
+    }
+
+
+def _report_next_hint(level_id):
+    q = RADAR_QUEST_BY_ID.get(level_id) or {}
+    nxt = RADAR_QUEST_BY_ID.get(q.get("next") or "")
+    if not nxt:
+        return ""
+    return f"다음 단계 {nxt['id']}({nxt['name']}: {nxt['condition']}) 달성 시 1일 {nxt['reportLimit']}건으로 늘어납니다."
+
+
+@app.post("/api/master/radar/report")
+def master_radar_report_create():
+    denied = _radar_guard()
+    if denied:
+        return denied
+    data = request.get_json(silent=True) or {}
+    market_raw = str(data.get("market") or "").strip().lower()
+    if market_raw in ("kr", "국내주식", "주식", "stock"):
+        market = "kr"
+    elif market_raw in ("coin", "코인", "crypto"):
+        market = "coin"
+    else:
+        return jsonify(ok=False, error="시장은 국내주식(kr) 또는 코인(coin) 중에서 선택해 주세요."), 400
+    name = str(data.get("symbol_name") if data.get("symbol_name") is not None else (data.get("symbolName") or "")).strip()
+    if not name:
+        return jsonify(ok=False, error="종목명을 입력해 주세요."), 400
+    if len(name) > 60:
+        return jsonify(ok=False, error="종목명은 60자 이하로 입력해 주세요."), 400
+    avg = _radar_num(data.get("avg_price") if data.get("avg_price") is not None else data.get("avgPrice"))
+    qty = _radar_num(data.get("qty"))
+    amount = _radar_num(data.get("amount"))
+    if avg is None or avg <= 0:
+        return jsonify(ok=False, error="매수가는 0보다 큰 숫자로 입력해 주세요."), 400
+    if qty is None or qty <= 0:
+        return jsonify(ok=False, error="수량은 0보다 큰 숫자로 입력해 주세요."), 400
+    if amount is None or amount <= 0:
+        amount = avg * qty
+    avg = round(avg, 4)
+    qty = round(qty, 4)
+    amount = round(amount, 2)
+    level_id = _radar_level_id(
+        data.get("simulatedLevel") if data.get("simulatedLevel") is not None else data.get("level"),
+        default="Lv.3",
+    )
+    level = RADAR_QUEST_BY_ID[level_id]
+    limit = int(level["reportLimit"])
+    now = datetime.now(KST)
+    date_kst = now.strftime("%Y-%m-%d")
+    created_at = now.strftime("%Y-%m-%d %H:%M:%S KST")
+    conn = _report_conn()
+    try:
+        used = conn.execute("SELECT COUNT(*) FROM stock_reports WHERE date_kst = ?", (date_kst,)).fetchone()[0]
+        if limit <= 0:
+            return jsonify(
+                ok=False, code="level_locked", level=level_id, limit=0, used=used, remaining=0,
+                nextLevel="Lv.1", nextCondition=RADAR_QUEST_BY_ID["Lv.1"]["condition"],
+                error="Lv.0(체험) 단계에서는 보유 종목 데이터 리포트를 요청할 수 없습니다. 계좌 개설 또는 체험 신청(Lv.1) 후 1일 1건이 열립니다.",
+            ), 403
+        if used >= limit:
+            return jsonify(
+                ok=False, code="daily_limit", level=level_id, limit=limit, used=used, remaining=0,
+                error=f"오늘 리포트 요청 한도({limit}건)를 모두 사용했습니다. " + _report_next_hint(level_id),
+            ), 429
+        cur = conn.execute(
+            "INSERT INTO stock_reports (market, symbol_name, avg_price, qty, amount, status, expert_note, created_at_kst, date_kst) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (market, name, avg, qty, amount, REPORT_STATUSES[0], "", created_at, date_kst),
+        )
+        conn.commit()
+        row = conn.execute("SELECT * FROM stock_reports WHERE id = ?", (cur.lastrowid,)).fetchone()
+        used_after = used + 1
+        return jsonify(
+            ok=True, message=REPORT_DONE_MSG, item=_report_row_dict(row),
+            level=level_id, limit=limit, used=used_after, remaining=max(0, limit - used_after),
+            todayCount=used_after, dateKst=date_kst, disclaimer=REPORT_DISCLAIMER,
+        )
+    finally:
+        conn.close()
+
+
+@app.get("/api/master/radar/reports")
+def master_radar_reports():
+    denied = _radar_guard()
+    if denied:
+        return denied
+    level_id = _radar_level_id(request.args.get("simulatedLevel"), default="Lv.3")
+    limit = int(RADAR_QUEST_BY_ID[level_id]["reportLimit"])
+    now = datetime.now(KST)
+    date_kst = now.strftime("%Y-%m-%d")
+    conn = _report_conn()
+    try:
+        rows = conn.execute("SELECT * FROM stock_reports ORDER BY id DESC LIMIT 30").fetchall()
+        today_count = conn.execute("SELECT COUNT(*) FROM stock_reports WHERE date_kst = ?", (date_kst,)).fetchone()[0]
+        total = conn.execute("SELECT COUNT(*) FROM stock_reports").fetchone()[0]
+        counts = {s: 0 for s in REPORT_STATUSES}
+        for r in conn.execute("SELECT status, COUNT(*) AS c FROM stock_reports GROUP BY status").fetchall():
+            if r["status"] in counts:
+                counts[r["status"]] = r["c"]
+    finally:
+        conn.close()
+    return jsonify(
+        ok=True, items=[_report_row_dict(r) for r in rows], total=total, todayCount=today_count,
+        dateKst=date_kst, counts=counts, statuses=list(REPORT_STATUSES),
+        level=level_id, limit=limit, remaining=max(0, limit - today_count),
+        levels=RADAR_QUEST, disclaimer=REPORT_DISCLAIMER, message=REPORT_DONE_MSG,
+    )
+
+
+@app.post("/api/master/radar/report/status")
+def master_radar_report_status():
+    denied = _radar_guard()
+    if denied:
+        return denied
+    data = request.get_json(silent=True) or {}
+    try:
+        rid = int(data.get("id"))
+    except Exception:
+        return jsonify(ok=False, error="상태를 변경할 리포트 id가 필요합니다."), 400
+    status = str(data.get("status") or "").strip()
+    if status not in REPORT_STATUSES:
+        return jsonify(ok=False, error="상태는 접수대기 / 확인중 / 알림완료 중 하나여야 합니다."), 400
+    has_note = ("expert_note" in data) or ("expertNote" in data)
+    note_raw = data.get("expert_note") if "expert_note" in data else data.get("expertNote")
+    note = str(note_raw or "").strip()[:500]
+    conn = _report_conn()
+    try:
+        row = conn.execute("SELECT * FROM stock_reports WHERE id = ?", (rid,)).fetchone()
+        if not row:
+            return jsonify(ok=False, error="해당 리포트 요청을 찾을 수 없습니다."), 404
+        if has_note:
+            conn.execute("UPDATE stock_reports SET status = ?, expert_note = ? WHERE id = ?", (status, note, rid))
+        else:
+            conn.execute("UPDATE stock_reports SET status = ? WHERE id = ?", (status, rid))
+        conn.commit()
+        row = conn.execute("SELECT * FROM stock_reports WHERE id = ?", (rid,)).fetchone()
+    finally:
+        conn.close()
+    return jsonify(ok=True, message="상태가 변경되었습니다.", item=_report_row_dict(row))
+
+
 if not os.environ.get("GSI_DISABLE_WATCHER"):
     threading.Thread(target=_push_watcher_loop, daemon=True).start()
 
