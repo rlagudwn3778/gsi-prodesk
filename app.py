@@ -2122,6 +2122,149 @@ def _report_next_hint(level_id):
     return f"다음 단계 {nxt['id']}({nxt['name']}: {nxt['condition']}) 달성 시 1일 {nxt['reportLimit']}건으로 늘어납니다."
 
 
+# ---------------------------------------------------------------------------
+# 방향성 브리핑 알림 루프 (마스터 전용)
+# - 접수 즉시: 캡틴 개인 텔레그램으로만 알림 (기존 직원/고객 방·대상과 완전 분리)
+# - 알림완료: push_subscriptions 의 actor='MASTER' 구독 기기로만 웹푸시
+# - 비밀값은 환경변수에서만 읽고 코드/로그/응답에 절대 노출하지 않음
+# ---------------------------------------------------------------------------
+REPORT_PUSH_DEFAULT_BODY = "요청하신 종목의 향후 흐름·시나리오 브리핑이 등록되었습니다. 눌러서 확인해 주세요."
+REPORT_PUSH_TAG_PREFIX = "gsi-brief-"
+REPORT_PUSH_URL = "/?tab=radar"
+
+
+def _master_telegram_creds():
+    token = (os.environ.get("TELEGRAM_BOT_TOKEN") or os.environ.get("GSI_TELEGRAM_BOT_TOKEN") or "").strip()
+    chat_id = (os.environ.get("MASTER_TELEGRAM_CHAT_ID") or os.environ.get("GSI_MASTER_TELEGRAM_CHAT_ID") or "").strip()
+    return token, chat_id
+
+
+def _master_telegram_status():
+    token, chat_id = _master_telegram_creds()
+    missing = []
+    if not token:
+        missing.append("TELEGRAM_BOT_TOKEN")
+    if not chat_id:
+        missing.append("MASTER_TELEGRAM_CHAT_ID")
+    return {"configured": not missing, "missing": missing, "tokenSet": bool(token), "chatIdSet": bool(chat_id)}
+
+
+def _report_fmt_num(n):
+    try:
+        f = float(n)
+        if f == int(f):
+            return f"{int(f):,}"
+        return f"{f:,.2f}".rstrip("0").rstrip(".")
+    except Exception:
+        return str(n)
+
+
+def _master_telegram_send(text):
+    """캡틴 개인 chat_id 로만 전송. (ok, reason) 반환. reason 에는 토큰을 절대 싣지 않는다."""
+    token, chat_id = _master_telegram_creds()
+    if not token and not chat_id:
+        return False, "텔레그램 환경변수 미설정 (TELEGRAM_BOT_TOKEN, MASTER_TELEGRAM_CHAT_ID)"
+    if not token:
+        return False, "TELEGRAM_BOT_TOKEN 환경변수 미설정"
+    if not chat_id:
+        return False, "MASTER_TELEGRAM_CHAT_ID 환경변수 미설정"
+    try:
+        resp = requests.post(
+            f"https://api.telegram.org/bot{token}/sendMessage",
+            json={"chat_id": chat_id, "text": text, "disable_web_page_preview": True},
+            timeout=8,
+        )
+        try:
+            body = resp.json()
+        except Exception:
+            body = {}
+        if resp.status_code == 200 and body.get("ok"):
+            return True, "sent"
+        desc = str(body.get("description") or "").strip()[:120]
+        return False, f"telegram api error ({resp.status_code})" + (f": {desc}" if desc else "")
+    except Exception as e:
+        # 예외 메시지에는 bot URL(토큰 포함)이 들어갈 수 있으므로 클래스 이름만 남긴다
+        return False, f"telegram request failed ({type(e).__name__})"
+
+
+def _master_telegram_notify_report(item):
+    market_label = "국내주식" if item.get("market") == "kr" else "코인"
+    note = (item.get("expertNote") or "").strip()
+    text = (
+        "🔔 [GSI Pro-Desk] 보유 종목 방향성 브리핑 요청 접수\n"
+        "\n"
+        f"▪ 시장: {market_label}\n"
+        f"▪ 종목명: {item.get('symbolName', '')}\n"
+        f"▪ 매수가: {_report_fmt_num(item.get('avgPrice'))}\n"
+        f"▪ 수량: {_report_fmt_num(item.get('qty'))}\n"
+        f"▪ 금액: {_report_fmt_num(item.get('amount'))}\n"
+        f"▪ 메모: {note or '없음'}\n"
+        f"▪ 요청 ID: #{item.get('id')}\n"
+        f"▪ 시각: {item.get('createdAtKst', '')}\n"
+        "\n"
+        "마스터 확인 큐에서 시나리오 브리핑 작성 후 [알림완료]를 눌러 주세요."
+    )
+    return _master_telegram_send(text)
+
+
+def _master_push_devices_count():
+    conn = get_db()
+    try:
+        return conn.execute("SELECT COUNT(*) FROM push_subscriptions WHERE actor='MASTER' AND enabled=1").fetchone()[0]
+    finally:
+        conn.close()
+
+
+def _push_master_report_notice(item):
+    """알림완료된 브리핑을 마스터(actor='MASTER') 구독 기기로만 웹푸시 발송."""
+    out = {"pushAttempted": 0, "pushSent": 0, "pushFailed": 0, "pushReason": ""}
+    conn = get_db()
+    try:
+        subs = conn.execute("SELECT * FROM push_subscriptions WHERE actor='MASTER' AND enabled=1").fetchall()
+    finally:
+        conn.close()
+    if not subs:
+        out["pushReason"] = "구독된 마스터 기기 없음"
+        return out
+    market_label = "국내주식" if item.get("market") == "kr" else "코인"
+    title = f"[GSI] {market_label} · {item.get('symbolName', '')} 방향성 브리핑 도착"
+    note = (item.get("expertNote") or "").strip()
+    body = note[:120] if note else REPORT_PUSH_DEFAULT_BODY
+    tag = f"{REPORT_PUSH_TAG_PREFIX}{item.get('id')}"
+    for sub in subs:
+        out["pushAttempted"] += 1
+        try:
+            ok, err = send_web_push(sub["sub_json"], title, body, url=REPORT_PUSH_URL, tag=tag)
+        except Exception:
+            ok, err = False, (None, "exception")
+        if ok:
+            out["pushSent"] += 1
+        else:
+            out["pushFailed"] += 1
+            if err and err[0] in (404, 410):
+                c2 = get_db()
+                c2.execute("DELETE FROM push_subscriptions WHERE id=?", (sub["id"],))
+                c2.commit()
+                c2.close()
+    if out["pushSent"] == 0 and out["pushFailed"] > 0:
+        out["pushReason"] = "마스터 기기 웹푸시 전송 실패"
+    return out
+
+
+@app.post("/api/master/radar/notify/test")
+def master_radar_notify_test():
+    denied = _radar_guard()
+    if denied:
+        return denied
+    ok, reason = _master_telegram_send("🔔 [GSI Pro-Desk] 마스터 텔레그램 알림 테스트 발송입니다.")
+    st = _master_telegram_status()
+    return jsonify(
+        ok=True, telegramNotified=ok, telegramReason=reason,
+        telegramConfigured=st["configured"], telegramMissing=st["missing"],
+        masterPushDevices=_master_push_devices_count(),
+    )
+
+
 @app.post("/api/master/radar/report")
 def master_radar_report_create():
     denied = _radar_guard()
@@ -2183,13 +2326,16 @@ def master_radar_report_create():
         conn.commit()
         row = conn.execute("SELECT * FROM stock_reports WHERE id = ?", (cur.lastrowid,)).fetchone()
         used_after = used + 1
-        return jsonify(
-            ok=True, message=REPORT_DONE_MSG, item=_report_row_dict(row),
-            level=level_id, limit=limit, used=used_after, remaining=max(0, limit - used_after),
-            todayCount=used_after, dateKst=date_kst, disclaimer=REPORT_DISCLAIMER,
-        )
+        item = _report_row_dict(row)
     finally:
         conn.close()
+    tg_ok, tg_reason = _master_telegram_notify_report(item)
+    return jsonify(
+        ok=True, message=REPORT_DONE_MSG, item=item,
+        level=level_id, limit=limit, used=used_after, remaining=max(0, limit - used_after),
+        todayCount=used_after, dateKst=date_kst, disclaimer=REPORT_DISCLAIMER,
+        telegramNotified=tg_ok, telegramReason=tg_reason,
+    )
 
 
 @app.get("/api/master/radar/reports")
@@ -2212,11 +2358,14 @@ def master_radar_reports():
                 counts[r["status"]] = r["c"]
     finally:
         conn.close()
+    tg = _master_telegram_status()
     return jsonify(
         ok=True, items=[_report_row_dict(r) for r in rows], total=total, todayCount=today_count,
         dateKst=date_kst, counts=counts, statuses=list(REPORT_STATUSES),
         level=level_id, limit=limit, remaining=max(0, limit - today_count),
         levels=RADAR_QUEST, disclaimer=REPORT_DISCLAIMER, message=REPORT_DONE_MSG,
+        telegramConfigured=tg["configured"], telegramMissing=tg["missing"],
+        masterPushDevices=_master_push_devices_count(), pushDefaultBody=REPORT_PUSH_DEFAULT_BODY,
     )
 
 
@@ -2241,6 +2390,7 @@ def master_radar_report_status():
         row = conn.execute("SELECT * FROM stock_reports WHERE id = ?", (rid,)).fetchone()
         if not row:
             return jsonify(ok=False, error="해당 방향성 브리핑 요청을 찾을 수 없습니다."), 404
+        prev_status = row["status"]
         if has_note:
             conn.execute("UPDATE stock_reports SET status = ?, expert_note = ? WHERE id = ?", (status, note, rid))
         else:
@@ -2249,7 +2399,15 @@ def master_radar_report_status():
         row = conn.execute("SELECT * FROM stock_reports WHERE id = ?", (rid,)).fetchone()
     finally:
         conn.close()
-    return jsonify(ok=True, message="상태가 변경되었습니다.", item=_report_row_dict(row))
+    item = _report_row_dict(row)
+    push_info = {"pushAttempted": 0, "pushSent": 0, "pushFailed": 0, "pushReason": ""}
+    if status == "알림완료":
+        force_push = bool(data.get("force_push") or data.get("forcePush") or data.get("resend_push"))
+        if prev_status == "알림완료" and not force_push:
+            push_info["pushReason"] = "이미 알림완료 처리된 요청 (중복 발송 생략 · force_push=1로 재발송)"
+        else:
+            push_info = _push_master_report_notice(item)
+    return jsonify(ok=True, message="상태가 변경되었습니다.", item=item, **push_info)
 
 
 @app.post("/api/master/radar/report/delete")
