@@ -2039,30 +2039,30 @@ def master_radar_kr():
 
 
 # ===========================================================================
-# MASTER-ONLY QUEST LEVELS (Lv.0~Lv.3) + 보유 종목 데이터 리포트 요청
+# MASTER-ONLY QUEST LEVELS (Lv.0~Lv.3) + 보유 종목 방향성 브리핑 요청
 # - 신규 API 3개 모두 첫 줄에서 _radar_guard() (X-Master-Pin == MASTER_PIN) 401 검증
-# - 자본시장법 완화: '종목 추천/매매 지시/수익 보장' 표현 없이 '보유 종목 데이터 리포트 요청'
+# - 자본시장법 완화: '종목 추천/매매 지시/수익 보장' 표현 없이 '보유 종목 방향성 브리핑 요청'
 # - stock_reports 테이블은 이 기능 전용 연결(_report_conn)에서 lazy 생성 (기존 DB 로직 무수정)
 # - 원복: 이 커밋을 git revert 1회 하면 기존 화면·API와 무관하게 제거됨
 # ===========================================================================
 RADAR_QUEST = [
     {"id": "Lv.0", "name": "체험", "condition": "접속 즉시", "reportLimit": 0,
-     "benefit": "장마감 최고 구간 1위 완전 공개 · 나머지 종목은 수치 공개(종목명·코드만 모자이크) · 리포트 1일 0건",
+     "benefit": "장마감 최고 구간 1위 완전 공개 · 나머지 종목은 수치 공개(종목명·코드만 모자이크) · 방향성 브리핑 1일 0건",
      "next": "Lv.1", "nextCondition": "계좌 개설 또는 체험 신청"},
     {"id": "Lv.1", "name": "입문", "condition": "계좌 개설 또는 체험 신청", "reportLimit": 1,
-     "benefit": "Lv.0 혜택 + 당일 포착 3위 1개 완전 공개 · 리포트 1일 1건",
+     "benefit": "Lv.0 혜택 + 당일 포착 3위 1개 완전 공개 · 방향성 브리핑 1일 1건",
      "next": "Lv.2", "nextCondition": "첫 입금 또는 1랏 거래"},
     {"id": "Lv.2", "name": "액티브", "condition": "첫 입금 또는 1랏 거래", "reportLimit": 2,
-     "benefit": "당일 포착 TOP 1~3위 완전 공개 · 장전 브리핑 알림 · 리포트 1일 2건",
+     "benefit": "당일 포착 TOP 1~3위 완전 공개 · 장전 브리핑 알림 · 방향성 브리핑 1일 2건",
      "next": "Lv.3", "nextCondition": "월 랏수 달성 또는 잔고 유지"},
     {"id": "Lv.3", "name": "VIP", "condition": "월 랏수 달성 또는 잔고 유지", "reportLimit": 3,
-     "benefit": "TOP 1~6위 전 종목 완전 공개 · 장전·장마감 이중 알림 · 리포트 1일 3건",
+     "benefit": "TOP 1~6위 전 종목 완전 공개 · 장전·장마감 이중 알림 · 방향성 브리핑 1일 3건",
      "next": "", "nextCondition": ""},
 ]
 RADAR_QUEST_BY_ID = {q["id"]: q for q in RADAR_QUEST}
 REPORT_STATUSES = ("접수대기", "확인중", "알림완료")
-REPORT_DONE_MSG = "접수가 완료되었습니다. 담당 전문가 확인 후 알림으로 회신드립니다."
-REPORT_DISCLAIMER = "참고용 시장 데이터·시황 브리핑이며, 개별 매매 지시나 투자 자문이 아닙니다. 투자 판단과 책임은 본인에게 있습니다."
+REPORT_DONE_MSG = "접수가 완료되었습니다. 담당 전문가 확인 후 종목의 향후 흐름·시나리오 브리핑을 알림으로 드립니다."
+REPORT_DISCLAIMER = "향후 시장 흐름에 대한 참고용 시나리오 브리핑이며, 개별 매매 지시나 투자 자문이 아닙니다. 투자 판단과 책임은 본인에게 있습니다."
 REPORT_TABLE_SQL = """
 CREATE TABLE IF NOT EXISTS stock_reports (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -2168,12 +2168,12 @@ def master_radar_report_create():
             return jsonify(
                 ok=False, code="level_locked", level=level_id, limit=0, used=used, remaining=0,
                 nextLevel="Lv.1", nextCondition=RADAR_QUEST_BY_ID["Lv.1"]["condition"],
-                error="Lv.0(체험) 단계에서는 보유 종목 데이터 리포트를 요청할 수 없습니다. 계좌 개설 또는 체험 신청(Lv.1) 후 1일 1건이 열립니다.",
+                error="Lv.0(체험) 단계에서는 보유 종목 방향성 브리핑을 요청할 수 없습니다. 계좌 개설 또는 체험 신청(Lv.1) 후 1일 1건이 열립니다.",
             ), 403
         if used >= limit:
             return jsonify(
                 ok=False, code="daily_limit", level=level_id, limit=limit, used=used, remaining=0,
-                error=f"오늘 리포트 요청 한도({limit}건)를 모두 사용했습니다. " + _report_next_hint(level_id),
+                error=f"오늘 방향성 브리핑 요청 한도({limit}건)를 모두 사용했습니다. " + _report_next_hint(level_id),
             ), 429
         cur = conn.execute(
             "INSERT INTO stock_reports (market, symbol_name, avg_price, qty, amount, status, expert_note, created_at_kst, date_kst) "
@@ -2229,7 +2229,7 @@ def master_radar_report_status():
     try:
         rid = int(data.get("id"))
     except Exception:
-        return jsonify(ok=False, error="상태를 변경할 리포트 id가 필요합니다."), 400
+        return jsonify(ok=False, error="상태를 변경할 방향성 브리핑 id가 필요합니다."), 400
     status = str(data.get("status") or "").strip()
     if status not in REPORT_STATUSES:
         return jsonify(ok=False, error="상태는 접수대기 / 확인중 / 알림완료 중 하나여야 합니다."), 400
@@ -2240,7 +2240,7 @@ def master_radar_report_status():
     try:
         row = conn.execute("SELECT * FROM stock_reports WHERE id = ?", (rid,)).fetchone()
         if not row:
-            return jsonify(ok=False, error="해당 리포트 요청을 찾을 수 없습니다."), 404
+            return jsonify(ok=False, error="해당 방향성 브리핑 요청을 찾을 수 없습니다."), 404
         if has_note:
             conn.execute("UPDATE stock_reports SET status = ?, expert_note = ? WHERE id = ?", (status, note, rid))
         else:

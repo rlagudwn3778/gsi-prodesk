@@ -365,7 +365,7 @@
         <button class="quest-btn" id="radarQuestLv3" onclick="setRadarLevel('Lv.3')"><span class="lv">Lv.3</span><span class="nm">VIP</span></button>
       </div>
       <div class="quest-info" id="radarQuestInfo"></div>
-      <div class="quest-limit" id="radarQuestLimit"><span>📝 오늘 리포트 요청 한도 확인 중...</span></div>
+      <div class="quest-limit" id="radarQuestLimit"><span>📝 오늘 방향성 브리핑 요청 한도 확인 중...</span></div>
     </div>
 
     <!-- 국내주식 히든 단타 레이더 -->
@@ -414,13 +414,13 @@
       <div class="disclaimer" id="radarCoinDisclaimer">※ 본 레이더는 공개 시세 데이터를 기반으로 자동 요약한 참고 정보이며, 매매 추천·투자 권유가 아닙니다. 모든 매매 판단과 최종 책임은 본인에게 있습니다.</div>
     </div>
 
-    <!-- 보유 종목 데이터 리포트 요청: 접수 폼 + 마스터 확인 큐 (마스터 전용 레이더 탭 하단) -->
+    <!-- 보유 종목 방향성 브리핑 요청: 접수 폼 + 마스터 확인 큐 (마스터 전용 레이더 탭 하단) -->
     <div class="card gold-card" id="radarReportCard">
       <div class="radar-head">
-        <div class="radar-title">📝 보유 종목 데이터 리포트 요청</div>
+        <div class="radar-title">📝 보유 종목 방향성 브리핑 요청</div>
         <span class="radar-badge gold" id="radarReportLevelBadge">Lv.3 VIP · 1일 3건</span>
       </div>
-      <div class="rep-sub">담당 전문가 확인 후 시황·주요 가격대 리포트 알림</div>
+      <div class="rep-sub">담당 전문가 확인 후 앞으로의 흐름·주요 시나리오 알림</div>
       <div class="rep-grid">
         <div class="fld"><label for="repMarket">시장</label>
           <select id="repMarket"><option value="kr">국내주식</option><option value="coin">코인</option></select></div>
@@ -433,14 +433,14 @@
         <div class="fld"><label for="repAmount">투자금액</label><input id="repAmount" type="number" inputmode="decimal" min="0" step="any" placeholder="자동 계산" oninput="state.repAmountManual=true; updateRepCalcHint();"></div>
       </div>
       <div class="rep-calc" id="repCalcHint">투자금액 = 매수가 × 수량 (자동 계산 · 직접 입력도 가능)</div>
-      <button class="rep-submit" id="repSubmitBtn" onclick="submitRadarReport()">리포트 요청하기</button>
+      <button class="rep-submit" id="repSubmitBtn" onclick="submitRadarReport()">방향성 브리핑 요청하기</button>
       <div class="rep-msg" id="repMsg" hidden></div>
-      <div class="radar-legend" id="repDisclaimer">※ 참고용 시장 데이터·시황 브리핑이며, 개별 매매 지시나 투자 자문이 아닙니다. 투자 판단과 책임은 본인에게 있습니다.</div>
+      <div class="radar-legend" id="repDisclaimer">※ 향후 시장 흐름에 대한 참고용 시나리오 브리핑이며, 개별 매매 지시나 투자 자문이 아닙니다. 투자 판단과 책임은 본인에게 있습니다.</div>
       <div class="rep-queue-hd">
         <div class="radar-why-title" style="margin:0;">🗂️ 마스터 접수 현황<span class="rep-queue-counts" id="radarReportCounts"></span></div>
         <button class="radar-refresh" id="radarReportRefreshBtn" onclick="loadRadarReports(true)">🔄 새로고침</button>
       </div>
-      <div id="radarReportList"><div class="radar-empty">접수된 리포트 요청이 없습니다.</div></div>
+      <div id="radarReportList"><div class="radar-empty">접수된 방향성 브리핑 요청이 없습니다.</div></div>
     </div>
   </div>
 
@@ -2105,13 +2105,13 @@ const RADAR_MODE_LABEL = { day: '장전/당일 포착', close: '장마감 최고
 const RADAR_LEVEL_ORDER = ['Lv.0', 'Lv.1', 'Lv.2', 'Lv.3'];
 const RADAR_LEVELS = {
   'Lv.0': { name: '체험', condition: '접속 즉시', limit: 0, next: 'Lv.1', nextCondition: '계좌 개설 또는 체험 신청',
-    benefit: '장마감 최고 구간 1위 완전 공개 · 나머지 종목은 수치 공개(종목명·코드만 모자이크) · 리포트 1일 0건' },
+    benefit: '장마감 최고 구간 1위 완전 공개 · 나머지 종목은 수치 공개(종목명·코드만 모자이크) · 방향성 브리핑 1일 0건' },
   'Lv.1': { name: '입문', condition: '계좌 개설 또는 체험 신청', limit: 1, next: 'Lv.2', nextCondition: '첫 입금 또는 1랏 거래',
-    benefit: 'Lv.0 혜택 + 당일 포착 3위 1개 완전 공개 · 리포트 1일 1건' },
+    benefit: 'Lv.0 혜택 + 당일 포착 3위 1개 완전 공개 · 방향성 브리핑 1일 1건' },
   'Lv.2': { name: '액티브', condition: '첫 입금 또는 1랏 거래', limit: 2, next: 'Lv.3', nextCondition: '월 랏수 달성 또는 잔고 유지',
-    benefit: '당일 포착 TOP 1~3위 완전 공개 · 장전 브리핑 알림 · 리포트 1일 2건' },
+    benefit: '당일 포착 TOP 1~3위 완전 공개 · 장전 브리핑 알림 · 방향성 브리핑 1일 2건' },
   'Lv.3': { name: 'VIP', condition: '월 랏수 달성 또는 잔고 유지', limit: 3, next: '', nextCondition: '',
-    benefit: 'TOP 1~6위 전 종목 완전 공개 · 장전·장마감 이중 알림 · 리포트 1일 3건' },
+    benefit: 'TOP 1~6위 전 종목 완전 공개 · 장전·장마감 이중 알림 · 방향성 브리핑 1일 3건' },
 };
 
 // 모드별로 '완전 공개(종목명·코드)'되는 순위. 나머지는 수치만 선명하게 보이고 종목명·코드만 모자이크.
@@ -2167,7 +2167,7 @@ function syncMasterRadarLock() {
     ['radarKrList', 'radarCoinList'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = '<div class="radar-empty">레이더 데이터를 불러오는 중...</div>'; });
     ['radarKrPanel', 'radarCoinPanel'].forEach(id => { const el = document.getElementById(id); if (el) el.hidden = true; });
     const rl = document.getElementById('radarReportList');
-    if (rl) rl.innerHTML = '<div class="radar-empty">접수된 리포트 요청이 없습니다.</div>';
+    if (rl) rl.innerHTML = '<div class="radar-empty">접수된 방향성 브리핑 요청이 없습니다.</div>';
     const rc = document.getElementById('radarReportCounts');
     if (rc) rc.textContent = '';
     const rm = document.getElementById('repMsg');
@@ -2237,10 +2237,10 @@ function renderRadarQuest() {
   const limitEl = document.getElementById('radarQuestLimit');
   if (limitEl) {
     if (lv.limit <= 0) {
-      limitEl.innerHTML = `<span>📝 오늘 리포트 요청 한도 <b>0건</b></span><span>Lv.1(${radarEsc(RADAR_LEVELS['Lv.1'].condition)}) 달성 시 <b>1일 1건</b> 열림</span>`;
+      limitEl.innerHTML = `<span>📝 오늘 방향성 브리핑 요청 한도 <b>0건</b></span><span>Lv.1(${radarEsc(RADAR_LEVELS['Lv.1'].condition)}) 달성 시 <b>1일 1건</b> 열림</span>`;
     } else {
       const rem = Math.max(0, lv.limit - used);
-      limitEl.innerHTML = `<span>📝 오늘 리포트 요청 한도 (${lvId} ${radarEsc(lv.name)}) <b>${used} / ${lv.limit}건 사용</b></span><span><b class="${rem > 0 ? '' : 'used-up'}">남은 ${rem}건</b></span>`;
+      limitEl.innerHTML = `<span>📝 오늘 방향성 브리핑 요청 한도 (${lvId} ${radarEsc(lv.name)}) <b>${used} / ${lv.limit}건 사용</b></span><span><b class="${rem > 0 ? '' : 'used-up'}">남은 ${rem}건</b></span>`;
     }
   }
   const repBadge = document.getElementById('radarReportLevelBadge');
@@ -2369,7 +2369,7 @@ function renderRadar(kind) {
   list.innerHTML = html;
 }
 
-/* ---------- 보유 종목 데이터 리포트 요청: 접수 폼 + 마스터 확인 큐 ---------- */
+/* ---------- 보유 종목 방향성 브리핑 요청: 접수 폼 + 마스터 확인 큐 ---------- */
 
 function updateRepCalcHint() {
   const hint = document.getElementById('repCalcHint');
@@ -2449,7 +2449,7 @@ function renderRadarReports() {
     }
   }
   if (!items.length) {
-    box.innerHTML = '<div class="radar-empty">아직 접수된 리포트 요청이 없습니다. 위 폼에서 첫 요청을 넣어 보세요.</div>';
+    box.innerHTML = '<div class="radar-empty">아직 접수된 방향성 브리핑 요청이 없습니다. 위 폼에서 첫 요청을 넣어 보세요.</div>';
     return;
   }
   box.innerHTML = items.map(it => {
@@ -2464,7 +2464,7 @@ function renderRadarReports() {
         </div>
         <span class="rep-badge ${cls}">${radarEsc(it.status)}</span>
       </div>
-      <input class="rep-note-input" id="repNote_${it.id}" type="text" placeholder="전문가 메모 (선택)" value="${note}" maxlength="500">
+      <input class="rep-note-input" id="repNote_${it.id}" type="text" placeholder="예: 단기 거래대금 유지 시 상단 테스트 가능성, 지지선 이탈 시 관망 흐름 등 시나리오 작성" value="${note}" maxlength="500">
       <div class="rep-actions">
         <button class="mini-btn" onclick="updateRadarReportStatus(${it.id}, '접수대기')" ${it.status === '접수대기' ? 'disabled' : ''}>접수대기</button>
         <button class="mini-btn" onclick="updateRadarReportStatus(${it.id}, '확인중')" ${it.status === '확인중' ? 'disabled' : ''}>확인중</button>
@@ -2551,7 +2551,7 @@ async function submitRadarReport() {
     repShowMsg('err', '⚠️ 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.');
   } finally {
     btn.disabled = false;
-    btn.textContent = '리포트 요청하기';
+    btn.textContent = '방향성 브리핑 요청하기';
   }
 }
 
