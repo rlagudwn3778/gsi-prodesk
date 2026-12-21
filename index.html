@@ -257,7 +257,7 @@
   .radar-why-title { font-size: 10.5px; font-weight: 800; color: var(--gold-strong); margin-bottom: 4px; }
   .radar-why-line { font-size: 11.5px; color: var(--text); line-height: 1.5; display: flex; gap: 5px; margin-top: 2px; }
   .radar-why-line b { color: var(--gold-strong); font-weight: 700; white-space: nowrap; }
-  /* Lv.0~Lv.3 퀘스트 해제: 잠긴 종목은 전체 블러 없이 종목명·코드만 모자이크 */
+  /* 회원~VIP(Lv.1~Lv.3) 퀘스트 해제: 잠긴 종목은 전체 블러 없이 종목명·코드만 모자이크 */
   .radar-name .masked-name, .radar-code.masked-code { filter: blur(5px); opacity: 0.62; user-select: none; pointer-events: none; }
   .radar-unlock { display: inline-flex; align-items: center; gap: 3px; margin-top: 5px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--gold-border); background: var(--gold-dim); color: var(--gold-strong); font-size: 9.5px; font-weight: 800; cursor: pointer; font-family: inherit; }
   .radar-item.locked { border-style: dashed; }
@@ -382,7 +382,7 @@
   .sc-month-best b { color: #e5c158; font-weight: 800; }
   .sc-month-best span { color: #10b981; font-family: 'JetBrains Mono', monospace; font-weight: 800; margin-left: 4px; }
   .sc-footnote { margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(255,255,255,0.06); font-size: 9.5px; color: var(--muted); line-height: 1.5; opacity: 0.85; }
-  .quest-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
+  .quest-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
   .quest-btn { padding: 6px 3px; border-radius: 11px; border: 1px solid var(--border); background: var(--panel-2); color: var(--muted); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-family: inherit; min-height: 46px; }
   .quest-btn .lv { font-family: inherit; font-size: 13px; font-weight: 800; line-height: 1.2; }
   .quest-btn .nm { font-size: 9px; font-weight: 700; opacity: 0.85; line-height: 1.15; text-align: center; }
@@ -502,10 +502,9 @@
     <div class="card gold-card" id="radarQuestCard" style="padding:10px 11px;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
         <div style="font-size:13.5px; font-weight:800; color:var(--gold-strong);">내 등급 혜택 보기 <span style="font-size:9.5px; color:var(--muted); font-weight:700;">(마스터 미리보기)</span></div>
-        <span class="radar-badge gold" id="radarQuestNowBadge">VIP</span>
+        <span class="radar-badge gold" id="radarQuestNowBadge">회원</span>
       </div>
       <div class="quest-bar" id="radarQuestBar">
-        <button class="quest-btn" id="radarQuestLv0" onclick="setRadarLevel('Lv.0')"><span class="lv">무료체험</span><span class="nm">지금 바로</span></button>
         <button class="quest-btn" id="radarQuestLv1" onclick="setRadarLevel('Lv.1')"><span class="lv">회원</span><span class="nm">신청하면 열림</span></button>
         <button class="quest-btn" id="radarQuestLv2" onclick="setRadarLevel('Lv.2')"><span class="lv">거래회원</span><span class="nm">첫 입금 후</span></button>
         <button class="quest-btn" id="radarQuestLv3" onclick="setRadarLevel('Lv.3')"><span class="lv">VIP</span><span class="nm">전체 열림</span></button>
@@ -593,7 +592,7 @@
     <div class="card gold-card" id="radarReportCard">
       <div class="radar-head">
         <div class="radar-title">📝 보유 종목 방향성 브리핑 요청</div>
-        <span class="radar-badge gold" id="radarReportLevelBadge">Lv.3 VIP · 1일 3건</span>
+        <span class="radar-badge gold" id="radarReportLevelBadge">회원 · 하루 1번</span>
       </div>
       <div class="rep-sub">담당 전문가 확인 후 앞으로의 흐름·주요 시나리오 알림</div>
       <div class="rep-grid">
@@ -1046,7 +1045,7 @@ let state = {
   scorePeriod: 'day',
   portfolioMode: 'aggressive',
   scorecard: { key: '', data: null, loading: false },
-  radarLevel: (function () { try { var v = localStorage.getItem('gsi_radar_level'); return ['Lv.0', 'Lv.1', 'Lv.2', 'Lv.3'].indexOf(v) >= 0 ? v : 'Lv.3'; } catch (e) { return 'Lv.3'; } })(),
+  radarLevel: (function () { try { var raw = localStorage.getItem('gsi_radar_level'); var n = parseInt(String(raw == null ? '' : raw).replace(/[^0-9]/g, ''), 10); if (!n || n < 1) n = 1; if (n > 3) n = 3; var v = 'Lv.' + n; localStorage.setItem('gsi_radar_level', v); return v; } catch (e) { return 'Lv.1'; } })(),
   radarReports: { items: [], todayCount: 0, loaded: false, loading: false, telegramConfigured: false, telegramMissing: [], masterPushDevices: 0 },
   radar: {
     kr: { mode: 'day', data: null, ts: 0, loading: false },
@@ -2330,10 +2329,8 @@ async function disableWebPush() {
    - 데이터는 X-Master-Pin 이 있어야만 서버(/api/master/radar/*)가 200 응답
    ====================================================================== */
 const RADAR_MODE_LABEL = { day: '장전/당일 포착', close: '장마감 최고 구간' };
-const RADAR_LEVEL_ORDER = ['Lv.0', 'Lv.1', 'Lv.2', 'Lv.3'];
+const RADAR_LEVEL_ORDER = ['Lv.1', 'Lv.2', 'Lv.3'];
 const RADAR_LEVELS = {
-  'Lv.0': { name: '무료체험', when: '지금 바로', limit: 0, next: 'Lv.1',
-    now: '오늘 TOP 3 중 3위 1종목만 공개 (1·2위는 수치만) · 질문 0번', nextGuide: '회원 되면 오늘 1위 1종목·질문 하루 1번 열림' },
   'Lv.1': { name: '회원', when: '신청하면 열림', limit: 1, next: 'Lv.2',
     now: '오늘 TOP 3 중 1위 1종목 공개 (2·3위 잠금) · 질문 하루 1번', nextGuide: '첫 입금하면 핸드폰 실시간 알림 ON·질문 하루 2번 열림' },
   'Lv.2': { name: '거래회원', when: '첫 입금 후', limit: 2, next: 'Lv.3',
@@ -2342,13 +2339,19 @@ const RADAR_LEVELS = {
     now: '오늘 TOP 3 전체 공개 · 이중 알림 · 질문 하루 3번', nextGuide: '최고 등급이에요 · 전부 열려 있어요' },
 };
 
+// 레벨 값 정규화: Lv.1(회원)~Lv.3(VIP), 0·잘못된 값은 회원(Lv.1)으로 클램프
+function normalizeRadarLevel(level) {
+  const n = parseInt(String(level == null ? '' : level).replace(/[^0-9]/g, ''), 10);
+  const clamped = (!n || n < 1) ? 1 : (n > 3 ? 3 : n);
+  return 'Lv.' + clamped;
+}
+
 // TOP 3 기준 '완전 공개(종목명·코드)' 순위. 나머지는 수치만 선명하게 보이고 종목명·코드만 모자이크.
-// 무료체험(Lv.0) 3위 1개 / 회원·거래회원(Lv.1·Lv.2) 1위 1개 / VIP(Lv.3) 1~3위 전체
+// 회원·거래회원(Lv.1·Lv.2) 1위 1개 / VIP(Lv.3) 1~3위 전체
 function radarRevealRanks(level, mode) {
-  const lv = Math.max(0, Math.min(3, parseInt(String(level || '').replace(/\D/g, ''), 10) || 0));
+  const lv = Math.max(1, Math.min(3, parseInt(String(level || '').replace(/\D/g, ''), 10) || 1));
   if (lv >= 3) return [1, 2, 3];
-  if (lv >= 1) return [1];
-  return [3];
+  return [1];
 }
 
 function radarUnlockLevel(mode, rank, currentLevel) {
@@ -2617,15 +2620,16 @@ function renderScorecard() {
 }
 
 function setRadarLevel(level) {
-  if (!RADAR_LEVELS[level]) return;
-  state.radarLevel = level;
-  try { localStorage.setItem('gsi_radar_level', level); } catch (e) {}
+  const lvId = normalizeRadarLevel(level);
+  if (!RADAR_LEVELS[lvId]) return;
+  state.radarLevel = lvId;
+  try { localStorage.setItem('gsi_radar_level', lvId); } catch (e) {}
   renderRadarQuest();
   ['kr', 'coin'].forEach(k => { if (state.radar[k] && state.radar[k].data) renderRadar(k); });
 }
 
 function renderRadarQuest() {
-  const lvId = RADAR_LEVELS[state.radarLevel] ? state.radarLevel : 'Lv.3';
+  const lvId = RADAR_LEVELS[state.radarLevel] ? state.radarLevel : 'Lv.1';
   const lv = RADAR_LEVELS[lvId];
   RADAR_LEVEL_ORDER.forEach(id => {
     const b = document.getElementById('radarQuestLv' + id.replace(/\D/g, ''));
@@ -2644,12 +2648,8 @@ function renderRadarQuest() {
   const used = Number((state.radarReports && state.radarReports.todayCount) || 0);
   const limitEl = document.getElementById('radarQuestLimit');
   if (limitEl) {
-    if (lv.limit <= 0) {
-      limitEl.innerHTML = `<span>📝 내 보유 종목 질문 오늘 <b>0번</b></span><span>회원부터 하루 1번 열려요</span>`;
-    } else {
-      const rem = Math.max(0, lv.limit - used);
-      limitEl.innerHTML = `<span>📝 내 보유 종목 질문 오늘 <b>${used}번 사용</b> (하루 ${lv.limit}번)</span><span><b class="${rem > 0 ? '' : 'used-up'}">${rem > 0 ? '남은 ' + rem + '번' : '오늘 다 썼어요'}</b></span>`;
-    }
+    const rem = Math.max(0, lv.limit - used);
+    limitEl.innerHTML = `<span>📝 내 보유 종목 질문 오늘 <b>${used}번 사용</b> (하루 ${lv.limit}번)</span><span><b class="${rem > 0 ? '' : 'used-up'}">${rem > 0 ? '남은 ' + rem + '번' : '오늘 다 썼어요'}</b></span>`;
   }
   const repBadge = document.getElementById('radarReportLevelBadge');
   if (repBadge) repBadge.textContent = `${lv.name} · 하루 ${lv.limit}번`;

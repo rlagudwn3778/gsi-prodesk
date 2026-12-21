@@ -2414,23 +2414,20 @@ def master_radar_scorecard():
 
 
 # ===========================================================================
-# MASTER-ONLY QUEST LEVELS (Lv.0~Lv.3) + 보유 종목 방향성 브리핑 요청
+# MASTER-ONLY QUEST LEVELS (Lv.1~Lv.3: 회원·거래회원·VIP) + 보유 종목 방향성 브리핑 요청
 # - 신규 API 3개 모두 첫 줄에서 _radar_guard() (X-Master-Pin == MASTER_PIN) 401 검증
 # - 자본시장법 완화: '종목 추천/매매 지시/수익 보장' 표현 없이 '보유 종목 방향성 브리핑 요청'
 # - stock_reports 테이블은 이 기능 전용 연결(_report_conn)에서 lazy 생성 (기존 DB 로직 무수정)
 # - 원복: 이 커밋을 git revert 1회 하면 기존 화면·API와 무관하게 제거됨
 # ===========================================================================
 RADAR_QUEST = [
-    {"id": "Lv.0", "name": "체험", "condition": "접속 즉시", "reportLimit": 0,
-     "benefit": "오늘 TOP 3 중 3위 1종목 완전 공개 · 1·2위는 수치 공개(종목명·코드만 모자이크) · 방향성 브리핑 1일 0건",
-     "next": "Lv.1", "nextCondition": "계좌 개설 또는 체험 신청"},
-    {"id": "Lv.1", "name": "입문", "condition": "계좌 개설 또는 체험 신청", "reportLimit": 1,
-     "benefit": "오늘 TOP 3 중 1위 1종목 완전 공개 · 2·3위는 수치 공개(종목명·코드만 모자이크) · 방향성 브리핑 1일 1건",
-     "next": "Lv.2", "nextCondition": "첫 입금 또는 1랏 거래"},
-    {"id": "Lv.2", "name": "액티브", "condition": "첫 입금 또는 1랏 거래", "reportLimit": 2,
-     "benefit": "오늘 TOP 3 중 1위 1종목 완전 공개 + 핸드폰 실시간 알림 ON · 방향성 브리핑 1일 2건",
-     "next": "Lv.3", "nextCondition": "월 랏수 달성 또는 잔고 유지"},
-    {"id": "Lv.3", "name": "VIP", "condition": "월 랏수 달성 또는 잔고 유지", "reportLimit": 3,
+    {"id": "Lv.1", "name": "회원", "condition": "신청하면 열림", "reportLimit": 1,
+     "benefit": "오늘 TOP 3 중 1위 1종목 완전 공개 (2·3위 잠금) · 방향성 브리핑 1일 1건",
+     "next": "Lv.2", "nextCondition": "첫 입금 후"},
+    {"id": "Lv.2", "name": "거래회원", "condition": "첫 입금 후", "reportLimit": 2,
+     "benefit": "오늘 TOP 3 중 1위 1종목 완전 공개 (2·3위 잠금) + 핸드폰 실시간 알림 ON · 방향성 브리핑 1일 2건",
+     "next": "Lv.3", "nextCondition": "전체 열림"},
+    {"id": "Lv.3", "name": "VIP", "condition": "전체 열림", "reportLimit": 3,
      "benefit": "오늘 TOP 3 전체 종목 완전 공개 · 장전·장마감 이중 알림 · 방향성 브리핑 1일 3건",
      "next": "", "nextCondition": ""},
 ]
@@ -2455,15 +2452,23 @@ CREATE TABLE IF NOT EXISTS stock_reports (
 
 
 def _radar_level_id(v, default="Lv.3"):
-    s = str(v if v is not None else "").strip().lower().replace(" ", "")
+    """Lv.1(회원)·Lv.2(거래회원)·Lv.3(VIP) 3단계로 정규화.
+    예전 Lv.0(체험)이나 범위 밖 값은 회원(Lv.1)으로 클램프, 미지정·미인식 값은 default."""
+    if v is None or str(v).strip() == "":
+        return default
+    s = str(v).strip().lower().replace(" ", "")
     s = s.replace("레벨", "lv").replace("level", "lv")
-    m = re.match(r"^lv\.?([0-3])$", s)
+    m = re.match(r"^lv\.?(\d+)$", s)
     if m:
-        return "Lv." + m.group(1)
-    if s in ("0", "1", "2", "3"):
-        return "Lv." + s
-    alias = {"체험": "Lv.0", "입문": "Lv.1", "액티브": "Lv.2", "vip": "Lv.3"}
-    return alias.get(s, default)
+        n = int(m.group(1))
+    elif re.match(r"^\d+$", s):
+        n = int(s)
+    else:
+        alias = {"체험": 1, "입문": 1, "회원": 1, "액티브": 2, "거래회원": 2, "vip": 3}
+        if s not in alias:
+            return default
+        n = alias[s]
+    return "Lv." + str(max(1, min(3, n)))
 
 
 def _report_conn():
@@ -2682,12 +2687,6 @@ def master_radar_report_create():
     conn = _report_conn()
     try:
         used = conn.execute("SELECT COUNT(*) FROM stock_reports WHERE date_kst = ?", (date_kst,)).fetchone()[0]
-        if limit <= 0:
-            return jsonify(
-                ok=False, code="level_locked", level=level_id, limit=0, used=used, remaining=0,
-                nextLevel="Lv.1", nextCondition=RADAR_QUEST_BY_ID["Lv.1"]["condition"],
-                error="Lv.0(체험) 단계에서는 보유 종목 방향성 브리핑을 요청할 수 없습니다. 계좌 개설 또는 체험 신청(Lv.1) 후 1일 1건이 열립니다.",
-            ), 403
         if used >= limit:
             return jsonify(
                 ok=False, code="daily_limit", level=level_id, limit=limit, used=used, remaining=0,
