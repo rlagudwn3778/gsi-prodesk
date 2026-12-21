@@ -261,6 +261,81 @@
   .radar-name .masked-name, .radar-code.masked-code { filter: blur(5px); opacity: 0.62; user-select: none; pointer-events: none; }
   .radar-unlock { display: inline-flex; align-items: center; gap: 3px; margin-top: 5px; padding: 3px 8px; border-radius: 999px; border: 1px solid var(--gold-border); background: var(--gold-dim); color: var(--gold-strong); font-size: 9.5px; font-weight: 800; cursor: pointer; font-family: inherit; }
   .radar-item.locked { border-style: dashed; }
+  /* 포착 기준가 → 최고/현재 상승률 핵심 강조 (카드 맨 위, 잠긴 종목에서도 선명하게) — 담백한 핀테크 톤 */
+  .radar-gain-hero { display: flex; justify-content: space-between; align-items: center; gap: 6px 12px; flex-wrap: wrap; padding: 9px 11px; border-radius: 10px; background: rgba(255,255,255,0.025); border: 1px solid rgba(229,193,88,0.22); margin-bottom: 9px; }
+  .radar-gain-main { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; font-size: 11.5px; font-weight: 700; color: var(--muted); letter-spacing: -0.1px; }
+  .radar-gain-main .peak { font-family: 'JetBrains Mono', monospace; font-size: 22px; font-weight: 800; line-height: 1.1; letter-spacing: -0.5px; color: #10b981; font-variant-numeric: tabular-nums; }
+  .radar-gain-main .peak.down { color: #e05d5d; }
+  .radar-gain-sub { font-size: 10.5px; font-weight: 600; color: var(--muted); font-family: 'JetBrains Mono', monospace; text-align: right; line-height: 1.45; font-variant-numeric: tabular-nums; }
+  .radar-gain-sub b.up { color: #10b981; }
+  .radar-gain-sub b.down { color: #e05d5d; }
+  .radar-gain-sub .base-arrow { opacity: 0.55; }
+  .radar-gain-summary { padding: 10px 12px; border-radius: 10px; background: rgba(229,193,88,0.05); border: 1px solid rgba(229,193,88,0.20); margin-bottom: 9px; }
+  .radar-gain-summary-main { font-size: 12px; font-weight: 700; color: var(--text); line-height: 1.5; font-variant-numeric: tabular-nums; }
+  .radar-gain-summary-main b { color: #10b981; font-family: 'JetBrains Mono', monospace; font-weight: 800; }
+  .radar-gain-summary-main .top { margin-left: 8px; color: var(--muted); font-weight: 600; }
+  .radar-gain-summary-main .top b { color: #e5c158; }
+  .radar-gain-summary-note { margin-top: 3px; font-size: 9.5px; color: var(--muted); line-height: 1.5; opacity: 0.85; }
+  /* 성적표 (일간·주간·월간) — 딥네이비 + 은은한 라인 + 골드/그린/레드 절제 */
+  .sc-view-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 3px; border-radius: 12px; background: rgba(255,255,255,0.035); border: 1px solid var(--border); }
+  .sc-view-btn { padding: 8px 6px; border-radius: 9px; border: none; background: transparent; color: var(--muted); font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer; letter-spacing: -0.1px; }
+  .sc-view-btn.active { background: rgba(229,193,88,0.14); color: var(--gold-strong); box-shadow: inset 0 0 0 1px rgba(229,193,88,0.28); }
+  .sc-card { padding: 14px 14px 12px; }
+  .sc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+  .sc-title { font-size: 15px; font-weight: 800; color: var(--text); letter-spacing: -0.2px; }
+  .sc-sub { margin-top: 2px; font-size: 10.5px; color: var(--muted); font-weight: 600; }
+  .sc-demo-chip { flex-shrink: 0; font-size: 9.5px; font-weight: 700; color: var(--gold-strong); padding: 3px 8px; border-radius: 999px; border: 1px solid rgba(229,193,88,0.28); background: rgba(229,193,88,0.07); white-space: nowrap; letter-spacing: -0.1px; }
+  .sc-period { display: inline-flex; gap: 2px; margin-top: 12px; padding: 2px; border-radius: 9px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); }
+  .sc-period-btn { padding: 5px 14px; border-radius: 7px; border: none; background: transparent; color: var(--muted); font-size: 11px; font-weight: 700; font-family: inherit; cursor: pointer; }
+  .sc-period-btn.active { background: rgba(255,255,255,0.08); color: var(--text); }
+  .sc-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; margin-top: 12px; border-radius: 10px; overflow: hidden; background: var(--border); border: 1px solid var(--border); }
+  .sc-stat { background: var(--panel-2); padding: 9px 5px 8px; text-align: center; }
+  .sc-stat .k { font-size: 9px; color: var(--muted); font-weight: 600; white-space: nowrap; }
+  .sc-stat .v { margin-top: 3px; font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: -0.4px; white-space: nowrap; }
+  .sc-stat .v.hit { color: #10b981; }
+  .sc-stat .v.miss { color: #e05d5d; }
+  .sc-stat .s { font-size: 8.5px; color: var(--muted); margin-top: 1px; font-variant-numeric: tabular-nums; }
+  .sc-body { margin-top: 12px; }
+  .sc-group-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 14px 2px 7px; }
+  .sc-group-hd:first-child { margin-top: 2px; }
+  .sc-group-title { font-size: 11.5px; font-weight: 800; color: var(--text); letter-spacing: -0.1px; }
+  .sc-group-title em { font-style: normal; color: var(--muted); font-weight: 600; margin-left: 3px; }
+  .sc-group-meta { font-size: 9.5px; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sc-row { padding: 10px 11px; border-radius: 11px; background: rgba(255,255,255,0.025); border: 1px solid var(--border); margin-bottom: 6px; }
+  .sc-row-hd { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .sc-sym { font-size: 13px; font-weight: 800; color: var(--text); letter-spacing: -0.2px; }
+  .sc-code { font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: var(--muted); font-weight: 600; margin-left: 5px; }
+  .sc-res { flex-shrink: 0; font-size: 9.5px; font-weight: 700; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--border); }
+  .sc-res.hit { color: #10b981; border-color: rgba(16,185,129,0.28); background: rgba(16,185,129,0.07); }
+  .sc-res.flat { color: var(--muted); background: rgba(255,255,255,0.03); }
+  .sc-res.miss { color: #e05d5d; border-color: rgba(224,93,93,0.26); background: rgba(224,93,93,0.06); }
+  .sc-prices { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 5px; margin-top: 6px; font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .sc-prices b { color: var(--text); font-family: 'JetBrains Mono', monospace; font-weight: 700; }
+  .sc-prices .arr { opacity: 0.55; }
+  .sc-nums { display: flex; gap: 16px; margin-top: 7px; padding-top: 7px; border-top: 1px solid rgba(255,255,255,0.05); }
+  .sc-num { display: flex; align-items: baseline; gap: 5px; font-size: 9.5px; color: var(--muted); font-weight: 600; }
+  .sc-num b { font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.3px; }
+  .sc-num b.up { color: #10b981; }
+  .sc-num b.down { color: #e05d5d; }
+  .sc-num b.flat { color: var(--text); }
+  .sc-week { border: 1px solid var(--border); border-radius: 12px; margin-bottom: 8px; background: rgba(255,255,255,0.02); overflow: hidden; }
+  .sc-week > summary { list-style: none; cursor: pointer; padding: 11px 12px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .sc-week > summary::-webkit-details-marker { display: none; }
+  .sc-week-l { min-width: 0; }
+  .sc-week-name { font-size: 12.5px; font-weight: 800; color: var(--text); }
+  .sc-week-range { font-size: 9.5px; color: var(--muted); margin-left: 5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sc-week-stats { font-size: 10px; color: var(--muted); margin-top: 3px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sc-week-stats b { color: #10b981; font-family: 'JetBrains Mono', monospace; font-weight: 800; }
+  .sc-week-r { display: flex; align-items: center; gap: 6px; flex-shrink: 0; font-size: 9.5px; color: var(--muted); }
+  .sc-week-caret { display: inline-block; transition: transform 0.15s; font-size: 10px; }
+  .sc-week[open] .sc-week-caret { transform: rotate(180deg); }
+  .sc-week-body { padding: 0 8px 8px; }
+  .sc-month-hero { padding: 12px; border-radius: 11px; background: rgba(255,255,255,0.025); border: 1px solid var(--border); margin-bottom: 10px; }
+  .sc-month-label { font-size: 10px; color: var(--muted); font-weight: 600; }
+  .sc-month-best { margin-top: 5px; font-size: 12px; font-weight: 700; color: var(--text); font-variant-numeric: tabular-nums; }
+  .sc-month-best b { color: #e5c158; font-weight: 800; }
+  .sc-month-best span { color: #10b981; font-family: 'JetBrains Mono', monospace; font-weight: 800; margin-left: 4px; }
+  .sc-footnote { margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(255,255,255,0.06); font-size: 9.5px; color: var(--muted); line-height: 1.5; opacity: 0.85; }
   .quest-bar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }
   .quest-btn { padding: 6px 3px; border-radius: 11px; border: 1px solid var(--border); background: var(--panel-2); color: var(--muted); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-family: inherit; min-height: 46px; }
   .quest-btn .lv { font-family: inherit; font-size: 13px; font-weight: 800; line-height: 1.2; }
@@ -273,46 +348,6 @@
   .quest-limit { margin-top: 5px; padding: 5px 9px; border-radius: 10px; background: var(--gold-dim); border: 1px solid var(--gold-border); font-size: 11.5px; color: var(--text); display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; align-items: center; }
   .quest-limit b { color: var(--gold-strong); font-family: inherit; font-weight: 800; }
   .quest-limit b.used-up { color: var(--red); }
-  /* 해외선물 등급별 혜택: 중장년 고객 눈높이 초간단 UI (마스터 미리보기) */
-  .fq-list { display: flex; flex-direction: column; gap: 4px; margin-top: 0; }
-  .fq-card { position: relative; padding: 6px 9px; border-radius: 11px; background: var(--panel-2); border: 1px solid var(--border); overflow: hidden; }
-  .fq-card.open { border-color: rgba(16,185,129,0.30); }
-  .fq-card.locked { border-style: dashed; }
-  .fq-row-hd { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-  .fq-sym { font-size: 15.5px; font-weight: 800; color: var(--text); letter-spacing: -0.2px; }
-  .fq-chips { display: inline-flex; align-items: center; gap: 3px; flex-wrap: wrap; }
-  .fq-chip { display: inline-block; padding: 1px 5px; border-radius: 6px; border: 1px solid var(--border); background: rgba(255,255,255,0.05); font-size: 10.5px; font-weight: 800; color: var(--muted); }
-  .fq-chip.on { color: var(--green); border-color: rgba(16,185,129,0.35); background: var(--green-dim); }
-  .fq-chip.tag { color: var(--gold-strong); border-color: var(--gold-border); background: var(--gold-dim); }
-  .fq-open-badge { margin-left: auto; font-size: 11px; font-weight: 800; color: var(--green); white-space: nowrap; }
-  .fq-row-body { display: flex; align-items: center; gap: 4px 6px; flex-wrap: wrap; margin-top: 2px; font-size: 14px; line-height: 1.32; }
-  .fq-sig { display: inline-flex; align-items: center; gap: 4px; font-weight: 800; color: var(--text); white-space: nowrap; }
-  .fq-sig .fq-tf { display: inline-block; padding: 1px 5px; border-radius: 6px; border: 1px solid var(--border); background: rgba(255,255,255,0.05); font-size: 10.5px; font-weight: 800; color: var(--gold-strong); white-space: nowrap; }
-  .fq-sig .dir-up { color: var(--green); }
-  .fq-sig .dir-dn { color: var(--red); }
-  .fq-sig .price { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; font-weight: 800; color: var(--text); }
-  .fq-open-txt { color: var(--green); font-weight: 800; }
-  .fq-sub-txt { color: var(--muted); font-size: 12px; font-weight: 700; }
-  .fq-new { font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: var(--gold-dim); color: var(--gold-strong); border: 1px solid var(--gold-border); white-space: nowrap; }
-  .fq-locked-line { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
-  .fq-lockbtn { font-size: 11px; font-weight: 800; line-height: 1.3; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--gold-border); background: var(--gold-dim); color: var(--gold-strong); cursor: pointer; font-family: inherit; white-space: nowrap; }
-  .fq-lockbtn:active { transform: scale(0.97); }
-  /* 잠긴 항목: 종목명·시간은 선명하게, 방향·가격만 모자이크 */
-  .fq-blur { filter: blur(4.5px); opacity: 0.62; user-select: none; pointer-events: none; }
-  .fq-note { margin-top: 6px; padding: 5px 9px; border-radius: 10px; background: rgba(229,193,88,0.06); border: 1px dashed var(--gold-border); font-size: 11px; color: var(--text); line-height: 1.4; }
-  .fq-details { margin-top: 6px; border-radius: 10px; border: 1px solid var(--border); background: rgba(0,0,0,0.25); }
-  .fq-summary { list-style: none; cursor: pointer; padding: 6px 9px; font-size: 12px; font-weight: 800; color: var(--gold-strong); display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-  .fq-summary::-webkit-details-marker { display: none; }
-  .fq-caret { display: inline-block; transition: transform 0.15s; font-size: 11px; }
-  .fq-details[open] .fq-caret { transform: rotate(180deg); }
-  .fq-matrix { display: flex; flex-direction: column; gap: 5px; padding: 0 8px 8px; }
-  .fq-row { display: flex; align-items: flex-start; gap: 8px; padding: 6px 8px; border-radius: 9px; border: 1px solid var(--border); background: rgba(0,0,0,0.25); font-size: 11.5px; line-height: 1.4; color: var(--muted); cursor: pointer; }
-  .fq-row.active { border-color: var(--gold-border); background: var(--gold-dim); color: var(--text); }
-  .fq-row .fq-lv { font-weight: 800; font-size: 11.5px; color: var(--gold-strong); white-space: nowrap; min-width: 84px; }
-  .fq-row .fq-cond { display: block; font-size: 9.5px; color: var(--muted); font-weight: 600; margin-top: 1px; }
-  .fq-row.active .fq-cond { color: var(--text); opacity: 0.85; }
-  .fq-row .fq-scope { flex: 1; }
-  .fq-row.active .fq-scope { color: var(--text); font-weight: 700; }
   .rep-sub { font-size: 10.5px; color: var(--muted); margin: 2px 0 10px; line-height: 1.5; }
   .rep-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-bottom: 7px; }
   .rep-grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 7px; margin-bottom: 7px; }
@@ -416,7 +451,7 @@
     <button class="seg-btn" id="catCoinBtn" onclick="switchCatTab('coin')">코인</button>
   </div>
 
-  <!-- 내 등급 혜택 보기 (마스터 미리보기: 해외선물·국내주식·코인 탭 공통 공유) -->
+  <!-- 내 등급 혜택 보기 (마스터 미리보기: 국내주식·코인 탭 전용, 해외선물 탭에서는 숨김) -->
   <div id="masterQuestWrap" hidden>
     <div class="card gold-card" id="radarQuestCard" style="padding:10px 11px;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
@@ -435,6 +470,33 @@
   </div>
 
   <div id="masterRadarView" class="radar-wrap" hidden>
+    <!-- 오늘 신호 | 성적표 전환 토글 (국내주식·코인 탭 공통) -->
+    <div class="sc-view-toggle" role="tablist" aria-label="레이더 보기 전환">
+      <button class="sc-view-btn active" id="radarViewSignalBtn" onclick="setRadarViewMode('signal')">오늘 신호</button>
+      <button class="sc-view-btn" id="radarViewScoreBtn" onclick="setRadarViewMode('score')">성적표</button>
+    </div>
+
+    <!-- 📊 성적표 (일간·주간·월간, 마스터 전용) -->
+    <div id="radarScorecardPanel" hidden>
+      <div class="card gold-card sc-card">
+        <div class="sc-head">
+          <div>
+            <div class="sc-title">성적표</div>
+            <div class="sc-sub" id="scSubTitle">국내주식 · 2026년 12월</div>
+          </div>
+          <span class="sc-demo-chip" id="scDemoChip">12월 시뮬레이션</span>
+        </div>
+        <div class="sc-period" id="scPeriodRow">
+          <button class="sc-period-btn active" id="scDayBtn" onclick="setScorecardPeriod('day')">일간</button>
+          <button class="sc-period-btn" id="scWeekBtn" onclick="setScorecardPeriod('week')">주간</button>
+          <button class="sc-period-btn" id="scMonthBtn" onclick="setScorecardPeriod('month')">월간</button>
+        </div>
+        <div class="sc-summary" id="scSummary"></div>
+        <div class="sc-body" id="scBody"><div class="radar-empty">성적표를 불러오는 중...</div></div>
+        <div class="sc-footnote" id="scFootnote">※ 실제 오픈 시 매일 아침 포착 종목을 자동 고정해 사후 수정 없이 투명하게 기록됩니다.</div>
+      </div>
+    </div>
+
     <!-- 국내주식 히든 단타 레이더 -->
     <div id="radarKrPanel" class="radar-wrap" hidden>
       <div class="card gold-card">
@@ -453,7 +515,7 @@
           <button class="seg-btn" id="radarKrModeCloseBtn" onclick="setRadarMode('kr','close')">장마감 최고 구간</button>
         </div>
         <div id="radarKrList"><div class="radar-empty">레이더 데이터를 불러오는 중...</div></div>
-        <div class="radar-legend">※ 분봉·보조지표 없이 거래대금 쏠림, 당일 탄력(변동폭), 고점 대비 위치만으로 추린 참고 목록입니다.</div>
+        <div class="radar-legend">※ 거래대금 쏠림과 당일 탄력으로 추린 참고 목록이며, 상승률은 당일 시가 기준입니다.</div>
       </div>
       <div class="disclaimer" id="radarKrDisclaimer">※ 본 레이더는 공개 시세 데이터를 기반으로 자동 요약한 참고 정보이며, 매매 추천·투자 권유가 아닙니다. 모든 매매 판단과 최종 책임은 본인에게 있습니다.</div>
     </div>
@@ -476,7 +538,7 @@
           <button class="seg-btn" id="radarCoinModeCloseBtn" onclick="setRadarMode('coin','close')">장마감 최고 구간</button>
         </div>
         <div id="radarCoinList"><div class="radar-empty">레이더 데이터를 불러오는 중...</div></div>
-        <div class="radar-legend">※ 분봉·보조지표 없이 거래대금 쏠림, 당일 탄력(변동폭), 고점 대비 위치만으로 추린 참고 목록입니다.</div>
+        <div class="radar-legend">※ 거래대금 쏠림과 당일 탄력으로 추린 참고 목록이며, 상승률은 09:00 기준가 대비입니다.</div>
       </div>
       <div class="disclaimer" id="radarCoinDisclaimer">※ 본 레이더는 공개 시세 데이터를 기반으로 자동 요약한 참고 정보이며, 매매 추천·투자 권유가 아닙니다. 모든 매매 판단과 최종 책임은 본인에게 있습니다.</div>
     </div>
@@ -527,18 +589,6 @@
   </div>
 
   <div id="futuresView" class="futures-view">
-  <!-- 마스터 전용: 해외선물 등급별 혜택 (직원·고객 비노출) -->
-  <div id="futuresQuestPanel" hidden>
-    <div class="card gold-card" id="futuresQuestCard" style="padding:9px 11px;">
-      <div class="fq-list" id="futuresQuestList"></div>
-      <details class="fq-details" id="futuresQuestDetails">
-        <summary class="fq-summary">📋 등급별 혜택 표 보기 <span class="fq-caret">▾</span></summary>
-        <div class="fq-matrix" id="futuresQuestMatrix"></div>
-      </details>
-      <div class="fq-note">※ 기존 거래 중인 회원님은 그대로 다 열려 있어요.</div>
-    </div>
-  </div>
-
   <div class="trial-banner" id="trialBanner">
     <span id="trialTxt">⏳ 체험 / 이용 상태 확인 중</span>
     <span id="expDateTxt" style="font-family:'JetBrains Mono',monospace; font-size:10.5px;">--</span>
@@ -923,6 +973,9 @@ let state = {
   role: localStorage.getItem('gsi_role') || '',
   ownerStaff: '',
   catTab: 'futures',
+  radarView: 'signal',
+  scorePeriod: 'day',
+  scorecard: { key: '', data: null, loading: false },
   radarLevel: (function () { try { var v = localStorage.getItem('gsi_radar_level'); return ['Lv.0', 'Lv.1', 'Lv.2', 'Lv.3'].indexOf(v) >= 0 ? v : 'Lv.3'; } catch (e) { return 'Lv.3'; } })(),
   radarReports: { items: [], todayCount: 0, loaded: false, loading: false, telegramConfigured: false, telegramMissing: [], masterPushDevices: 0 },
   radar: {
@@ -2208,59 +2261,6 @@ const RADAR_LEVELS = {
     now: '1~6위 전 종목 · 이중 알림 · 질문 하루 3번', nextGuide: '최고 등급이에요 · 전부 열려 있어요' },
 };
 
-// 해외선물 탭 전용 등급별 혜택 (중장년 고객 눈높이 쉬운 한글)
-const FUTURES_LEVELS = {
-  'Lv.0': { name: '무료체험', when: '지금 바로', limit: 0, next: 'Lv.1',
-    now: '나스닥 지난 신호 1개', nextGuide: '신청만 하면 골드·실시간 신호 열림',
-    scope: '나스닥 60분 지난 신호 1개 · 내 종목 질문 하루 0번' },
-  'Lv.1': { name: '회원', when: '신청하면 열림', limit: 1, next: 'Lv.2',
-    now: '나스닥·골드 60·15분 신호 · 내 종목 질문 하루 1번', nextGuide: '첫 입금하면 5·1분 단타·핸드폰 알림 열림',
-    scope: '나스닥·골드 60·15분 신호 · 내 종목 질문 하루 1번' },
-  'Lv.2': { name: '거래회원', when: '첫 입금 후', limit: 2, next: 'Lv.3',
-    now: '나스닥·골드 5·1분 단타 + 핸드폰 실시간 알림', nextGuide: 'VIP 되면 나머지 종목·숨겨진 핵심 신호까지 열림',
-    scope: '5·1분 단타 + 핸드폰 실시간 알림 · 내 종목 질문 하루 2번' },
-  'Lv.3': { name: 'VIP', when: '전체 열림', limit: 3, next: '',
-    now: '전 종목 · 숨겨진 핵심 신호 · 텔레그램 알림까지 전부', nextGuide: '최고 등급이에요 · 전부 열려 있어요',
-    scope: '전 종목·숨겨진 핵심 신호 + 핸드폰·텔레그램 알림 · 내 종목 질문 하루 3번' },
-};
-
-// 해외선물 등급별 혜택 6줄 (종목·분봉을 한 줄로 묶어 중장년 고객도 한눈에)
-// dir: 'up' = ▲ 올라갈 신호(매수), 'down' = ▼ 내려갈 신호(매도)
-const FUTURES_QUEST_ROWS = [
-  { key: 'nasdaq', title: '나스닥',
-    chips: [{ label: '60분', minLv: 0 }, { label: '15분', minLv: 1 }, { label: '5분', minLv: 2 }, { label: '1분', minLv: 2 }],
-    items: [
-      { tf: '어제 60분', rawTf: '60분', minLv: 0, dir: 'up', price: '25,982.40' },
-      { tf: '15분', rawTf: '15분', minLv: 1, dir: 'down', price: '26,014.20' },
-      { tf: '5분', rawTf: '5분', minLv: 2, dir: 'up', price: '25,996.50' },
-      { tf: '1분', rawTf: '1분', minLv: 2, dir: 'down', price: '26,008.00' },
-    ] },
-  { key: 'gold', title: '골드',
-    chips: [{ label: '60분', minLv: 1 }, { label: '15분', minLv: 1 }, { label: '5분', minLv: 2 }, { label: '1분', minLv: 2 }],
-    items: [
-      { tf: '60분', rawTf: '60분', minLv: 1, dir: 'up', price: '3,676.80' },
-      { tf: '15분', rawTf: '15분', minLv: 1, dir: 'up', price: '3,682.10' },
-      { tf: '5분', rawTf: '5분', minLv: 2, dir: 'down', price: '3,684.90' },
-      { tf: '1분', rawTf: '1분', minLv: 2, dir: 'up', price: '3,679.20' },
-    ] },
-  { key: 'popular', title: '다우 · 오일 · 항셍', tag: '인기 종목',
-    items: [
-      { name: '다우', tf: '15분', minLv: 3, dir: 'up', price: '44,105.0' },
-      { name: '오일', tf: '60분', minLv: 3, dir: 'down', price: '76.08' },
-      { name: '항셍', tf: '15분', minLv: 3, dir: 'up', price: '19,842' },
-    ] },
-  { key: 'fxbtc', title: '유로 · 비트코인',
-    items: [
-      { name: '유로', tf: '15분', minLv: 3, dir: 'down', price: '1.0742' },
-      { name: '비트코인', tf: '5분', minLv: 3, dir: 'up', price: '44,985.0' },
-    ] },
-  { key: 'alert', title: '핸드폰 실시간 알림', kind: 'alert', minLv: 2, fullLv: 3 },
-  { key: 'hidden', title: '숨겨진 핵심 신호', minLv: 3,
-    items: [
-      { tf: '5분', rawTf: '5분', minLv: 3, dir: 'down', price: '25,990.0' },
-    ] },
-];
-
 // 모드별로 '완전 공개(종목명·코드)'되는 순위. 나머지는 수치만 선명하게 보이고 종목명·코드만 모자이크.
 // 장마감 최고 구간: Lv.0 1위 → Lv.2 1~3위 → Lv.3 1~6위 / 당일 포착: Lv.1 3위 → Lv.2 1~3위 → Lv.3 1~6위
 function radarRevealRanks(level, mode) {
@@ -2301,7 +2301,6 @@ function syncMasterRadarLock() {
   const view = document.getElementById('masterRadarView');
   const fut = document.getElementById('futuresView');
   const mqw = document.getElementById('masterQuestWrap');
-  const fqp = document.getElementById('futuresQuestPanel');
   if (!tabs || !view || !fut) return;
   const allowed = isMasterRadarAllowed();
   if (!allowed) {
@@ -2309,14 +2308,11 @@ function syncMasterRadarLock() {
     view.hidden = true;
     fut.hidden = false;
     if (mqw) mqw.hidden = true;
-    if (fqp) fqp.hidden = true;
-    const fql = document.getElementById('futuresQuestList');
-    if (fql) fql.innerHTML = '';
-    const fqm = document.getElementById('futuresQuestMatrix');
-    if (fqm) fqm.innerHTML = '';
-    const fqd = document.getElementById('futuresQuestDetails');
-    if (fqd) fqd.open = false;
     state.catTab = 'futures';
+    state.radarView = 'signal';
+    const scp0 = document.getElementById('radarScorecardPanel');
+    if (scp0) scp0.hidden = true;
+    applyRadarViewButtons();
     state.radarReports = { items: [], todayCount: 0, loaded: false, loading: false, telegramConfigured: false, telegramMissing: [], masterPushDevices: 0 };
     ['kr', 'coin'].forEach(k => {
       if (state.radar && state.radar[k]) { state.radar[k].data = null; state.radar[k].ts = 0; state.radar[k].mode = 'day'; }
@@ -2339,17 +2335,21 @@ function syncMasterRadarLock() {
     return;
   }
   tabs.hidden = false;
-  if (mqw) mqw.hidden = false;
-  if (fqp) fqp.hidden = false;
   if (state.catTab !== 'kr' && state.catTab !== 'coin') {
     state.catTab = 'futures';
     fut.hidden = false;
     view.hidden = true;
+    if (mqw) mqw.hidden = true;
   } else {
     fut.hidden = true;
     view.hidden = false;
-    document.getElementById('radarKrPanel').hidden = state.catTab !== 'kr';
-    document.getElementById('radarCoinPanel').hidden = state.catTab !== 'coin';
+    if (mqw) mqw.hidden = false;
+    const scMode = state.radarView === 'score';
+    document.getElementById('radarKrPanel').hidden = scMode || state.catTab !== 'kr';
+    document.getElementById('radarCoinPanel').hidden = scMode || state.catTab !== 'coin';
+    const scp = document.getElementById('radarScorecardPanel');
+    if (scp) scp.hidden = !scMode;
+    applyRadarViewButtons();
   }
   updateCatTabBtns();
   renderRadarQuest();
@@ -2362,14 +2362,173 @@ function switchCatTab(tab) {
   const view = document.getElementById('masterRadarView');
   fut.hidden = state.catTab !== 'futures';
   view.hidden = state.catTab === 'futures';
-  document.getElementById('radarKrPanel').hidden = state.catTab !== 'kr';
-  document.getElementById('radarCoinPanel').hidden = state.catTab !== 'coin';
+  const mqw = document.getElementById('masterQuestWrap');
+  if (mqw) mqw.hidden = !(state.catTab === 'kr' || state.catTab === 'coin');
+  const scoreMode = state.radarView === 'score';
+  document.getElementById('radarKrPanel').hidden = scoreMode || state.catTab !== 'kr';
+  document.getElementById('radarCoinPanel').hidden = scoreMode || state.catTab !== 'coin';
+  const scp = document.getElementById('radarScorecardPanel');
+  if (scp) scp.hidden = !(scoreMode && (state.catTab === 'kr' || state.catTab === 'coin'));
   updateCatTabBtns();
+  applyRadarViewButtons();
   renderRadarQuest();
   if (state.catTab === 'kr' || state.catTab === 'coin') {
     loadRadarReports(false);
-    const slot = state.radar[state.catTab];
-    if (!slot.data || (Date.now() - slot.ts > 30000)) loadMasterRadar(state.catTab, false);
+    if (scoreMode) {
+      loadScorecard(true);
+    } else {
+      const slot = state.radar[state.catTab];
+      if (!slot.data || (Date.now() - slot.ts > 30000)) loadMasterRadar(state.catTab, false);
+    }
+  }
+}
+
+/* ---------- 성적표 (일간·주간·월간, 마스터 전용) ---------- */
+function applyRadarViewButtons() {
+  const score = state.radarView === 'score';
+  const b1 = document.getElementById('radarViewSignalBtn');
+  const b2 = document.getElementById('radarViewScoreBtn');
+  if (b1) b1.classList.toggle('active', !score);
+  if (b2) b2.classList.toggle('active', score);
+  const sub = document.getElementById('scSubTitle');
+  if (sub && !(state.scorecard && state.scorecard.data && state.scorecard.data.monthLabel)) {
+    sub.textContent = state.catTab === 'kr' ? '국내주식' : '코인';
+  }
+}
+
+function setRadarViewMode(mode) {
+  if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
+  state.radarView = mode === 'score' ? 'score' : 'signal';
+  const score = state.radarView === 'score';
+  document.getElementById('radarKrPanel').hidden = score || state.catTab !== 'kr';
+  document.getElementById('radarCoinPanel').hidden = score || state.catTab !== 'coin';
+  const scp = document.getElementById('radarScorecardPanel');
+  if (scp) scp.hidden = !score;
+  applyRadarViewButtons();
+  if (score) loadScorecard(true);
+}
+
+function setScorecardPeriod(period) {
+  state.scorePeriod = (period === 'week' || period === 'month') ? period : 'day';
+  ['day', 'week', 'month'].forEach(p => {
+    const b = document.getElementById('sc' + p.charAt(0).toUpperCase() + p.slice(1) + 'Btn');
+    if (b) b.classList.toggle('active', p === state.scorePeriod);
+  });
+  loadScorecard(true);
+}
+
+async function loadScorecard(force) {
+  if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
+  const market = state.catTab === 'kr' ? 'kr' : 'coin';
+  const period = state.scorePeriod || 'day';
+  const key = market + ':' + period;
+  const sc = state.scorecard;
+  if (!sc || sc.loading) return;
+  if (!force && sc.key === key && sc.data) { renderScorecard(); return; }
+  sc.loading = true;
+  const body = document.getElementById('scBody');
+  if (body && (!sc.data || sc.key !== key)) body.innerHTML = '<div class="radar-empty">성적표를 불러오는 중...</div>';
+  try {
+    const res = await fetch(`api/master/radar/scorecard?market=${market}&period=${period}`, { headers: { 'X-Master-Pin': state.passcode } });
+    if (res.status === 401) { syncMasterRadarLock(); return; }
+    const d = await res.json();
+    if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
+    if (d && d.ok) { sc.key = key; sc.data = d; renderScorecard(); }
+  } catch (e) {
+    if (body) body.innerHTML = '<div class="radar-empty">성적표를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</div>';
+  } finally {
+    sc.loading = false;
+  }
+}
+
+function scPct(v, d) {
+  const n = Number(v);
+  if (!isFinite(n)) return '-';
+  return (n >= 0 ? '+' : '') + n.toFixed(d == null ? 2 : d) + '%';
+}
+function scCls(v) { return Number(v) > 0 ? 'up' : (Number(v) < 0 ? 'down' : 'flat'); }
+function scResCls(r) { return r === '목표도달' ? 'hit' : (r === '보합' ? 'flat' : 'miss'); }
+
+function scRowHtml(it, showDate) {
+  const upCls = scCls(it.peakPct);
+  const clCls = scCls(it.closePct);
+  return `<div class="sc-row">
+    <div class="sc-row-hd">
+      <div class="sc-sym">${showDate ? `<span class="sc-code" style="margin:0 5px 0 0;">${radarEsc(it.dateLabel)}</span>` : ''}${radarEsc(it.symbolName)}<span class="sc-code">${radarEsc(it.symbolCode)}</span></div>
+      <span class="sc-res ${scResCls(it.result)}">${radarEsc(it.result)}</span>
+    </div>
+    <div class="sc-prices">
+      <span>기준 <b>${radarEsc(it.basePriceText)}</b></span><span class="arr">→</span>
+      <span>최고 <b>${radarEsc(it.peakPriceText)}</b></span><span class="arr">→</span>
+      <span>마감 <b>${radarEsc(it.closePriceText)}</b></span>
+    </div>
+    <div class="sc-nums">
+      <div class="sc-num"><span>최고</span><b class="${upCls}">${scPct(it.peakPct)}</b></div>
+      <div class="sc-num"><span>마감</span><b class="${clCls}">${scPct(it.closePct)}</b></div>
+    </div>
+  </div>`;
+}
+
+function renderScorecard() {
+  const sc = state.scorecard || {};
+  const d = sc.data;
+  const body = document.getElementById('scBody');
+  const sumEl = document.getElementById('scSummary');
+  if (!body || !sumEl || !d || !d.ok) return;
+  const curPeriod = d.period || state.scorePeriod;
+  ['day', 'week', 'month'].forEach(p => {
+    const b = document.getElementById('sc' + p.charAt(0).toUpperCase() + p.slice(1) + 'Btn');
+    if (b) b.classList.toggle('active', p === curPeriod);
+  });
+  const chip = document.getElementById('scDemoChip');
+  if (chip) { chip.hidden = !d.isDemo; chip.textContent = d.demoBadge || '12월 시뮬레이션'; }
+  const sub = document.getElementById('scSubTitle');
+  if (sub) sub.textContent = `${d.marketLabel || ''} · ${d.monthLabel || ''}`;
+  const note = document.getElementById('scFootnote');
+  if (note) note.textContent = d.notice || '';
+  const s = d.summary || { total: 0, hit: 0, miss: 0, winRate: 0, avgPeak: 0 };
+  sumEl.innerHTML = `
+    <div class="sc-stat"><div class="k">총 기록</div><div class="v">${s.total}건</div></div>
+    <div class="sc-stat"><div class="k">목표 도달</div><div class="v hit">${s.hit}건</div><div class="s">승률 ${Number(s.winRate).toFixed(1)}%</div></div>
+    <div class="sc-stat"><div class="k">평균 최고</div><div class="v ${Number(s.avgPeak) >= 0 ? 'hit' : 'miss'}">${scPct(s.avgPeak, 1)}</div></div>
+    <div class="sc-stat"><div class="k">미도달</div><div class="v miss">${s.miss}건</div></div>`;
+  if (!d.items || !d.items.length) {
+    body.innerHTML = '<div class="radar-empty">기록이 아직 없습니다. 매일 아침 포착 종목이 자동 기록됩니다.</div>';
+    return;
+  }
+  if (curPeriod === 'day') {
+    body.innerHTML = (d.days || []).map(g => {
+      const gs = g.summary || {};
+      return `<div class="sc-group-hd">
+          <div class="sc-group-title">${radarEsc(g.dateLabel)} <em>${radarEsc(g.weekday)}요일 · ${radarEsc(g.weekLabel)}</em></div>
+          <div class="sc-group-meta">${gs.total}건 · 승률 ${Number(gs.winRate || 0).toFixed(1)}% · 평균 최고 ${scPct(gs.avgPeak, 1)}</div>
+        </div>` + g.items.map(it => scRowHtml(it, false)).join('');
+    }).join('');
+  } else if (curPeriod === 'week') {
+    const weeks = d.weeks || [];
+    body.innerHTML = weeks.map((w, idx) => {
+      const ws = w.summary || {};
+      const openAttr = idx === weeks.length - 1 ? ' open' : '';
+      return `<details class="sc-week"${openAttr}>
+        <summary>
+          <div class="sc-week-l">
+            <div><span class="sc-week-name">${radarEsc(w.weekLabel)}</span><span class="sc-week-range">${radarEsc(w.rangeLabel || '')}</span></div>
+            <div class="sc-week-stats">${ws.total}건 · 승률 <b>${Number(ws.winRate || 0).toFixed(1)}%</b> · 평균 최고 ${scPct(ws.avgPeak, 1)}</div>
+          </div>
+          <div class="sc-week-r"><span>${ws.total}건</span><span class="sc-week-caret">▾</span></div>
+        </summary>
+        <div class="sc-week-body">${w.items.map(it => scRowHtml(it, true)).join('')}</div>
+      </details>`;
+    }).join('');
+  } else {
+    const best = s.best;
+    const bestHtml = best ? `<div class="sc-month-best">최고 적중 <b>${radarEsc(best.symbolName)}${best.symbolCode ? ' (' + radarEsc(best.symbolCode) + ')' : ''}</b> <span>${scPct(best.peakPct, 2)}</span> <span style="color:var(--muted);font-family:inherit;font-weight:600;">${radarEsc(best.dateLabel || '')}</span></div>` : '';
+    body.innerHTML = `<div class="sc-month-hero">
+        <div class="sc-month-label">${radarEsc(d.monthLabel || '')} 전체 요약 · 목표 기준 +${Number(d.targetPct || 0).toFixed(1)}%</div>
+        ${bestHtml}
+      </div>
+      <div class="sc-group-hd"><div class="sc-group-title">전체 내역</div><div class="sc-group-meta">${s.total}건</div></div>
+      ` + d.items.map(it => scRowHtml(it, true)).join('');
   }
 }
 
@@ -2383,9 +2542,7 @@ function setRadarLevel(level) {
 
 function renderRadarQuest() {
   const lvId = RADAR_LEVELS[state.radarLevel] ? state.radarLevel : 'Lv.3';
-  const isFut = state.catTab === 'futures';
-  const lvMap = isFut ? FUTURES_LEVELS : RADAR_LEVELS;
-  const lv = lvMap[lvId] || RADAR_LEVELS[lvId];
+  const lv = RADAR_LEVELS[lvId];
   RADAR_LEVEL_ORDER.forEach(id => {
     const b = document.getElementById('radarQuestLv' + id.replace(/\D/g, ''));
     if (b) b.classList.toggle('active', id === lvId);
@@ -2394,7 +2551,7 @@ function renderRadarQuest() {
   if (badge) badge.textContent = lv.name;
   const info = document.getElementById('radarQuestInfo');
   if (info) {
-    const nextLv = lv.next ? (lvMap[lv.next] || RADAR_LEVELS[lv.next]) : null;
+    const nextLv = lv.next ? RADAR_LEVELS[lv.next] : null;
     const nextHtml = nextLv
       ? `<span class="q-next">➡️ 다음 단계(${radarEsc(nextLv.name)}): ${radarEsc(lv.nextGuide)}</span>`
       : `<span class="q-next">🏆 ${radarEsc(lv.nextGuide)}</span>`;
@@ -2412,107 +2569,6 @@ function renderRadarQuest() {
   }
   const repBadge = document.getElementById('radarReportLevelBadge');
   if (repBadge) repBadge.textContent = `${lv.name} · 하루 ${lv.limit}번`;
-  renderFuturesQuest();
-}
-
-function futuresLvNum(level) {
-  return Math.max(0, Math.min(3, parseInt(String(level || '').replace(/\D/g, ''), 10) || 0));
-}
-
-function fqDirHtml(dir) {
-  return dir === 'up'
-    ? '<span class="dir-up">▲ 올라갈 신호(매수)</span>'
-    : '<span class="dir-dn">▼ 내려갈 신호(매도)</span>';
-}
-
-function fqLevelName(minLv) {
-  const q = FUTURES_LEVELS['Lv.' + minLv];
-  return q ? q.name : 'VIP';
-}
-
-function fqLockBtn(minLv) {
-  const nm = fqLevelName(minLv);
-  return `<button class="fq-lockbtn" onclick="setRadarLevel('Lv.${minLv}')" title="${radarEsc(nm)}에서 열려요">🔒 ${radarEsc(nm)}</button>`;
-}
-
-function fqItemLabel(it) {
-  return it.name ? it.name : it.tf;
-}
-
-function fqGroupTfLabel(items) {
-  if (items.length === 1) return items[0].name || items[0].tf;
-  if (items.every(it => !it.name && it.rawTf)) {
-    return items.map(it => it.rawTf.replace('분', '')).join('·') + '분';
-  }
-  return items[0].name || items[0].tf;
-}
-
-// 해외선물 등급별 혜택 6줄 (마스터 전용 미리보기 — state.radarLevel 공유)
-function renderFuturesQuest() {
-  const lvId = FUTURES_LEVELS[state.radarLevel] ? state.radarLevel : 'Lv.3';
-  const curN = futuresLvNum(lvId);
-  const mat = document.getElementById('futuresQuestMatrix');
-  if (mat) {
-    mat.innerHTML = RADAR_LEVEL_ORDER.map(id => {
-      const q = FUTURES_LEVELS[id];
-      const active = id === lvId;
-      return `<div class="fq-row${active ? ' active' : ''}" role="button" tabindex="0" onclick="setRadarLevel('${id}')" title="${radarEsc(q.name)}로 보기">`
-        + `<span class="fq-lv">${radarEsc(q.name)}${active ? ' ✓' : ''}<span class="fq-cond">${radarEsc(q.when)}</span></span>`
-        + `<span class="fq-scope">${radarEsc(q.scope)}</span></div>`;
-    }).join('');
-  }
-  const list = document.getElementById('futuresQuestList');
-  if (!list) return;
-  list.innerHTML = FUTURES_QUEST_ROWS.map(row => {
-    const items = row.items || [];
-    const rowMin = row.minLv != null ? row.minLv : Math.min.apply(null, items.map(it => it.minLv));
-    const rowMax = row.fullLv != null ? row.fullLv : (row.maxLv != null ? row.maxLv : Math.max.apply(null, items.map(it => it.minLv)));
-    const anyOpen = curN >= rowMin;
-    const allOpen = curN >= rowMax;
-    let chipsHtml = '';
-    if (row.chips) {
-      chipsHtml = '<span class="fq-chips">' + row.chips.map(ch =>
-        `<span class="fq-chip${curN >= ch.minLv ? ' on' : ''}">${radarEsc(ch.label)}</span>`
-      ).join('') + '</span>';
-    } else if (row.tag) {
-      chipsHtml = `<span class="fq-chips"><span class="fq-chip tag">${radarEsc(row.tag)}</span></span>`;
-    }
-    let bodyHtml = '';
-    if (row.kind === 'alert') {
-      if (anyOpen) {
-        bodyHtml += '<span class="fq-open-txt">✓ 핸드폰 실시간 알림 켜짐</span>';
-        bodyHtml += curN >= 3
-          ? '<span class="fq-open-txt">✓ 텔레그램 알림도 켜짐</span>'
-          : '<span class="fq-sub-txt">VIP는 텔레그램 알림도 같이</span>';
-      } else {
-        bodyHtml += '<span class="fq-new">오늘 신호 나옴!</span>'
-          + '<span class="fq-sig"><span class="fq-blur">타점 포착되면 핸드폰으로 바로 알림</span></span>'
-          + fqLockBtn(rowMin);
-      }
-    } else {
-      const groups = {};
-      items.forEach(it => { (groups[it.minLv] = groups[it.minLv] || []).push(it); });
-      Object.keys(groups).map(Number).sort((a, b) => a - b).forEach(gLv => {
-        const gItems = groups[gLv];
-        if (curN >= gLv) {
-          gItems.forEach(it => {
-            bodyHtml += `<span class="fq-sig"><span class="fq-tf">${radarEsc(fqItemLabel(it))}</span>${fqDirHtml(it.dir)}<span class="price">${radarEsc(it.price)}</span></span>`;
-          });
-        } else {
-          const first = gItems[0];
-          bodyHtml += `<span class="fq-locked-line"><span class="fq-new">오늘 신호 나옴!</span>`
-            + `<span class="fq-sig"><span class="fq-tf">${radarEsc(fqGroupTfLabel(gItems))}</span><span class="fq-blur">${fqDirHtml(first.dir)} <span class="price">${radarEsc(first.price)}</span></span></span>`
-            + fqLockBtn(gLv) + '</span>';
-        }
-      });
-    }
-    const openBadge = allOpen
-      ? `<span class="fq-open-badge">✓ ${row.kind === 'alert' ? (curN >= 3 ? '다 열림' : '켜짐') : '다 열림'}</span>`
-      : '';
-    return `<div class="fq-card ${anyOpen ? 'open' : 'locked'}">`
-      + `<div class="fq-row-hd"><span class="fq-sym">${radarEsc(row.title)}</span>${chipsHtml}${openBadge}</div>`
-      + `<div class="fq-row-body">${bodyHtml}</div></div>`;
-  }).join('');
 }
 
 function setRadarMode(kind, mode) {
@@ -2593,10 +2649,31 @@ function renderRadar(kind) {
   }
   if (d.liveAvailable && d.items && d.items.length) {
     const reveal = radarRevealRanks(state.radarLevel, slot.mode);
+    // 상단 요약: 오늘 포착 종목의 기준가 대비 평균 최고 상승률 / 최고 1위
+    const topBaseLabel = (d.items.find(x => x && x.baseLabel) || {}).baseLabel || (isKr ? '시가 기준' : '09:00 기준');
+    const peakVals = d.items.map(x => Number(x.gainPeakPct)).filter(v => isFinite(v));
+    if (peakVals.length) {
+      const avgPeak = peakVals.reduce((a, b) => a + b, 0) / peakVals.length;
+      const topPeak = Math.max.apply(null, peakVals);
+      const sgn = v => (v >= 0 ? '+' : '');
+      html += `<div class="radar-gain-summary">
+        <div class="radar-gain-summary-main">오늘 포착 ${peakVals.length}종목 · ${radarEsc(topBaseLabel)} 대비 평균 최고 <b>${sgn(avgPeak)}${avgPeak.toFixed(1)}%</b><span class="top">상위 1위 <b>${sgn(topPeak)}${topPeak.toFixed(1)}%</b></span></div>
+        <div class="radar-gain-summary-note">※ 현재는 당일 시가(09:00) 기준 계산치이며, 매일 장전(08:30) 실제 추천 종목 고정 기록을 붙일 수 있습니다.</div>
+      </div>`;
+    }
     html += d.items.map(it => {
       const up = Number(it.chgPct) >= 0;
       const chgTxt = (up ? '+' : '') + Number(it.chgPct).toFixed(2) + '%';
       const isLocked = !reveal.includes(Number(it.rank));
+      const peak = (it.gainPeakPct === null || it.gainPeakPct === undefined || !isFinite(Number(it.gainPeakPct))) ? null : Number(it.gainPeakPct);
+      const nowG = (it.gainNowPct === null || it.gainNowPct === undefined || !isFinite(Number(it.gainNowPct))) ? null : Number(it.gainNowPct);
+      const baseLbl = it.baseLabel || (isKr ? '시가 기준' : '09:00 기준');
+      const peakTxt = peak === null ? '-' : ((peak >= 0 ? '+' : '') + peak.toFixed(1) + '%');
+      const nowTxt = nowG === null ? '-' : ((nowG >= 0 ? '+' : '') + nowG.toFixed(1) + '%');
+      const heroHtml = `<div class="radar-gain-hero">
+        <div class="radar-gain-main"><span>${radarEsc(baseLbl)} → 최고</span><span class="peak${peak !== null && peak < 0 ? ' down' : ''}">${peakTxt}</span></div>
+        <div class="radar-gain-sub">기준가 ${radarEsc(it.basePriceText || '-')} <span class="base-arrow">→</span> 현재가 ${radarEsc(it.priceText)} <b class="${nowG !== null && nowG < 0 ? 'down' : 'up'}">(현재 ${nowTxt})</b></div>
+      </div>`;
       const unlockLv = isLocked ? radarUnlockLevel(slot.mode, Number(it.rank)) : '';
       const whyHtml = (it.why || []).map(line => {
         const idx = String(line).indexOf(' — ');
@@ -2610,20 +2687,21 @@ function renderRadar(kind) {
            <button class="radar-unlock" onclick="setRadarLevel('${unlockLv}')" title="${unlockLv} 단계에서 종목명·코드가 열립니다">🔒 ${unlockLv} 해제</button>`
         : `<div class="radar-name">${radarEsc(it.name)}<span class="radar-code">${radarEsc(it.code)}</span></div>`;
       return `<div class="radar-item ${it.rank === 1 && !isLocked ? 'top1' : ''}${isLocked ? ' locked' : ''}">
+        ${heroHtml}
         <div class="radar-item-hd">
           <div>
             <div class="radar-rank">TOP ${it.rank} · ${radarEsc(it.market || '')}</div>
             ${nameHtml}
           </div>
-          <div>
-            <div class="radar-price">${radarEsc(it.priceText)}</div>
-            <div style="text-align:right; margin-top:2px;"><span class="chg-pill ${up ? 'up' : 'dn'}">${chgTxt}</span></div>
+          <div style="text-align:right; flex-shrink:0;">
+            <div class="radar-rank" style="margin-bottom:2px;">전일 대비</div>
+            <span class="chg-pill ${up ? 'up' : 'dn'}">${chgTxt}</span>
           </div>
         </div>
         <div class="radar-stats">
           <div class="radar-stat"><div class="k">${isKr ? '당일 거래대금' : '24시간 거래대금'}</div><div class="v">${radarEsc(it.valueText)}원</div></div>
           <div class="radar-stat"><div class="k">당일 변동폭</div><div class="v">${Number(it.rangePct).toFixed(1)}%</div></div>
-          <div class="radar-stat"><div class="k">고점 대비 위치</div><div class="v">${Number(it.posPct).toFixed(1)}%</div></div>
+          <div class="radar-stat"><div class="k">당일 고가</div><div class="v">${radarEsc(it.peakPriceText || it.highText || '-')}</div></div>
         </div>
         <div class="radar-why">
           <div class="radar-why-title">왜 잡혔나 (핵심 선정 이유)</div>

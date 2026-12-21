@@ -1665,9 +1665,13 @@ def _radar_asc_pct(sorted_vals, v):
 
 def _radar_why_lines(kind, r, universe_label):
     val_lbl = "24시간 거래대금" if kind == "coin" else "당일 거래대금"
+    base_lbl = (r.get("baseLabel") or "시가 기준").replace(" 기준", " 대비")
+    gain_now = r.get("gainNowPct")
+    if gain_now is None:
+        gain_now = r["openChgPct"]
     return [
         f"① 거래대금 쏠림 — {val_lbl} {r['valueText']}원 · {universe_label} 상위 {r['volPct']}% 구간",
-        f"② 당일 탄력 — 전일 대비 {r['chgPct']:+.2f}% · 시가 대비 {r['openChgPct']:+.2f}% · 고가-저가 변동폭 {r['rangePct']:.1f}%",
+        f"② 당일 탄력 — 전일 대비 {r['chgPct']:+.2f}% · {base_lbl} {gain_now:+.2f}% · 고가-저가 변동폭 {r['rangePct']:.1f}%",
         f"③ 고점 대비 위치 — 현재가 {r['priceText']} · 당일 고가 {r['highText']}의 {r['posPct']:.1f}% ({_radar_pos_label(r['posPct'])})",
     ]
 
@@ -1735,6 +1739,14 @@ def _radar_pick_items(kind, mode, rows, universe_label, market_name):
     for i, r in enumerate(picked, 1):
         vol_rank = 1 + sum(1 for x in rows if x["value"] > r["value"])
         vol_pct = max(1, min(100, int(round(vol_rank / float(len(rows)) * 100))))
+        # 포착 기준가 → 최고/현재 상승률: 실제 당일 시가(코인은 09:00 KST 기준) 사용, 없으면 전일종가 폴백
+        base = r.get("open") if (r.get("open") and r.get("open") > 0) else None
+        base_label = "09:00 기준" if kind == "coin" else "시가 기준"
+        if base is None:
+            base = r.get("prevClose") if (r.get("prevClose") and r.get("prevClose") > 0) else None
+            base_label = "전일종가 기준" if base is not None else "기준가 없음"
+        gain_now_pct = round((r["price"] - base) / base * 100.0, 2) if base else None
+        gain_peak_pct = round((r["high"] - base) / base * 100.0, 2) if base else None
         item = {
             "rank": i,
             "code": r["code"],
@@ -1752,6 +1764,13 @@ def _radar_pick_items(kind, mode, rows, universe_label, market_name):
             "valueText": _radar_eok(r["value"]),
             "volPct": vol_pct,
             "score": round(_radar_score(kind, mode, r, sorted_vals), 4),
+            "basePrice": round(base, 4) if base else None,
+            "basePriceText": _radar_price_text(base) if base else "-",
+            "baseLabel": base_label,
+            "gainNowPct": gain_now_pct,
+            "gainPeakPct": gain_peak_pct,
+            "peakPrice": round(r["high"], 4),
+            "peakPriceText": _radar_price_text(r["high"]),
         }
         item["why"] = _radar_why_lines(kind, item, universe_label)
         items.append(item)
@@ -1787,6 +1806,7 @@ def _build_coin_radar(mode):
         high = _radar_num(t.get("high_price"))
         low = _radar_num(t.get("low_price"))
         op = _radar_num(t.get("opening_price"))
+        prev_close = _radar_num(t.get("prev_closing_price"))
         val = _radar_num(t.get("acc_trade_price_24h"))
         if not price or not high or not low or not val:
             continue
@@ -1806,6 +1826,8 @@ def _build_coin_radar(mode):
             "rng": max(0.0, rng),
             "pos": max(0.0, min(100.0, pos)),
             "ochg": ochg,
+            "open": op,
+            "prevClose": prev_close,
             "ts": _radar_num(t.get("timestamp")) or 0,
         })
     if not rows:
@@ -1928,6 +1950,8 @@ def _build_kr_radar(mode):
         op = _radar_num(d.get("openPriceRaw"))
         val = _radar_num(d.get("accumulatedTradingValueRaw"))
         chg = _radar_num(d.get("fluctuationsRatioRaw"))
+        cpr = _radar_num(d.get("compareToPreviousClosePriceRaw"))
+        prev_close = (price - cpr) if (price is not None and cpr is not None) else None
         stop_type = d.get("tradeStopType") if isinstance(d.get("tradeStopType"), dict) else {}
         stop = stop_type.get("name")
         if not price or not high or not low or not val or chg is None:
@@ -1953,6 +1977,8 @@ def _build_kr_radar(mode):
             "rng": max(0.0, rng),
             "pos": max(0.0, min(100.0, pos)),
             "ochg": ochg,
+            "open": op if (op and op > 0) else None,
+            "prevClose": prev_close if (prev_close and prev_close > 0) else None,
         })
     if not rows:
         raise RuntimeError("naver polling rows empty")
@@ -2036,6 +2062,252 @@ def master_radar_kr():
     if denied:
         return denied
     return _radar_respond("kr")
+
+
+# ===========================================================================
+# MASTER-ONLY SCORECARD (📊 성적표: 일간·주간·월간)
+# - 마스터 전용(_radar_guard 401). 직원·고객 비노출.
+# - 전용 테이블 radar_scorecard 만 lazy 생성 (기존 DB 테이블·데이터 무접촉)
+# - 비어 있으면 2026년 12월 예시 데이터(is_demo=1)를 시드.
+# - 추후 실제 기록(is_demo=0)이 1건이라도 쌓이면 리얼 데이터만 자동으로 보여줌.
+# ===========================================================================
+SCORECARD_TARGET_PCT = {"coin": 3.0, "kr": 2.0}
+SCORECARD_DEMO_BADGE = "12월 시뮬레이션"
+SCORECARD_NOTICE = "※ 실제 오픈 시 매일 아침 포착 종목을 자동 고정해 사후 수정 없이 투명하게 기록됩니다."
+SCORECARD_TABLE_SQL = """
+CREATE TABLE IF NOT EXISTS radar_scorecard (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    market TEXT NOT NULL DEFAULT 'coin',
+    trade_date TEXT NOT NULL,
+    week_label TEXT NOT NULL DEFAULT '',
+    symbol_name TEXT NOT NULL,
+    symbol_code TEXT NOT NULL DEFAULT '',
+    base_price REAL NOT NULL DEFAULT 0,
+    peak_price REAL NOT NULL DEFAULT 0,
+    close_price REAL NOT NULL DEFAULT 0,
+    peak_pct REAL NOT NULL DEFAULT 0,
+    close_pct REAL NOT NULL DEFAULT 0,
+    result TEXT NOT NULL DEFAULT '',
+    is_demo INTEGER NOT NULL DEFAULT 1,
+    created_at_kst TEXT NOT NULL
+)
+"""
+# (market, YYYY-MM-DD, 종목명, 코드, 아침 기준가, 장중 최고가, 마감/현재가)
+SCORECARD_DEMO_SEED = [
+    ("coin", "2026-12-01", "비트코인", "BTC", 126500000, 131400000, 130200000),
+    ("coin", "2026-12-01", "이더리움", "ETH", 4120000, 4305000, 4250000),
+    ("coin", "2026-12-02", "리플", "XRP", 3120, 3205, 3090),
+    ("coin", "2026-12-03", "솔라나", "SOL", 265000, 271500, 258000),
+    ("coin", "2026-12-04", "도지코인", "DOGE", 312, 337, 331),
+    ("coin", "2026-12-05", "수이", "SUI", 4850, 5020, 4930),
+    ("coin", "2026-12-06", "비트코인", "BTC", 128000000, 131600000, 126900000),
+    ("coin", "2026-12-08", "이더리움", "ETH", 4280000, 4455000, 4410000),
+    ("coin", "2026-12-09", "리플", "XRP", 3180, 3440, 3390),
+    ("coin", "2026-12-10", "솔라나", "SOL", 272000, 281000, 279500),
+    ("coin", "2026-12-11", "도지코인", "DOGE", 330, 342, 328),
+    ("coin", "2026-12-12", "수이", "SUI", 4980, 5080, 5010),
+    ("coin", "2026-12-14", "비트코인", "BTC", 131200000, 137800000, 136500000),
+    ("coin", "2026-12-15", "이더리움", "ETH", 4520000, 4700000, 4660000),
+    ("coin", "2026-12-16", "솔라나", "SOL", 285000, 292800, 280500),
+    ("coin", "2026-12-18", "리플", "XRP", 3450, 3560, 3540),
+    ("coin", "2026-12-19", "도지코인", "DOGE", 340, 352, 349),
+    ("coin", "2026-12-21", "수이", "SUI", 5120, 5205, 5040),
+    ("kr", "2026-12-01", "삼성전자", "005930", 178000, 182400, 181200),
+    ("kr", "2026-12-01", "SK하이닉스", "000660", 1195000, 1238000, 1226000),
+    ("kr", "2026-12-02", "현대차", "005380", 312000, 317500, 309500),
+    ("kr", "2026-12-03", "한화에어로스페이스", "012450", 1050000, 1082000, 1074000),
+    ("kr", "2026-12-04", "두산에너빌리티", "034020", 88500, 90100, 86900),
+    ("kr", "2026-12-07", "알테오젠", "196170", 425000, 439000, 434500),
+    ("kr", "2026-12-08", "NAVER", "035420", 248000, 253600, 252800),
+    ("kr", "2026-12-09", "카카오", "035720", 58300, 60400, 59800),
+    ("kr", "2026-12-10", "삼성전자", "005930", 181000, 183200, 180100),
+    ("kr", "2026-12-11", "SK하이닉스", "000660", 1232000, 1268000, 1261000),
+    ("kr", "2026-12-14", "한화에어로스페이스", "012450", 1085000, 1118000, 1112000),
+    ("kr", "2026-12-15", "두산에너빌리티", "034020", 91200, 93600, 92800),
+    ("kr", "2026-12-16", "알테오젠", "196170", 440000, 446000, 432000),
+    ("kr", "2026-12-17", "현대차", "005380", 316000, 331000, 328500),
+    ("kr", "2026-12-18", "NAVER", "035420", 251000, 254000, 249500),
+    ("kr", "2026-12-21", "카카오", "035720", 60100, 61900, 61700),
+]
+
+
+def _scorecard_conn():
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    conn.execute(SCORECARD_TABLE_SQL)
+    return conn
+
+
+def _scorecard_result(market, peak_pct, close_pct):
+    target = SCORECARD_TARGET_PCT.get(market, 3.0)
+    if peak_pct >= target:
+        return "목표도달"
+    if abs(close_pct) <= 1.0:
+        return "보합"
+    return "미도달"
+
+
+def _scorecard_week_label(trade_date):
+    try:
+        d = datetime.strptime(trade_date, "%Y-%m-%d")
+    except Exception:
+        return ""
+    return f"{d.month}월 {((d.day - 1) // 7) + 1}주차"
+
+
+def _scorecard_seed_if_empty(conn):
+    n = conn.execute("SELECT COUNT(*) AS c FROM radar_scorecard").fetchone()["c"]
+    if n > 0:
+        return
+    now_s = _radar_kst_str()
+    for market, dstr, name, code, base, peak, close in SCORECARD_DEMO_SEED:
+        peak_pct = round((peak - base) / base * 100.0, 2)
+        close_pct = round((close - base) / base * 100.0, 2)
+        result = _scorecard_result(market, peak_pct, close_pct)
+        conn.execute(
+            "INSERT INTO radar_scorecard (market, trade_date, week_label, symbol_name, symbol_code, base_price, peak_price, close_price, peak_pct, close_pct, result, is_demo, created_at_kst) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (market, dstr, _scorecard_week_label(dstr), name, code, base, peak, close, peak_pct, close_pct, result, 1, now_s),
+        )
+    conn.commit()
+
+
+def _scorecard_row_dict(row):
+    trade_date = row["trade_date"]
+    try:
+        d = datetime.strptime(trade_date, "%Y-%m-%d")
+        date_label = f"{d.month}/{d.day}"
+        weekday = "월화수목금토일"[d.weekday()]
+    except Exception:
+        date_label = trade_date
+        weekday = ""
+    return {
+        "id": row["id"],
+        "market": row["market"],
+        "dateKst": trade_date,
+        "dateLabel": date_label,
+        "weekday": weekday,
+        "weekLabel": row["week_label"] or _scorecard_week_label(trade_date),
+        "symbolName": row["symbol_name"],
+        "symbolCode": row["symbol_code"] or "",
+        "basePrice": round(row["base_price"], 4),
+        "basePriceText": _radar_price_text(row["base_price"]),
+        "peakPrice": round(row["peak_price"], 4),
+        "peakPriceText": _radar_price_text(row["peak_price"]),
+        "closePrice": round(row["close_price"], 4),
+        "closePriceText": _radar_price_text(row["close_price"]),
+        "peakPct": round(row["peak_pct"], 2),
+        "closePct": round(row["close_pct"], 2),
+        "result": row["result"],
+        "isDemo": bool(row["is_demo"]),
+    }
+
+
+def _scorecard_summary(items):
+    total = len(items)
+    hit = sum(1 for x in items if x["result"] == "목표도달")
+    flat = sum(1 for x in items if x["result"] == "보합")
+    miss = total - hit
+    avg_peak = round(sum(x["peakPct"] for x in items) / total, 2) if total else 0.0
+    avg_close = round(sum(x["closePct"] for x in items) / total, 2) if total else 0.0
+    best = max(items, key=lambda x: x["peakPct"]) if total else None
+    return {
+        "total": total,
+        "hit": hit,
+        "flat": flat,
+        "miss": miss,
+        "winRate": round(hit / total * 100.0, 1) if total else 0.0,
+        "avgPeak": avg_peak,
+        "avgClose": avg_close,
+        "best": ({"symbolName": best["symbolName"], "symbolCode": best["symbolCode"], "dateLabel": best["dateLabel"], "peakPct": best["peakPct"]} if best else None),
+    }
+
+
+def _scorecard_groups(items, period):
+    if period == "day":
+        groups = []
+        by_date = {}
+        for it in items:
+            by_date.setdefault(it["dateKst"], []).append(it)
+        for dstr in sorted(by_date.keys(), reverse=True):
+            g = by_date[dstr]
+            groups.append({
+                "dateKst": dstr,
+                "dateLabel": g[0]["dateLabel"],
+                "weekday": g[0]["weekday"],
+                "weekLabel": g[0]["weekLabel"],
+                "summary": _scorecard_summary(g),
+                "items": g,
+            })
+        return groups
+    if period == "week":
+        groups = []
+        by_week = {}
+        for it in items:
+            by_week.setdefault(it["weekLabel"], []).append(it)
+        def wk_key(lbl):
+            m = re.search(r"(\d+)\s*주차", lbl or "")
+            return int(m.group(1)) if m else 0
+        for lbl in sorted(by_week.keys(), key=wk_key):
+            g = sorted(by_week[lbl], key=lambda x: (x["dateKst"], x["id"]))
+            dates = [x["dateKst"] for x in g]
+            rng = f"{g[0]['dateLabel']}~{g[-1]['dateLabel']}" if dates else ""
+            groups.append({
+                "weekLabel": lbl,
+                "rangeLabel": rng,
+                "summary": _scorecard_summary(g),
+                "items": g,
+            })
+        return groups
+    return []
+
+
+@app.get("/api/master/radar/scorecard")
+def master_radar_scorecard():
+    denied = _radar_guard()
+    if denied:
+        return denied
+    market = (request.args.get("market") or "coin").strip().lower()
+    if market not in ("coin", "kr"):
+        return jsonify(ok=False, error="market은 coin 또는 kr만 가능합니다."), 400
+    period = (request.args.get("period") or "day").strip().lower()
+    if period not in ("day", "week", "month"):
+        period = "day"
+    conn = _scorecard_conn()
+    try:
+        _scorecard_seed_if_empty(conn)
+        real_n = conn.execute("SELECT COUNT(*) AS c FROM radar_scorecard WHERE market=? AND is_demo=0", (market,)).fetchone()["c"]
+        use_demo = 1 if real_n == 0 else 0
+        rows = conn.execute(
+            "SELECT * FROM radar_scorecard WHERE market=? AND is_demo=? ORDER BY trade_date DESC, id ASC",
+            (market, use_demo),
+        ).fetchall()
+    finally:
+        conn.close()
+    items = [_scorecard_row_dict(r) for r in rows]
+    summary = _scorecard_summary(items)
+    month_label = ""
+    if items:
+        try:
+            ld = datetime.strptime(items[0]["dateKst"], "%Y-%m-%d")
+            month_label = f"{ld.year}년 {ld.month}월"
+        except Exception:
+            month_label = ""
+    return jsonify(
+        ok=True,
+        market=market,
+        marketLabel="국내주식" if market == "kr" else "코인",
+        period=period,
+        isDemo=bool(use_demo and items),
+        demoBadge=SCORECARD_DEMO_BADGE,
+        notice=SCORECARD_NOTICE,
+        targetPct=SCORECARD_TARGET_PCT.get(market, 3.0),
+        monthLabel=month_label,
+        summary=summary,
+        items=items,
+        days=_scorecard_groups(items, "day"),
+        weeks=_scorecard_groups(items, "week"),
+        generatedAtKst=_radar_kst_str(),
+    )
 
 
 # ===========================================================================
