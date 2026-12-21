@@ -1629,6 +1629,11 @@ RADAR_FORCE_MIN_GAP = 5
 RADAR_MODE_LABEL = {"day": "장전/당일 포착", "close": "장마감 최고 구간"}
 RADAR_STABLE_CODES = {"USDT", "USDC", "USDS", "DAI", "TUSD", "FDUSD", "PYUSD", "USDE", "USD1", "USDD", "GUSD", "USDP"}
 RADAR_DISCLAIMER = "※ 본 레이더는 공개 시세 데이터를 기반으로 거래대금·당일 변동폭·고점 대비 위치를 자동 요약한 참고 정보이며, 특정 종목의 매수·매도 추천이나 투자 권유가 아닙니다. 모든 매매 판단과 최종 투자 책임은 본인에게 있습니다."
+# 상단 목표 구간 / 하단 관리선 기준 (수익비 2:1) — 오늘 신호 TOP 3 카드와 12월 성적표가 같은 기준을 씀
+RADAR_PLAN = {
+    "coin": {"targetPct": 10.0, "lowerPct": -5.0, "rrRatio": 2.0},
+    "kr": {"targetPct": 7.0, "lowerPct": -3.5, "rrRatio": 2.0},
+}
 
 
 def _radar_guard():
@@ -1813,6 +1818,23 @@ def _radar_pick_items(kind, mode, rows, universe_label, market_name):
             "peakPrice": round(r["high"], 4),
             "peakPriceText": _radar_price_text(r["high"]),
         }
+        # 포착 기준가 기준 상단 목표 구간(+) / 하단 관리선(-) 실제 가격 계산 (수익비 2:1 예시)
+        plan = RADAR_PLAN.get(kind) or RADAR_PLAN["coin"]
+        item["targetPct"] = plan["targetPct"]
+        item["lowerPct"] = plan["lowerPct"]
+        item["rrRatio"] = plan["rrRatio"]
+        if base:
+            t_price = base * (1.0 + plan["targetPct"] / 100.0)
+            l_price = base * (1.0 + plan["lowerPct"] / 100.0)
+            item["targetPrice"] = round(t_price, 4)
+            item["targetPriceText"] = _radar_price_text(t_price)
+            item["lowerPrice"] = round(l_price, 4)
+            item["lowerPriceText"] = _radar_price_text(l_price)
+        else:
+            item["targetPrice"] = None
+            item["targetPriceText"] = "-"
+            item["lowerPrice"] = None
+            item["lowerPriceText"] = "-"
         item["why"] = _radar_why_lines(kind, item, universe_label)
         items.append(item)
     return items
@@ -2112,7 +2134,11 @@ def master_radar_kr():
 # - 비어 있으면 2026년 12월 예시 데이터(is_demo=1)를 시드.
 # - 추후 실제 기록(is_demo=0)이 1건이라도 쌓이면 리얼 데이터만 자동으로 보여줌.
 # ===========================================================================
-SCORECARD_TARGET_PCT = {"coin": 3.0, "kr": 2.0}
+SCORECARD_TARGET_PCT = {k: v["targetPct"] for k, v in RADAR_PLAN.items()}
+SCORECARD_LOWER_PCT = {k: v["lowerPct"] for k, v in RADAR_PLAN.items()}
+SCORECARD_RR_RATIO = {k: v["rrRatio"] for k, v in RADAR_PLAN.items()}
+# 데모 시드 버전 — 버전이 바뀌면 is_demo=1(시뮬레이션) 행만 교체하고 is_demo=0(실제 기록)은 절대 건드리지 않음
+SCORECARD_SEED_VERSION = "2026-12-aggressive-v2"
 SCORECARD_DEMO_BADGE = "12월 시뮬레이션"
 SCORECARD_NOTICE = "※ 실제 오픈 시 매일 아침 포착 종목을 자동 고정해 사후 수정 없이 투명하게 기록됩니다."
 SCORECARD_TABLE_SQL = """
@@ -2134,48 +2160,59 @@ CREATE TABLE IF NOT EXISTS radar_scorecard (
 )
 """
 # (market, YYYY-MM-DD, 종목명, 코드, 아침 기준가, 장중 최고가, 마감/현재가)
+# 거래대금 폭발 탄력 종목 기준 · 12월 시뮬레이션 (상단 목표 +10%/+7%, 하단 관리선 -5%/-3.5%, 수익비 2:1)
+# 미도달(손실) 건도 숨기지 않고 그대로 포함.
 SCORECARD_DEMO_SEED = [
-    ("coin", "2026-12-01", "비트코인", "BTC", 126500000, 131400000, 130200000),
-    ("coin", "2026-12-01", "이더리움", "ETH", 4120000, 4305000, 4250000),
-    ("coin", "2026-12-02", "리플", "XRP", 3120, 3205, 3090),
-    ("coin", "2026-12-03", "솔라나", "SOL", 265000, 271500, 258000),
-    ("coin", "2026-12-04", "도지코인", "DOGE", 312, 337, 331),
-    ("coin", "2026-12-05", "수이", "SUI", 4850, 5020, 4930),
-    ("coin", "2026-12-06", "비트코인", "BTC", 128000000, 131600000, 126900000),
-    ("coin", "2026-12-08", "이더리움", "ETH", 4280000, 4455000, 4410000),
-    ("coin", "2026-12-09", "리플", "XRP", 3180, 3440, 3390),
-    ("coin", "2026-12-10", "솔라나", "SOL", 272000, 281000, 279500),
-    ("coin", "2026-12-11", "도지코인", "DOGE", 330, 342, 328),
-    ("coin", "2026-12-12", "수이", "SUI", 4980, 5080, 5010),
-    ("coin", "2026-12-14", "비트코인", "BTC", 131200000, 137800000, 136500000),
-    ("coin", "2026-12-15", "이더리움", "ETH", 4520000, 4700000, 4660000),
-    ("coin", "2026-12-16", "솔라나", "SOL", 285000, 292800, 280500),
-    ("coin", "2026-12-18", "리플", "XRP", 3450, 3560, 3540),
-    ("coin", "2026-12-19", "도지코인", "DOGE", 340, 352, 349),
-    ("coin", "2026-12-21", "수이", "SUI", 5120, 5205, 5040),
-    ("kr", "2026-12-01", "삼성전자", "005930", 178000, 182400, 181200),
-    ("kr", "2026-12-01", "SK하이닉스", "000660", 1195000, 1238000, 1226000),
-    ("kr", "2026-12-02", "현대차", "005380", 312000, 317500, 309500),
-    ("kr", "2026-12-03", "한화에어로스페이스", "012450", 1050000, 1082000, 1074000),
-    ("kr", "2026-12-04", "두산에너빌리티", "034020", 88500, 90100, 86900),
-    ("kr", "2026-12-07", "알테오젠", "196170", 425000, 439000, 434500),
-    ("kr", "2026-12-08", "NAVER", "035420", 248000, 253600, 252800),
-    ("kr", "2026-12-09", "카카오", "035720", 58300, 60400, 59800),
-    ("kr", "2026-12-10", "삼성전자", "005930", 181000, 183200, 180100),
-    ("kr", "2026-12-11", "SK하이닉스", "000660", 1232000, 1268000, 1261000),
-    ("kr", "2026-12-14", "한화에어로스페이스", "012450", 1085000, 1118000, 1112000),
-    ("kr", "2026-12-15", "두산에너빌리티", "034020", 91200, 93600, 92800),
-    ("kr", "2026-12-16", "알테오젠", "196170", 440000, 446000, 432000),
-    ("kr", "2026-12-17", "현대차", "005380", 316000, 331000, 328500),
-    ("kr", "2026-12-18", "NAVER", "035420", 251000, 254000, 249500),
-    ("kr", "2026-12-21", "카카오", "035720", 60100, 61900, 61700),
+    ("coin", "2026-12-01", "비트코인", "BTC", 126500000, 145222000, 138138000),
+    ("coin", "2026-12-01", "이더리움", "ETH", 4120000, 4309520, 3946960),
+    ("coin", "2026-12-02", "리플", "XRP", 3120, 3476, 3342),
+    ("coin", "2026-12-03", "솔라나", "SOL", 265000, 274010, 251485),
+    ("coin", "2026-12-04", "도지코인", "DOGE", 312, 350, 340),
+    ("coin", "2026-12-05", "수이", "SUI", 4850, 5364, 5083),
+    ("coin", "2026-12-06", "비트코인", "BTC", 128000000, 152320000, 142720000),
+    ("coin", "2026-12-08", "이더리움", "ETH", 4280000, 4857800, 4699440),
+    ("coin", "2026-12-09", "리플", "XRP", 3180, 3527, 3384),
+    ("coin", "2026-12-10", "솔라나", "SOL", 272000, 314704, 299744),
+    ("coin", "2026-12-11", "도지코인", "DOGE", 330, 349, 315),
+    ("coin", "2026-12-12", "수이", "SUI", 4980, 5085, 4716),
+    ("coin", "2026-12-14", "비트코인", "BTC", 131200000, 147993600, 143139200),
+    ("coin", "2026-12-15", "이더리움", "ETH", 4520000, 5021720, 4822840),
+    ("coin", "2026-12-16", "솔라나", "SOL", 285000, 331740, 308655),
+    ("coin", "2026-12-18", "리플", "XRP", 3450, 3723, 3284),
+    ("coin", "2026-12-19", "도지코인", "DOGE", 340, 375, 358),
+    ("coin", "2026-12-21", "수이", "SUI", 5120, 5448, 4884),
+    ("kr", "2026-12-01", "삼성전자", "005930", 178000, 191172, 186188),
+    ("kr", "2026-12-01", "SK하이닉스", "000660", 1195000, 1312110, 1271480),
+    ("kr", "2026-12-02", "현대차", "005380", 312000, 320112, 301392),
+    ("kr", "2026-12-03", "한화에어로스페이스", "012450", 1050000, 1169700, 1129800),
+    ("kr", "2026-12-04", "두산에너빌리티", "034020", 88500, 91509, 85314),
+    ("kr", "2026-12-07", "알테오젠", "196170", 425000, 459425, 447525),
+    ("kr", "2026-12-08", "NAVER", "035420", 248000, 266848, 257672),
+    ("kr", "2026-12-09", "카카오", "035720", 58300, 63664, 61856),
+    ("kr", "2026-12-10", "삼성전자", "005930", 181000, 184439, 175389),
+    ("kr", "2026-12-11", "SK하이닉스", "000660", 1232000, 1387232, 1341648),
+    ("kr", "2026-12-14", "한화에어로스페이스", "012450", 1085000, 1198925, 1158780),
+    ("kr", "2026-12-15", "두산에너빌리티", "034020", 91200, 98405, 95213),
+    ("kr", "2026-12-16", "알테오젠", "196170", 440000, 461120, 423280),
+    ("kr", "2026-12-17", "현대차", "005380", 316000, 353288, 340964),
+    ("kr", "2026-12-18", "NAVER", "035420", 251000, 254765, 243721),
+    ("kr", "2026-12-21", "카카오", "035720", 60100, 65088, 63225),
 ]
+
+
+SCORECARD_META_TABLE_SQL = """
+CREATE TABLE IF NOT EXISTS radar_scorecard_meta (
+    k TEXT PRIMARY KEY,
+    v TEXT NOT NULL
+)
+"""
 
 
 def _scorecard_conn():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     conn.execute(SCORECARD_TABLE_SQL)
+    conn.execute(SCORECARD_META_TABLE_SQL)
     return conn
 
 
@@ -2197,8 +2234,19 @@ def _scorecard_week_label(trade_date):
 
 
 def _scorecard_seed_if_empty(conn):
-    n = conn.execute("SELECT COUNT(*) AS c FROM radar_scorecard").fetchone()["c"]
-    if n > 0:
+    # 데모 시드 버전 관리: 버전이 바뀌면 시뮬레이션(is_demo=1) 행만 깔끔하게 교체하고
+    # 실제 기록(is_demo=0)은 한 건도 건드리지 않는다.
+    conn.execute(SCORECARD_META_TABLE_SQL)
+    meta_row = conn.execute("SELECT v FROM radar_scorecard_meta WHERE k='demo_seed_version'").fetchone()
+    cur_ver = meta_row["v"] if meta_row else ""
+    demo_n = conn.execute("SELECT COUNT(*) AS c FROM radar_scorecard WHERE is_demo=1").fetchone()["c"]
+    if cur_ver == SCORECARD_SEED_VERSION and demo_n > 0:
+        return
+    if cur_ver != SCORECARD_SEED_VERSION and demo_n > 0:
+        conn.execute("DELETE FROM radar_scorecard WHERE is_demo=1")
+        demo_n = 0
+        conn.commit()
+    if demo_n > 0:
         return
     now_s = _radar_kst_str()
     for market, dstr, name, code, base, peak, close in SCORECARD_DEMO_SEED:
@@ -2209,6 +2257,7 @@ def _scorecard_seed_if_empty(conn):
             "INSERT INTO radar_scorecard (market, trade_date, week_label, symbol_name, symbol_code, base_price, peak_price, close_price, peak_pct, close_pct, result, is_demo, created_at_kst) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)",
             (market, dstr, _scorecard_week_label(dstr), name, code, base, peak, close, peak_pct, close_pct, result, 1, now_s),
         )
+    conn.execute("INSERT OR REPLACE INTO radar_scorecard_meta (k, v) VALUES ('demo_seed_version', ?)", (SCORECARD_SEED_VERSION,))
     conn.commit()
 
 
@@ -2221,6 +2270,11 @@ def _scorecard_row_dict(row):
     except Exception:
         date_label = trade_date
         weekday = ""
+    base_price = row["base_price"]
+    target_pct = SCORECARD_TARGET_PCT.get(row["market"], 0.0)
+    lower_pct = SCORECARD_LOWER_PCT.get(row["market"], 0.0)
+    target_price = base_price * (1.0 + target_pct / 100.0) if base_price else 0.0
+    lower_price = base_price * (1.0 + lower_pct / 100.0) if base_price else 0.0
     return {
         "id": row["id"],
         "market": row["market"],
@@ -2232,6 +2286,12 @@ def _scorecard_row_dict(row):
         "symbolCode": row["symbol_code"] or "",
         "basePrice": round(row["base_price"], 4),
         "basePriceText": _radar_price_text(row["base_price"]),
+        "targetPct": round(target_pct, 2),
+        "lowerPct": round(lower_pct, 2),
+        "targetPrice": round(target_price, 4),
+        "targetPriceText": _radar_price_text(target_price) if target_price else "-",
+        "lowerPrice": round(lower_price, 4),
+        "lowerPriceText": _radar_price_text(lower_price) if lower_price else "-",
         "peakPrice": round(row["peak_price"], 4),
         "peakPriceText": _radar_price_text(row["peak_price"]),
         "closePrice": round(row["close_price"], 4),
@@ -2341,7 +2401,9 @@ def master_radar_scorecard():
         isDemo=bool(use_demo and items),
         demoBadge=SCORECARD_DEMO_BADGE,
         notice=SCORECARD_NOTICE,
-        targetPct=SCORECARD_TARGET_PCT.get(market, 3.0),
+        targetPct=SCORECARD_TARGET_PCT.get(market, 10.0),
+        lowerPct=SCORECARD_LOWER_PCT.get(market, -5.0),
+        rrRatio=SCORECARD_RR_RATIO.get(market, 2.0),
         monthLabel=month_label,
         summary=summary,
         items=items,
