@@ -322,12 +322,53 @@
   .sc-period-btn.active { background: rgba(255,255,255,0.08); color: var(--text); }
   .sc-summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; margin-top: 12px; border-radius: 10px; overflow: hidden; background: var(--border); border: 1px solid var(--border); }
   .sc-stat { background: var(--panel-2); padding: 9px 5px 8px; text-align: center; }
-  .sc-stat .k { font-size: 9px; color: var(--muted); font-weight: 600; white-space: nowrap; }
-  .sc-stat .v { margin-top: 3px; font-family: 'JetBrains Mono', monospace; font-size: 13px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: -0.4px; white-space: nowrap; }
+  .sc-stat .k { font-size: 8.6px; color: var(--muted); font-weight: 700; white-space: nowrap; letter-spacing: -0.2px; }
+  .sc-stat .v { margin-top: 3px; font-family: 'JetBrains Mono', monospace; font-size: 14px; font-weight: 800; color: var(--text); font-variant-numeric: tabular-nums; letter-spacing: -0.5px; white-space: nowrap; }
   .sc-stat .v.hit { color: #10b981; }
   .sc-stat .v.miss { color: #e05d5d; }
   .sc-stat .s { font-size: 8.5px; color: var(--muted); margin-top: 1px; font-variant-numeric: tabular-nums; }
-  .sc-body { margin-top: 12px; }
+  /* 성적표 월간 달력 (7열 · 차분한 그린/레드 tint + 골드 선택 테두리) */
+  .sc-cal-wrap { margin-top: 12px; padding: 11px 10px 10px; border-radius: 13px; background: rgba(255,255,255,0.02); border: 1px solid var(--border); }
+  .sc-cal-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin: 0 2px 8px; }
+  .sc-cal-month { font-size: 12.5px; font-weight: 800; color: var(--text); letter-spacing: -0.1px; padding-top: 1px; }
+  .sc-cal-legend { font-size: 8.6px; color: var(--muted); font-weight: 600; text-align: right; line-height: 1.45; opacity: 0.9; }
+  .sc-cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .sc-cal-wd { text-align: center; font-size: 9px; font-weight: 700; color: var(--muted); padding: 2px 0 3px; letter-spacing: 0.2px; }
+  .sc-cal-wd.sun { color: rgba(224,93,93,0.72); }
+  .sc-cal-wd.sat { color: rgba(125,165,225,0.8); }
+  .sc-cal-cell { position: relative; min-height: 50px; min-width: 0; padding: 4px 2px 3px; border-radius: 9px; border: 1px solid transparent; background: transparent; color: var(--muted); font-family: inherit; cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 1px; transition: border-color 0.12s, background 0.12s; }
+  .sc-cal-cell.empty { background: rgba(255,255,255,0.012); }
+  .sc-cal-cell.empty .sc-cal-d { opacity: 0.52; }
+  .sc-cal-cell.weekend .sc-cal-d { opacity: 0.62; }
+  .sc-cal-cell.pad { visibility: hidden; pointer-events: none; }
+  .sc-cal-d { font-size: 9px; font-weight: 700; line-height: 1.1; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .sc-cal-cell.has-rec .sc-cal-d { color: rgba(243,246,252,0.86); opacity: 1; }
+  .sc-cal-pct { font-family: 'JetBrains Mono', monospace; font-size: 11px; font-weight: 800; line-height: 1.15; letter-spacing: -0.45px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .sc-cal-meta { display: flex; align-items: center; justify-content: center; gap: 2px; font-size: 7.6px; font-weight: 700; color: var(--muted); line-height: 1.1; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .sc-cal-dot { width: 4px; height: 4px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .sc-cal-dot.hit { background: #10b981; }
+  .sc-cal-dot.miss { background: #e05d5d; }
+  .sc-cal-cell.up { background: rgba(16,185,129,0.085); border-color: rgba(16,185,129,0.16); }
+  .sc-cal-cell.up .sc-cal-pct { color: #10b981; }
+  .sc-cal-cell.down { background: rgba(224,93,93,0.085); border-color: rgba(224,93,93,0.18); }
+  .sc-cal-cell.down .sc-cal-pct { color: #e05d5d; }
+  .sc-cal-cell.today::after { content: ''; position: absolute; top: 4px; right: 5px; width: 3px; height: 3px; border-radius: 50%; background: var(--gold-strong); opacity: 0.85; }
+  .sc-cal-cell.selected { border-color: var(--gold-strong); box-shadow: 0 0 0 1px rgba(246,216,120,0.32), 0 6px 16px rgba(0,0,0,0.35); }
+  .sc-cal-cell.selected .sc-cal-d { color: var(--gold-strong); opacity: 1; }
+  .sc-cal-cell.empty.selected { background: rgba(229,193,88,0.07); }
+  .sc-cal-cell:active { transform: scale(0.97); }
+  /* 선택 날짜 상세 패널 */
+  .sc-day { margin-top: 12px; }
+  .sc-day-hd { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; padding: 0 2px 7px; border-bottom: 1px solid rgba(255,255,255,0.06); margin-bottom: 9px; }
+  .sc-day-title { font-size: 13px; font-weight: 800; color: var(--text); letter-spacing: -0.2px; }
+  .sc-day-title em { font-style: normal; color: var(--muted); font-weight: 700; font-size: 11px; margin-left: 3px; }
+  .sc-day-meta { margin-top: 2px; font-size: 9.5px; color: var(--muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sc-day-meta b { font-family: 'JetBrains Mono', monospace; font-weight: 800; }
+  .sc-day-meta b.up { color: #10b981; }
+  .sc-day-meta b.down { color: #e05d5d; }
+  .sc-day-count { flex-shrink: 0; font-size: 9.5px; font-weight: 700; color: var(--muted); padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); background: rgba(255,255,255,0.03); font-variant-numeric: tabular-nums; }
+  .sc-day-empty { padding: 18px 12px; border-radius: 12px; background: rgba(255,255,255,0.015); border: 1px dashed var(--border); font-size: 11.5px; color: var(--muted); text-align: center; }
+  .sc-body { margin-top: 0; }
   .sc-group-hd { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 14px 2px 7px; }
   .sc-group-hd:first-child { margin-top: 2px; }
   .sc-group-title { font-size: 11.5px; font-weight: 800; color: var(--text); letter-spacing: -0.1px; }
@@ -521,7 +562,7 @@
       <button class="sc-view-btn" id="radarViewScoreBtn" onclick="setRadarViewMode('score')">성적표</button>
     </div>
 
-    <!-- 📊 성적표 (일간·주간·월간, 마스터 전용) -->
+    <!-- 📊 성적표 (월간 수익률 달력 + 날짜별 상세, 마스터 전용) -->
     <div id="radarScorecardPanel" hidden>
       <div class="card gold-card sc-card">
         <div class="sc-head">
@@ -531,12 +572,14 @@
           </div>
           <span class="sc-demo-chip" id="scDemoChip">12월 시뮬레이션</span>
         </div>
-        <div class="sc-period" id="scPeriodRow">
+        <!-- 기존 일간·주간·월간 탭은 달력이 대체 (숨김 유지) -->
+        <div class="sc-period" id="scPeriodRow" style="display:none;">
           <button class="sc-period-btn active" id="scDayBtn" onclick="setScorecardPeriod('day')">일간</button>
           <button class="sc-period-btn" id="scWeekBtn" onclick="setScorecardPeriod('week')">주간</button>
           <button class="sc-period-btn" id="scMonthBtn" onclick="setScorecardPeriod('month')">월간</button>
         </div>
         <div class="sc-summary" id="scSummary"></div>
+        <div class="sc-cal-wrap" id="scCalendar"></div>
         <div class="sc-body" id="scBody"><div class="radar-empty">성적표를 불러오는 중...</div></div>
         <div class="sc-footnote" id="scFootnote">※ 실제 오픈 시 매일 아침 포착 종목을 자동 고정해 사후 수정 없이 투명하게 기록됩니다.</div>
       </div>
@@ -1043,6 +1086,7 @@ let state = {
   catTab: 'futures',
   radarView: 'signal',
   scorePeriod: 'day',
+  scoreDate: null,
   portfolioMode: 'aggressive',
   scorecard: { key: '', data: null, loading: false },
   radarLevel: (function () { try { var raw = localStorage.getItem('gsi_radar_level'); var n = parseInt(String(raw == null ? '' : raw).replace(/[^0-9]/g, ''), 10); if (!n || n < 1) n = 1; if (n > 3) n = 3; var v = 'Lv.' + n; localStorage.setItem('gsi_radar_level', v); return v; } catch (e) { return 'Lv.1'; } })(),
@@ -2502,8 +2546,7 @@ function setScorecardPeriod(period) {
 async function loadScorecard(force) {
   if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
   const market = state.catTab === 'kr' ? 'kr' : 'coin';
-  const period = state.scorePeriod || 'day';
-  const key = market + ':' + period;
+  const key = market; // 성적표는 항상 월간 달력(period=month)으로 조회
   const sc = state.scorecard;
   if (!sc || sc.loading) return;
   if (!force && sc.key === key && sc.data) { renderScorecard(); return; }
@@ -2511,11 +2554,14 @@ async function loadScorecard(force) {
   const body = document.getElementById('scBody');
   if (body && (!sc.data || sc.key !== key)) body.innerHTML = '<div class="radar-empty">성적표를 불러오는 중...</div>';
   try {
-    const res = await fetch(`api/master/radar/scorecard?market=${market}&period=${period}`, { headers: { 'X-Master-Pin': state.passcode } });
+    const res = await fetch(`api/master/radar/scorecard?market=${market}&period=month`, { headers: { 'X-Master-Pin': state.passcode } });
     if (res.status === 401) { syncMasterRadarLock(); return; }
     const d = await res.json();
     if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
-    if (d && d.ok) { sc.key = key; sc.data = d; renderScorecard(); }
+    if (d && d.ok) {
+      if (sc.key !== key) state.scoreDate = null; // 시장 바뀌면 최신 기록일 자동 선택
+      sc.key = key; sc.data = d; renderScorecard();
+    }
   } catch (e) {
     if (body) body.innerHTML = '<div class="radar-empty">성적표를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.</div>';
   } finally {
@@ -2556,67 +2602,120 @@ function scRowHtml(it, showDate) {
   </div>`;
 }
 
+function scTodayKst() {
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+  } catch (e) { return ''; }
+}
+
+function selectScoreDate(dateKst) {
+  if (!dateKst) return;
+  state.scoreDate = dateKst;
+  renderScorecard();
+}
+
 function renderScorecard() {
   const sc = state.scorecard || {};
   const d = sc.data;
   const body = document.getElementById('scBody');
   const sumEl = document.getElementById('scSummary');
+  const calEl = document.getElementById('scCalendar');
   if (!body || !sumEl || !d || !d.ok) return;
-  const curPeriod = d.period || state.scorePeriod;
-  ['day', 'week', 'month'].forEach(p => {
-    const b = document.getElementById('sc' + p.charAt(0).toUpperCase() + p.slice(1) + 'Btn');
-    if (b) b.classList.toggle('active', p === curPeriod);
-  });
   const chip = document.getElementById('scDemoChip');
   if (chip) { chip.hidden = !d.isDemo; chip.textContent = d.demoBadge || '12월 시뮬레이션'; }
   const sub = document.getElementById('scSubTitle');
   if (sub) sub.textContent = `${d.marketLabel || ''} · ${d.monthLabel || ''}`;
   const note = document.getElementById('scFootnote');
   if (note) note.textContent = d.notice || '';
-  const s = d.summary || { total: 0, hit: 0, miss: 0, winRate: 0, avgPeak: 0 };
+  const s = d.summary || { total: 0, hit: 0, miss: 0, winRate: 0, avgPeak: 0, avgClose: 0 };
+  const mo = d.monthly || null;
+  const mAvgPeak = mo ? mo.avgPeakPct : s.avgPeak;
+  const mAvgClose = mo ? mo.avgClosePct : s.avgClose;
+  // 상단 월간 수익률 요약 바 (가장 먼저 눈에 들어오게)
   sumEl.innerHTML = `
-    <div class="sc-stat"><div class="k">총 기록</div><div class="v">${s.total}건</div></div>
-    <div class="sc-stat"><div class="k">목표 도달</div><div class="v hit">${s.hit}건</div><div class="s">승률 ${Number(s.winRate).toFixed(1)}%</div></div>
-    <div class="sc-stat"><div class="k">평균 최고</div><div class="v ${Number(s.avgPeak) >= 0 ? 'hit' : 'miss'}">${scPct(s.avgPeak, 1)}</div></div>
-    <div class="sc-stat"><div class="k">미도달</div><div class="v miss">${s.miss}건</div></div>`;
+    <div class="sc-stat"><div class="k">월간 평균 최고</div><div class="v ${Number(mAvgPeak) >= 0 ? 'hit' : 'miss'}">${scPct(mAvgPeak, 1)}</div></div>
+    <div class="sc-stat"><div class="k">월간 평균 마감</div><div class="v ${Number(mAvgClose) >= 0 ? 'hit' : 'miss'}">${scPct(mAvgClose, 1)}</div></div>
+    <div class="sc-stat"><div class="k">목표 도달</div><div class="v hit">${Number(s.hit || 0)}건</div><div class="s">승률 ${Number(s.winRate || 0).toFixed(1)}%</div></div>
+    <div class="sc-stat"><div class="k">총 건수 · 미도달</div><div class="v">${Number(s.total || 0)}건</div><div class="s">미도달 ${Number(s.miss || 0)}건</div></div>`;
   if (!d.items || !d.items.length) {
+    if (calEl) calEl.innerHTML = '';
     body.innerHTML = '<div class="radar-empty">기록이 아직 없습니다. 매일 아침 포착 종목이 자동 기록됩니다.</div>';
     return;
   }
-  if (curPeriod === 'day') {
-    body.innerHTML = (d.days || []).map(g => {
-      const gs = g.summary || {};
-      return `<div class="sc-group-hd">
-          <div class="sc-group-title">${radarEsc(g.dateLabel)} <em>${radarEsc(g.weekday)}요일 · ${radarEsc(g.weekLabel)}</em></div>
-          <div class="sc-group-meta">${gs.total}건 · 승률 ${Number(gs.winRate || 0).toFixed(1)}% · 평균 최고 ${scPct(gs.avgPeak, 1)}</div>
-        </div>` + g.items.map(it => scRowHtml(it, false)).join('');
-    }).join('');
-  } else if (curPeriod === 'week') {
-    const weeks = d.weeks || [];
-    body.innerHTML = weeks.map((w, idx) => {
-      const ws = w.summary || {};
-      const openAttr = idx === weeks.length - 1 ? ' open' : '';
-      return `<details class="sc-week"${openAttr}>
-        <summary>
-          <div class="sc-week-l">
-            <div><span class="sc-week-name">${radarEsc(w.weekLabel)}</span><span class="sc-week-range">${radarEsc(w.rangeLabel || '')}</span></div>
-            <div class="sc-week-stats">${ws.total}건 · 승률 <b>${Number(ws.winRate || 0).toFixed(1)}%</b> · 평균 최고 ${scPct(ws.avgPeak, 1)}</div>
-          </div>
-          <div class="sc-week-r"><span>${ws.total}건</span><span class="sc-week-caret">▾</span></div>
-        </summary>
-        <div class="sc-week-body">${w.items.map(it => scRowHtml(it, true)).join('')}</div>
-      </details>`;
-    }).join('');
-  } else {
-    const best = s.best;
-    const bestHtml = best ? `<div class="sc-month-best">최고 적중 <b>${radarEsc(best.symbolName)}${best.symbolCode ? ' (' + radarEsc(best.symbolCode) + ')' : ''}</b> <span>${scPct(best.peakPct, 2)}</span> <span style="color:var(--muted);font-family:inherit;font-weight:600;">${radarEsc(best.dateLabel || '')}</span></div>` : '';
-    body.innerHTML = `<div class="sc-month-hero">
-        <div class="sc-month-label">${radarEsc(d.monthLabel || '')} 전체 요약 · 상단 목표 +${Number(d.targetPct || 0).toFixed(1)}% / 하단 관리선 ${Number(d.lowerPct || 0).toFixed(1)}% 기준 (수익비 ${Number(d.rrRatio || 2).toFixed(0)} : 1)</div>
-        ${bestHtml}
+  // 최신 기록이 속한 달(monthly.ym)의 날짜별 그룹 → 달력 셀
+  const ym = (mo && mo.ym) || String(d.items[0].dateKst || '').slice(0, 7);
+  const dayMap = {};
+  (d.days || []).forEach(g => { if (String(g.dateKst || '').indexOf(ym) === 0) dayMap[g.dateKst] = g; });
+  const monthDays = Object.keys(dayMap).sort();
+  const latest = monthDays.length ? monthDays[monthDays.length - 1] : '';
+  if (!state.scoreDate || String(state.scoreDate).indexOf(ym) !== 0) state.scoreDate = latest;
+  const sel = state.scoreDate || latest;
+  if (calEl) {
+    const year = mo ? mo.year : Number(ym.slice(0, 4));
+    const month = mo ? mo.month : Number(ym.slice(5, 7));
+    const first = mo ? mo.firstWeekday : new Date(year, month - 1, 1).getDay();
+    const dim = mo ? mo.daysInMonth : new Date(year, month, 0).getDate();
+    const todayKst = scTodayKst();
+    const wds = ['일', '월', '화', '수', '목', '금', '토'];
+    let cells = '';
+    for (let i = 0; i < first; i++) cells += '<div class="sc-cal-cell pad" aria-hidden="true"></div>';
+    for (let day = 1; day <= dim; day++) {
+      const dstr = `${ym}-${String(day).padStart(2, '0')}`;
+      const g = dayMap[dstr];
+      const dow = (first + day - 1) % 7;
+      const cls = ['sc-cal-cell'];
+      if (dow === 0) cls.push('weekend');
+      if (dow === 6) cls.push('weekend');
+      if (dstr === todayKst) cls.push('today');
+      if (dstr === sel) cls.push('selected');
+      if (g) {
+        const gs = g.summary || {};
+        const repClose = Number(gs.avgClose != null ? gs.avgClose : 0);
+        cls.push('has-rec', repClose >= 0 ? 'up' : 'down');
+        const hitDay = Number(gs.hit || 0) > 0;
+        cells += `<button type="button" class="${cls.join(' ')}" onclick="selectScoreDate('${dstr}')" aria-label="${month}월 ${day}일 ${radarEsc(g.weekday || '')}요일 평균 마감 ${scPct(repClose, 1)} ${Number(gs.total || 0)}건">`
+          + `<span class="sc-cal-d">${day}</span>`
+          + `<span class="sc-cal-pct">${scPct(repClose, 1)}</span>`
+          + `<span class="sc-cal-meta"><span class="sc-cal-dot ${hitDay ? 'hit' : 'miss'}"></span>${Number(gs.total || 0)}건</span>`
+          + `</button>`;
+      } else {
+        cls.push('empty');
+        cells += `<button type="button" class="${cls.join(' ')}" onclick="selectScoreDate('${dstr}')" aria-label="${month}월 ${day}일 기록 없음">`
+          + `<span class="sc-cal-d">${day}</span></button>`;
+      }
+    }
+    calEl.innerHTML = `<div class="sc-cal-top">
+        <div class="sc-cal-month">${year}년 ${month}월</div>
+        <div class="sc-cal-legend">셀 숫자 = 그날 평균 마감 수익률<br>점 = 목표도달</div>
       </div>
-      <div class="sc-group-hd"><div class="sc-group-title">전체 내역</div><div class="sc-group-meta">${s.total}건</div></div>
-      ` + d.items.map(it => scRowHtml(it, true)).join('');
+      <div class="sc-cal-grid">
+        ${wds.map((w, i) => `<div class="sc-cal-wd ${i === 0 ? 'sun' : (i === 6 ? 'sat' : '')}">${w}</div>`).join('')}
+        ${cells}
+      </div>`;
   }
+  // 달력 바로 아래 선택 날짜 상세 패널
+  const g = dayMap[sel];
+  if (!g) {
+    const dd = sel ? `${Number(sel.slice(5, 7))}월 ${Number(sel.slice(8, 10))}일` : '';
+    body.innerHTML = `<div class="sc-day">
+        <div class="sc-day-hd"><div><div class="sc-day-title">${dd}</div></div></div>
+        <div class="sc-day-empty">이 날은 기록된 종목이 없어요</div>
+      </div>`;
+    return;
+  }
+  const gs = g.summary || {};
+  const repPeak = Number(gs.avgPeak != null ? gs.avgPeak : 0);
+  const repClose = Number(gs.avgClose != null ? gs.avgClose : 0);
+  body.innerHTML = `<div class="sc-day">
+      <div class="sc-day-hd">
+        <div>
+          <div class="sc-day-title">${radarEsc(g.dateLabel)} <em>${radarEsc(g.weekday)}요일</em></div>
+          <div class="sc-day-meta">평균 최고 <b class="${scCls(repPeak)}">${scPct(repPeak, 1)}</b> · 평균 마감 <b class="${scCls(repClose)}">${scPct(repClose, 1)}</b></div>
+        </div>
+        <span class="sc-day-count">${Number(gs.total || 0)}건</span>
+      </div>
+      ${g.items.map(it => scRowHtml(it, false)).join('')}
+    </div>`;
 }
 
 function setRadarLevel(level) {

@@ -1,4 +1,5 @@
 import base64
+import calendar
 import json
 import os
 import random
@@ -2128,7 +2129,7 @@ def master_radar_kr():
 
 
 # ===========================================================================
-# MASTER-ONLY SCORECARD (📊 성적표: 일간·주간·월간)
+# MASTER-ONLY SCORECARD (📊 성적표: 월간 수익률 달력 + 날짜별 상세)
 # - 마스터 전용(_radar_guard 401). 직원·고객 비노출.
 # - 전용 테이블 radar_scorecard 만 lazy 생성 (기존 DB 테이블·데이터 무접촉)
 # - 비어 있으면 2026년 12월 예시 데이터(is_demo=1)를 시드.
@@ -2387,12 +2388,36 @@ def master_radar_scorecard():
     items = [_scorecard_row_dict(r) for r in rows]
     summary = _scorecard_summary(items)
     month_label = ""
+    monthly = None
     if items:
         try:
             ld = datetime.strptime(items[0]["dateKst"], "%Y-%m-%d")
             month_label = f"{ld.year}년 {ld.month}월"
+            # 최신 기록이 속한 달의 달력 메타 + 월간 요약(상단 월간 수익률 바 전용)
+            ym = f"{ld.year:04d}-{ld.month:02d}"
+            m_items = [x for x in items if x["dateKst"].startswith(ym)]
+            m_days = _scorecard_groups(m_items, "day")
+            first_wd = (datetime(ld.year, ld.month, 1).weekday() + 1) % 7  # JS getDay 기준: 일=0, 월=1 ... 토=6
+            monthly = {
+                "year": ld.year,
+                "month": ld.month,
+                "monthLabel": month_label,
+                "ym": ym,
+                "firstWeekday": first_wd,
+                "daysInMonth": calendar.monthrange(ld.year, ld.month)[1],
+                "recordedDays": len(m_days),
+                "hitDays": sum(1 for g in m_days if g["summary"]["hit"] > 0),
+                "total": len(m_items),
+                "hit": sum(1 for x in m_items if x["result"] == "목표도달"),
+                "miss": sum(1 for x in m_items if x["result"] != "목표도달"),
+                "winRate": round(sum(1 for x in m_items if x["result"] == "목표도달") / len(m_items) * 100.0, 1) if m_items else 0.0,
+                "avgPeakPct": round(sum(x["peakPct"] for x in m_items) / len(m_items), 2) if m_items else 0.0,
+                "avgClosePct": round(sum(x["closePct"] for x in m_items) / len(m_items), 2) if m_items else 0.0,
+                "sumClosePct": round(sum(x["closePct"] for x in m_items), 2),
+            }
         except Exception:
             month_label = ""
+            monthly = None
     return jsonify(
         ok=True,
         market=market,
@@ -2405,6 +2430,7 @@ def master_radar_scorecard():
         lowerPct=SCORECARD_LOWER_PCT.get(market, -5.0),
         rrRatio=SCORECARD_RR_RATIO.get(market, 2.0),
         monthLabel=month_label,
+        monthly=monthly,
         summary=summary,
         items=items,
         days=_scorecard_groups(items, "day"),
