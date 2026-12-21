@@ -297,6 +297,7 @@
   .rep-note-input { width: 100%; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--border); background: rgba(0,0,0,0.3); color: var(--text); font-size: 11.5px; outline: none; }
   .rep-actions { display: flex; gap: 5px; flex-wrap: wrap; }
   .rep-actions .mini-btn:disabled { opacity: 0.45; cursor: default; }
+  .rep-actions .mini-btn.rep-del { margin-left: auto; border-color: rgba(244,63,94,0.35); color: #fda4af; }
   .radar-empty { padding: 16px 12px; border-radius: 13px; background: var(--panel-2); border: 1px dashed var(--border); font-size: 12px; color: var(--muted); text-align: center; line-height: 1.6; }
   .radar-notice { padding: 10px 12px; border-radius: 12px; background: rgba(244,63,94,0.08); border: 1px solid rgba(244,63,94,0.35); color: #fda4af; font-size: 11.5px; line-height: 1.55; margin-bottom: 8px; }
   .radar-legend { font-size: 10px; color: var(--muted); margin-top: 6px; line-height: 1.5; }
@@ -2470,6 +2471,7 @@ function renderRadarReports() {
         <button class="mini-btn" onclick="updateRadarReportStatus(${it.id}, '확인중')" ${it.status === '확인중' ? 'disabled' : ''}>확인중</button>
         <button class="mini-btn" onclick="updateRadarReportStatus(${it.id}, '알림완료')" ${it.status === '알림완료' ? 'disabled' : ''}>알림완료</button>
         <button class="mini-btn" onclick="saveRadarReportNote(${it.id})">메모 저장</button>
+        <button class="mini-btn rep-del" onclick="deleteRadarReport(${it.id})">삭제</button>
       </div>
     </div>`;
   }).join('');
@@ -2506,6 +2508,31 @@ function saveRadarReportNote(id) {
   const list = (state.radarReports && state.radarReports.items) || [];
   const it = list.find(x => x.id === id);
   if (it) updateRadarReportStatus(id, it.status);
+}
+
+async function deleteRadarReport(id) {
+  if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
+  if (!window.confirm('#' + id + ' 방향성 브리핑 요청을 삭제할까요?')) return;
+  try {
+    const res = await fetch('api/master/radar/report/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Master-Pin': state.passcode },
+      body: JSON.stringify({ id: id })
+    });
+    if (res.status === 401) { syncMasterRadarLock(); return; }
+    const d = await res.json();
+    if (d && d.ok) {
+      const list = (state.radarReports && state.radarReports.items) || [];
+      state.radarReports.items = list.filter(x => x.id !== id);
+      renderRadarReports();
+      repShowMsg('ok', `🗑️ #${id} 요청이 삭제되었습니다.`);
+      await loadRadarReports(true);
+    } else {
+      repShowMsg('err', '⚠️ ' + ((d && d.error) || '삭제하지 못했습니다.'));
+    }
+  } catch (e) {
+    repShowMsg('err', '⚠️ 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+  }
 }
 
 async function submitRadarReport() {

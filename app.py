@@ -2252,6 +2252,28 @@ def master_radar_report_status():
     return jsonify(ok=True, message="상태가 변경되었습니다.", item=_report_row_dict(row))
 
 
+@app.post("/api/master/radar/report/delete")
+def master_radar_report_delete():
+    denied = _radar_guard()
+    if denied:
+        return denied
+    data = request.get_json(silent=True) or {}
+    try:
+        rid = int(data.get("id"))
+    except Exception:
+        return jsonify(ok=False, error="삭제할 방향성 브리핑 id가 필요합니다."), 400
+    conn = _report_conn()
+    try:
+        row = conn.execute("SELECT id FROM stock_reports WHERE id = ?", (rid,)).fetchone()
+        if not row:
+            return jsonify(ok=False, error="해당 방향성 브리핑 요청을 찾을 수 없습니다."), 404
+        conn.execute("DELETE FROM stock_reports WHERE id = ?", (rid,))
+        conn.commit()
+    finally:
+        conn.close()
+    return jsonify(ok=True, message="요청이 삭제되었습니다.", deleted=rid)
+
+
 if not os.environ.get("GSI_DISABLE_WATCHER"):
     threading.Thread(target=_push_watcher_loop, daemon=True).start()
 
