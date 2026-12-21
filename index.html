@@ -487,9 +487,18 @@
   .rep-alert-msg { margin-top: 7px; padding: 8px 10px; border-radius: 9px; font-size: 11px; font-weight: 700; line-height: 1.5; background: rgba(255,255,255,0.04); border: 1px solid var(--border); color: var(--muted); }
   .rep-alert-msg.ok { background: var(--green-dim); border-color: rgba(16,185,129,0.35); color: #6ee7b7; }
   .rep-alert-msg.err { background: var(--red-dim); border-color: rgba(244,63,94,0.35); color: #fda4af; }
+  /* ===== 회의용 읽기 전용 미리보기 (?preview=토큰) ===== */
+  .preview-mode #staffGateOverlay, .preview-mode #lockOverlay { display: none !important; }
+  .preview-mode #radarReportCard { display: none !important; }
+  .preview-mode #catFuturesBtn { display: none !important; }
+  .preview-mode #pushBtn, .preview-mode #gearBtn, .preview-mode #installBtn { display: none !important; }
+  .preview-banner { display: none; position: sticky; top: 0; z-index: 60; max-width: 520px; margin: 0 auto 8px; padding: 7px 12px; border-radius: 10px; background: linear-gradient(135deg, rgba(246,216,120,0.16), rgba(212,175,55,0.08)); border: 1px solid var(--gold-border); color: var(--gold-strong); font-size: 11px; font-weight: 800; letter-spacing: -0.1px; text-align: center; backdrop-filter: blur(6px); }
+  .preview-mode .preview-banner { display: flex; align-items: center; justify-content: center; gap: 6px; }
+  .preview-banner .pv-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold-strong); box-shadow: 0 0 6px rgba(246,216,120,0.8); flex-shrink: 0; }
 </style>
 </head>
 <body>
+<div class="preview-banner" id="previewBanner" role="status" aria-live="polite"><span class="pv-dot"></span>회의용 미리보기 · 읽기 전용 (변경·발송 불가)</div>
 <div class="lock-overlay" id="staffGateOverlay" style="z-index:45;">
   <div class="lock-icon">🛡️</div>
   <div class="lock-title">GSI × Culture Capital 임직원 전용</div>
@@ -542,7 +551,7 @@
   <div id="masterQuestWrap" hidden>
     <div class="card gold-card" id="radarQuestCard" style="padding:10px 11px;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-        <div style="font-size:13.5px; font-weight:800; color:var(--gold-strong);">내 등급 혜택 보기 <span style="font-size:9.5px; color:var(--muted); font-weight:700;">(마스터 미리보기)</span></div>
+        <div style="font-size:13.5px; font-weight:800; color:var(--gold-strong);">내 등급 혜택 보기 <span id="radarQuestSubLabel" style="font-size:9.5px; color:var(--muted); font-weight:700;">(마스터 미리보기)</span></div>
         <span class="radar-badge gold" id="radarQuestNowBadge">회원</span>
       </div>
       <div class="quest-bar" id="radarQuestBar">
@@ -2413,6 +2422,28 @@ function isMasterRadarAllowed() {
   return state.role === 'master' && !state.uid && !!state.passcode;
 }
 
+/* 회의용 읽기 전용 미리보기(?preview=토큰)
+   - 서버가 유효 토큰일 때만 body[data-preview-mode=1]을 내려줌
+   - 토큰은 URL 파라미터에서만 읽고 localStorage에 저장하지 않음
+   - 조회는 /api/preview/radar/* (GET 전용)만 사용, 신청·발송·삭제는 항상 차단(401) */
+function previewToken() {
+  try { return (new URLSearchParams(window.location.search).get('preview') || '').trim(); } catch (e) { return ''; }
+}
+function isPreviewMode() {
+  return !!(document.body && document.body.dataset && document.body.dataset.previewMode === '1' && previewToken());
+}
+function isRadarViewAllowed() {
+  return isMasterRadarAllowed() || isPreviewMode();
+}
+function radarAuthFailed() {
+  if (isPreviewMode()) {
+    const msg = '<div class="radar-empty">⚠️ 미리보기 링크가 만료되었거나 올바르지 않습니다.</div>';
+    ['radarKrList', 'radarCoinList', 'scBody'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = msg; });
+    return;
+  }
+  syncMasterRadarLock();
+}
+
 function updateCatTabBtns() {
   const tab = isMasterRadarAllowed() ? (state.catTab || 'futures') : 'futures';
   const btnMap = { futures: 'catFuturesBtn', kr: 'catKrBtn', coin: 'catCoinBtn' };
@@ -2428,7 +2459,7 @@ function syncMasterRadarLock() {
   const fut = document.getElementById('futuresView');
   const mqw = document.getElementById('masterQuestWrap');
   if (!tabs || !view || !fut) return;
-  const allowed = isMasterRadarAllowed();
+  const allowed = isRadarViewAllowed();
   if (!allowed) {
     tabs.hidden = true;
     view.hidden = true;
@@ -2461,7 +2492,9 @@ function syncMasterRadarLock() {
     return;
   }
   tabs.hidden = false;
-  if (state.catTab !== 'kr' && state.catTab !== 'coin') {
+  const pvMode = isPreviewMode();
+  if (pvMode && state.catTab !== 'kr' && state.catTab !== 'coin') state.catTab = 'kr';
+  if (!pvMode && state.catTab !== 'kr' && state.catTab !== 'coin') {
     state.catTab = 'futures';
     fut.hidden = false;
     view.hidden = true;
@@ -2482,7 +2515,8 @@ function syncMasterRadarLock() {
 }
 
 function switchCatTab(tab) {
-  if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
+  if (!isRadarViewAllowed()) { syncMasterRadarLock(); return; }
+  if (isPreviewMode() && tab !== 'kr' && tab !== 'coin') tab = 'kr';
   state.catTab = (tab === 'kr' || tab === 'coin') ? tab : 'futures';
   const fut = document.getElementById('futuresView');
   const view = document.getElementById('masterRadarView');
@@ -2499,7 +2533,7 @@ function switchCatTab(tab) {
   applyRadarViewButtons();
   renderRadarQuest();
   if (state.catTab === 'kr' || state.catTab === 'coin') {
-    loadRadarReports(false);
+    if (!isPreviewMode()) loadRadarReports(false);
     if (scoreMode) {
       loadScorecard(true);
     } else {
@@ -2523,7 +2557,7 @@ function applyRadarViewButtons() {
 }
 
 function setRadarViewMode(mode) {
-  if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
+  if (!isRadarViewAllowed()) { syncMasterRadarLock(); return; }
   state.radarView = mode === 'score' ? 'score' : 'signal';
   const score = state.radarView === 'score';
   document.getElementById('radarKrPanel').hidden = score || state.catTab !== 'kr';
@@ -2544,7 +2578,7 @@ function setScorecardPeriod(period) {
 }
 
 async function loadScorecard(force) {
-  if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
+  if (!isRadarViewAllowed()) { syncMasterRadarLock(); return; }
   const market = state.catTab === 'kr' ? 'kr' : 'coin';
   const key = market; // 성적표는 항상 월간 달력(period=month)으로 조회
   const sc = state.scorecard;
@@ -2554,10 +2588,12 @@ async function loadScorecard(force) {
   const body = document.getElementById('scBody');
   if (body && (!sc.data || sc.key !== key)) body.innerHTML = '<div class="radar-empty">성적표를 불러오는 중...</div>';
   try {
-    const res = await fetch(`api/master/radar/scorecard?market=${market}&period=month`, { headers: { 'X-Master-Pin': state.passcode } });
-    if (res.status === 401) { syncMasterRadarLock(); return; }
+    const res = isPreviewMode()
+      ? await fetch(`api/preview/radar/scorecard?market=${market}&period=month`, { headers: { 'X-Preview-Token': previewToken() } })
+      : await fetch(`api/master/radar/scorecard?market=${market}&period=month`, { headers: { 'X-Master-Pin': state.passcode } });
+    if (res.status === 401) { radarAuthFailed(); return; }
     const d = await res.json();
-    if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
+    if (!isRadarViewAllowed()) { syncMasterRadarLock(); return; }
     if (d && d.ok) {
       if (sc.key !== key) state.scoreDate = null; // 시장 바뀌면 최신 기록일 자동 선택
       sc.key = key; sc.data = d; renderScorecard();
@@ -2747,9 +2783,15 @@ function renderRadarQuest() {
   const used = Number((state.radarReports && state.radarReports.todayCount) || 0);
   const limitEl = document.getElementById('radarQuestLimit');
   if (limitEl) {
-    const rem = Math.max(0, lv.limit - used);
-    limitEl.innerHTML = `<span>📝 내 보유 종목 질문 오늘 <b>${used}번 사용</b> (하루 ${lv.limit}번)</span><span><b class="${rem > 0 ? '' : 'used-up'}">${rem > 0 ? '남은 ' + rem + '번' : '오늘 다 썼어요'}</b></span>`;
+    if (isPreviewMode()) {
+      limitEl.style.display = 'none';
+    } else {
+      const rem = Math.max(0, lv.limit - used);
+      limitEl.innerHTML = `<span>📝 내 보유 종목 질문 오늘 <b>${used}번 사용</b> (하루 ${lv.limit}번)</span><span><b class="${rem > 0 ? '' : 'used-up'}">${rem > 0 ? '남은 ' + rem + '번' : '오늘 다 썼어요'}</b></span>`;
+    }
   }
+  const subLbl = document.getElementById('radarQuestSubLabel');
+  if (subLbl && isPreviewMode()) subLbl.textContent = '(등급별 보기)';
   const repBadge = document.getElementById('radarReportLevelBadge');
   if (repBadge) repBadge.textContent = `${lv.name} · 하루 ${lv.limit}번`;
 }
@@ -2782,7 +2824,7 @@ function radarTimeKst(txt) {
 }
 
 async function loadMasterRadar(kind, force) {
-  if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
+  if (!isRadarViewAllowed()) { syncMasterRadarLock(); return; }
   const isKr = kind === 'kr';
   const slot = state.radar[kind];
   const btn = document.getElementById(isKr ? 'radarKrRefresh' : 'radarCoinRefresh');
@@ -2792,15 +2834,17 @@ async function loadMasterRadar(kind, force) {
   slot.loading = true;
   if (btn) { btn.disabled = true; btn.textContent = '⏳ 조회 중'; }
   try {
-    const res = await fetch(`api/master/radar/${kind}?mode=${slot.mode}${force ? '&refresh=1' : ''}`, { headers: { 'X-Master-Pin': state.passcode } });
-    if (res.status === 401) { syncMasterRadarLock(); return; }
+    const res = isPreviewMode()
+      ? await fetch(`api/preview/radar/${kind}?mode=${slot.mode}${force ? '&refresh=1' : ''}`, { headers: { 'X-Preview-Token': previewToken() } })
+      : await fetch(`api/master/radar/${kind}?mode=${slot.mode}${force ? '&refresh=1' : ''}`, { headers: { 'X-Master-Pin': state.passcode } });
+    if (res.status === 401) { radarAuthFailed(); return; }
     const data = await res.json();
-    if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
+    if (!isRadarViewAllowed()) { syncMasterRadarLock(); return; }
     slot.data = data;
     slot.ts = Date.now();
     renderRadar(kind);
   } catch (e) {
-    if (isMasterRadarAllowed()) {
+    if (isRadarViewAllowed()) {
       list.innerHTML = '<div class="radar-empty">⚠️ 레이더를 불러오지 못했습니다. 새로고침을 눌러 다시 시도해 주세요.</div>';
     }
   } finally {
@@ -2994,6 +3038,7 @@ function repShowMsg(kind, text) {
 }
 
 async function loadRadarReports(force) {
+  if (isPreviewMode()) return; // 프리뷰에서는 실제 요청 큐 조회 금지
   if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
   const slot = state.radarReports;
   if (!slot || slot.loading) return;
@@ -3270,6 +3315,7 @@ async function submitRadarReport() {
 }
 
 window.addEventListener('storage', function(e) {
+  if (isPreviewMode()) return;
   if (e.key === 'gsi_role' || e.key === 'gsi_spass' || e.key === 'gsi_sid') {
     state.role = localStorage.getItem('gsi_role') || '';
     state.passcode = localStorage.getItem('gsi_spass') || '';
@@ -3281,6 +3327,23 @@ window.addEventListener('storage', function(e) {
 (async function init() {
   updateTpSlVisBtn();
   bindChartPanZoom();
+  if (isPreviewMode()) {
+    /* 회의용 읽기 전용 미리보기: 로그인·라이선스 조회·저장된 임직원 인증을 일절 쓰지 않고 레이더 화면만 바로 연다 */
+    state.uid = ''; state.staffId = ''; state.passcode = ''; state.role = ''; state.ownerStaff = '';
+    document.body.classList.add('preview-mode');
+    const pb = document.getElementById('previewBanner'); if (pb) pb.hidden = false;
+    const sb = document.getElementById('staffBadge'); if (sb) sb.textContent = '회의용 미리보기';
+    const up = document.getElementById('uidPill'); if (up) up.textContent = 'PREVIEW';
+    const lt = document.getElementById('liveTxt'); if (lt) lt.textContent = '읽기 전용 미리보기';
+    const fb = document.getElementById('catFuturesBtn'); if (fb) fb.style.display = 'none';
+    const rc = document.getElementById('radarReportCard'); if (rc) rc.remove();
+    updatePushBtnVis();
+    syncMasterRadarLock();
+    switchCatTab('kr');
+    renderSymbolStrip();
+    updateLotsUI();
+    return;
+  }
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
   if (!isStandalone) {
     const ib = document.getElementById('installBtn');

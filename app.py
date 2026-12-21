@@ -4,6 +4,7 @@ import json
 import os
 import random
 import re
+import secrets
 import sqlite3
 import string
 import threading
@@ -281,8 +282,9 @@ def _manifest_dict(uid=""):
 @app.get("/")
 def home():
     uid = (request.args.get("uid") or "").strip()
+    preview_ok = _preview_token_valid(request.args.get("preview"))
     html = _index_html()
-    if uid:
+    if uid and not preview_ok:
         # iOS Safari 홈 화면 추가는 초기 HTML의 <link rel="manifest">를 기준으로 install 하므로
         # 고객 ?uid= 링크로 열렸을 때 서버가 manifest 링크 자체를 ?uid= 포함 URL로 내려준다.
         link_href = "/manifest.json?uid=" + url_quote(uid, safe="")
@@ -291,6 +293,9 @@ def home():
             'href="' + html_escape(link_href, quote=True) + '"',
             1,
         )
+    if preview_ok:
+        # 회의용 읽기 전용 미리보기(?preview=유효 토큰)일 때만 본문 마커 주입 + 요청 폼/게이트 제거
+        html = _apply_preview_mode_html(html)
     resp = app.response_class(html, mimetype="text/html")
     resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
     return resp
@@ -1644,6 +1649,69 @@ def _radar_guard():
     return None
 
 
+# ===========================================================================
+# 회의용 읽기 전용 임시 미리보기 (?preview=<토큰>)
+# - 직원 회의에서 마스터 로그인 없이 레이더·성적표 화면만 보여주는 용도
+# - 읽기 전용 GET 3개(/api/preview/radar/coin|kr|scorecard)만 프리뷰 토큰 허용
+# - 신청·발송·삭제(reports/report/notify/status/delete)는 기존 _radar_guard() 전용(프리뷰 토큰 401)
+# - 회의 후 즉시 닫기: Render 환경변수 GSI_PREVIEW_ENABLED=0 또는 이 커밋 git revert 1회
+# - 토큰: GSI_PREVIEW_TOKEN 우선, 미설정 시 기본 토큰(20자 랜덤). 16자 미만이면 비활성.
+# - 프리뷰 토큰은 localStorage에 저장하지 않음(URL ?preview= 로만 동작)
+# ===========================================================================
+PREVIEW_ENABLED = os.environ.get("GSI_PREVIEW_ENABLED", "1").strip().lower() not in ("0", "false", "off", "no")
+PREVIEW_TOKEN_DEFAULT = "7smomUrFcusSCO6bLGX3"
+PREVIEW_TOKEN = (os.environ.get("GSI_PREVIEW_TOKEN") or PREVIEW_TOKEN_DEFAULT).strip()
+PREVIEW_MIN_TOKEN_LEN = 16
+
+
+def _preview_active():
+    return bool(PREVIEW_ENABLED and len(PREVIEW_TOKEN) >= PREVIEW_MIN_TOKEN_LEN)
+
+
+def _preview_token_valid(tok):
+    tok = (tok or "").strip()
+    if not _preview_active() or not tok:
+        return False
+    return secrets.compare_digest(tok, PREVIEW_TOKEN)
+
+
+def _preview_request_token():
+    tok = (request.headers.get("X-Preview-Token") or "").strip()
+    if not tok:
+        tok = (request.args.get("preview") or "").strip()
+    return tok
+
+
+def _preview_guard():
+    if not _preview_active():
+        return jsonify(ok=False, error="미리보기가 닫혀 있습니다."), 401
+    if not _preview_token_valid(_preview_request_token()):
+        return jsonify(ok=False, error="미리보기 토큰이 필요합니다."), 401
+    return None
+
+
+def _apply_preview_mode_html(html):
+    """프리뷰 HTML: 본문 마커 + 직원 게이트/브리핑 요청 폼·마스터 큐 마크업 제거(읽기 전용)."""
+    html = html.replace("<body>", '<body class="preview-mode" data-preview-mode="1">', 1)
+    # 임직원 로그인 게이트: 내용 제거하고 inert placeholder만 유지
+    html = re.sub(
+        r'<div class="lock-overlay" id="staffGateOverlay".*?(?=<div class="lock-overlay" id="lockOverlay">)',
+        '<div id="staffGateOverlay" hidden></div>\n\n',
+        html,
+        count=1,
+        flags=re.S,
+    )
+    # 보유 종목 방향성 브리핑 요청 폼 + 내 요청 내역 + 마스터 접수 현황: 프리뷰에서 완전 제외
+    html = re.sub(
+        r'<!-- 보유 종목 방향성 브리핑 요청:.*?(?=\n  </div>\n\n  <div id="futuresView")',
+        '\n    <!-- [preview-readonly] 요청·발송·관리 큐 제외 -->',
+        html,
+        count=1,
+        flags=re.S,
+    )
+    return html
+
+
 def _radar_kst_str(dt=None):
     return (dt or datetime.now(KST)).strftime("%Y-%m-%d %H:%M:%S KST")
 
@@ -2128,6 +2196,23 @@ def master_radar_kr():
     return _radar_respond("kr")
 
 
+# 회의용 읽기 전용 미리보기 전용 GET (프리뷰 토큰만 허용 · X-Master-Pin 불필요/불허)
+@app.get("/api/preview/radar/coin")
+def preview_radar_coin():
+    denied = _preview_guard()
+    if denied:
+        return denied
+    return _radar_respond("coin")
+
+
+@app.get("/api/preview/radar/kr")
+def preview_radar_kr():
+    denied = _preview_guard()
+    if denied:
+        return denied
+    return _radar_respond("kr")
+
+
 # ===========================================================================
 # MASTER-ONLY SCORECARD (📊 성적표: 월간 수익률 달력 + 날짜별 상세)
 # - 마스터 전용(_radar_guard 401). 직원·고객 비노출.
@@ -2445,6 +2530,18 @@ def master_radar_scorecard():
     denied = _radar_guard()
     if denied:
         return denied
+    return _scorecard_respond()
+
+
+@app.get("/api/preview/radar/scorecard")
+def preview_radar_scorecard():
+    denied = _preview_guard()
+    if denied:
+        return denied
+    return _scorecard_respond()
+
+
+def _scorecard_respond():
     market = (request.args.get("market") or "coin").strip().lower()
     if market not in ("coin", "kr"):
         return jsonify(ok=False, error="market은 coin 또는 kr만 가능합니다."), 400
