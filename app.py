@@ -3281,7 +3281,10 @@ def _radar_picks_with_live(kind, row):
             it["maxPrice"] = round(prev_max_price, 4) if prev_max_price else None
             it["maxPriceText"] = _radar_price_text(prev_max_price) if prev_max_price else "-"
             tgt = _radar_num(it.get("targetPrice"))
-            low = _radar_num(it.get("lowerPrice"))
+            # 하단 상태 판정은 통일된 `손절 참고선 -3%`(stopRefPrice) 기준을 우선 사용한다.
+            low = _radar_num(it.get("stopRefPrice"))
+            if low is None or low <= 0:
+                low = _radar_num(it.get("lowerPrice"))
             if tgt and live >= tgt:
                 it["status"] = "목표 도달"
                 it["statusCode"] = "target"
