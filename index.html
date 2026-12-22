@@ -854,7 +854,7 @@
         <div class="sc-summary" id="scSummary"></div>
         <div class="sc-cal-wrap" id="scCalendar"></div>
         <div class="sc-body" id="scBody"><div class="radar-empty">성적표를 불러오는 중...</div></div>
-        <div class="sc-footnote" id="scFootnote">※ 기준가 대비 장중 최고 도달 기준 · 손절 참고선 -3% · 매일 아침 포착 종목을 자동 고정해 사후 수정 없이 투명하게 기록됩니다.</div>
+        <div class="sc-footnote" id="scFootnote">※ 기준가 대비 장중 최고 도달 기준 · 손절 참고선 -5% · 매일 아침 포착 종목을 자동 고정해 사후 수정 없이 투명하게 기록됩니다.</div>
         <div class="sc-disclaimer" id="scDisclaimer">※ 투자 참고용 · 수익 보장 아님</div>
       </div>
     </div>
@@ -877,7 +877,7 @@
           <button class="seg-btn" id="radarKrModeCloseBtn" onclick="setRadarMode('kr','close')">장마감 최고 구간</button>
         </div>
         <div id="radarKrList"><div class="radar-empty">레이더 데이터를 불러오는 중...</div></div>
-        <div class="radar-legend">※ 거래대금 쏠림과 당일 탄력으로 추린 상위 3종목 참고 목록이며, 표기는 기준가 대비 장중 최고 도달 기준입니다. 손절 참고선 -3%</div>
+        <div class="radar-legend">※ 거래대금 쏠림과 당일 탄력으로 추린 상위 3종목 참고 목록이며, 표기는 기준가 대비 장중 최고 도달 기준입니다. 손절 참고선 -5%</div>
       </div>
       <div class="disclaimer" id="radarKrDisclaimer">※ 투자 참고용 · 수익 보장 아님
 ※ 본 레이더는 공개 시세 데이터를 기반으로 자동 요약한 참고 정보이며, 매매 추천·투자 권유가 아닙니다. 모든 매매 판단과 최종 책임은 본인에게 있습니다.</div>
@@ -901,7 +901,7 @@
           <button class="seg-btn" id="radarCoinModeCloseBtn" onclick="setRadarMode('coin','close')">장마감 최고 구간</button>
         </div>
         <div id="radarCoinList"><div class="radar-empty">레이더 데이터를 불러오는 중...</div></div>
-        <div class="radar-legend">※ 거래대금 쏠림과 당일 탄력으로 추린 상위 3종목 참고 목록이며, 표기는 기준가 대비 장중 최고 도달 기준입니다. 손절 참고선 -3%</div>
+        <div class="radar-legend">※ 거래대금 쏠림과 당일 탄력으로 추린 상위 3종목 참고 목록이며, 표기는 기준가 대비 장중 최고 도달 기준입니다. 손절 참고선 -5%</div>
       </div>
       <div class="disclaimer" id="radarCoinDisclaimer">※ 투자 참고용 · 수익 보장 아님
 ※ 본 레이더는 공개 시세 데이터를 기반으로 자동 요약한 참고 정보이며, 매매 추천·투자 권유가 아닙니다. 모든 매매 판단과 최종 책임은 본인에게 있습니다.</div>
@@ -3853,7 +3853,7 @@ function scRowHtml(it, showDate) {
   const tPct = Number(it.targetPct);
   const lPct = Number(it.lowerPct);
   const tLbl = isFinite(tPct) ? `상단 목표 구간 +${tPct.toFixed(1)}%` : '상단 목표 구간';
-  const stopLbl = it.stopRefLabel || '손절 참고선 -3%';
+  const stopLbl = it.stopRefLabel || '손절 참고선 -5%';
   const stopTxt = it.stopRefPriceText || it.lowerPriceText || '-';
   const reach = (it.maxReachPct === null || it.maxReachPct === undefined || !isFinite(Number(it.maxReachPct))) ? Number(it.peakPct) : Number(it.maxReachPct);
   const reachCls = scCls(reach);
@@ -3961,7 +3961,7 @@ function renderScorecard() {
     }
     calEl.innerHTML = `<div class="sc-cal-top">
         <div class="sc-cal-month">${year}년 ${month}월</div>
-        <div class="sc-cal-legend">셀 숫자 = 기준가 대비 그날 평균 마감<br>점 = 목표도달 · 손절 참고선 -3%</div>
+        <div class="sc-cal-legend">셀 숫자 = 기준가 대비 그날 평균 마감<br>점 = 목표도달 · 손절 참고선 -5%</div>
       </div>
       <div class="sc-cal-grid">
         ${wds.map((w, i) => `<div class="sc-cal-wd ${i === 0 ? 'sun' : (i === 6 ? 'sat' : '')}">${w}</div>`).join('')}
@@ -3985,7 +3985,7 @@ function renderScorecard() {
       <div class="sc-day-hd">
         <div>
           <div class="sc-day-title">${radarEsc(g.dateLabel)} <em>${radarEsc(g.weekday)}요일</em></div>
-          <div class="sc-day-meta">기준가 대비 장중 최고 도달 평균 <b class="${scCls(repPeak)}">${scPct(repPeak, 1)}</b> · 평균 마감 <b class="${scCls(repClose)}">${scPct(repClose, 1)}</b> · 손절 참고선 -3%</div>
+          <div class="sc-day-meta">기준가 대비 장중 최고 도달 평균 <b class="${scCls(repPeak)}">${scPct(repPeak, 1)}</b> · 평균 마감 <b class="${scCls(repClose)}">${scPct(repClose, 1)}</b> · 손절 참고선 -5%</div>
         </div>
         <span class="sc-day-count">${Number(gs.total || 0)}건</span>
       </div>
@@ -4160,7 +4160,7 @@ function renderRadar(kind) {
       return `<span class="radar-badge">${rkLbl}. ${radarEsc(it.name)} <b>${radarEsc(it.refPriceText || '-')}</b> · 장중 최고 도달 ${reachRaw >= 0 ? '+' : ''}${reachRaw.toFixed(1)}%</span>`;
     }).join(' ');
     html += `<div style="margin:8px 0 2px; display:flex; gap:5px; flex-wrap:wrap; align-items:center;"><span class="radar-badge gold">🔒 포착 기준가 (${radarEsc(lockHM)} 고정)</span>${lockedRows}</div>`;
-    html += `<div class="radar-locked-note">기준가 대비 장중 최고 도달 · 손절 참고선 -3% · ※ 투자 참고용 · 수익 보장 아님</div>`;
+    html += `<div class="radar-locked-note">기준가 대비 장중 최고 도달 · 손절 참고선 -5% · ※ 투자 참고용 · 수익 보장 아님</div>`;
   }
   const topItems = (d.items || []).slice(0, 3);
   if (d.liveAvailable && topItems.length) {
@@ -4178,7 +4178,7 @@ function renderRadar(kind) {
       const sgn = v => (v >= 0 ? '+' : '');
       html += `<div class="radar-gain-summary">
         <div class="radar-gain-summary-main">오늘 핵심 ${peakVals.length}종목 · 기준가 대비 장중 최고 도달 평균 <b>${sgn(avgPeak)}${avgPeak.toFixed(1)}%</b><span class="top">· 최고 1위 <b>${sgn(topPeak)}${topPeak.toFixed(1)}%</b></span></div>
-        <div class="radar-gain-summary-note">${lockedToday ? ('※ 오늘 ' + radarEsc(lockHM) + ' 고정된 포착 기준가(당시 현재가) 기준입니다. 이후 재스캔으로 종목이 바뀌지 않습니다. · 손절 참고선 -3% · ※ 투자 참고용 · 수익 보장 아님') : ('※ 현재는 당일 기준가(' + radarEsc(topBaseLabel) + ') 기준 계산치이며, 손절 참고선 -3% · ※ 투자 참고용 · 수익 보장 아님')}</div>
+        <div class="radar-gain-summary-note">${lockedToday ? ('※ 오늘 ' + radarEsc(lockHM) + ' 고정된 포착 기준가(당시 현재가) 기준입니다. 이후 재스캔으로 종목이 바뀌지 않습니다. · 손절 참고선 -5% · ※ 투자 참고용 · 수익 보장 아님') : ('※ 현재는 당일 기준가(' + radarEsc(topBaseLabel) + ') 기준 계산치이며, 손절 참고선 -5% · ※ 투자 참고용 · 수익 보장 아님')}</div>
       </div>`;
     }
     // 3종목 분산 예시 (참고용 · 잠긴 종목은 종목명만 모자이크, 비중·수치는 그대로)
@@ -4236,7 +4236,7 @@ function renderRadar(kind) {
         <div class="radar-plan-grid">
           <div class="plan-cell target"><div class="k">상단 목표 구간 <b>${tPctTxt}</b></div><div class="v">${radarEsc(it.targetPriceText || '-')}</div></div>
           <div class="plan-cell base"><div class="k">포착 기준가 <em>${radarEsc(baseLbl)}</em></div><div class="v">${radarEsc(it.basePriceText || '-')}</div></div>
-          <div class="plan-cell lower"><div class="k">손절 참고선 <b>-3%</b></div><div class="v">${radarEsc(stopRefTxt)}</div></div>
+          <div class="plan-cell lower"><div class="k">손절 참고선 <b>-5%</b></div><div class="v">${radarEsc(stopRefTxt)}</div></div>
         </div>
       </div>`;
       const unlockLv = isLocked ? radarUnlockLevel(slot.mode, Number(it.rank), state.radarLevel) : '';

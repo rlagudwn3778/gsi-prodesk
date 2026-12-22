@@ -2117,9 +2117,9 @@ RADAR_PLAN = {
     "coin": {"targetPct": 10.0, "lowerPct": -5.0, "rrRatio": 2.0},
     "kr": {"targetPct": 7.0, "lowerPct": -3.5, "rrRatio": 2.0},
 }
-# 캡틴 승인 통일 표기 (2026-12-22): 확정형 표현 제거 + 장중 최고 도달 팩트 + 고정 손절 참고선 -3%
-RADAR_STOP_REF_PCT = -3.0
-RADAR_STOP_REF_LABEL = "손절 참고선 -3%"
+# 캡틴 승인 통일 표기 (2026-12-22): 확정형 표현 제거 + 장중 최고 도달 팩트 + 고정 손절 참고선 -5%
+RADAR_STOP_REF_PCT = -5.0
+RADAR_STOP_REF_LABEL = "손절 참고선 -5%"
 RADAR_FORBIDDEN_COPY = (
     ("수익 확정", "장중 최고 도달"),
     ("수익확정", "장중 최고 도달"),
@@ -2442,7 +2442,7 @@ def _radar_reach_text(pct, digits=1):
 
 
 def _radar_stop_ref_fields(base_price):
-    """고정 기준 안내 `손절 참고선 -3%` + 기준가 대비 가격(사실 계산)."""
+    """고정 기준 안내 `손절 참고선 -5%` + 기준가 대비 가격(사실 계산)."""
     base = _radar_num(base_price)
     out = {
         "stopRefPct": RADAR_STOP_REF_PCT,
@@ -2732,7 +2732,7 @@ def _radar_pick_items(kind, mode, rows, universe_label, market_name):
             item["targetPriceText"] = "-"
             item["lowerPrice"] = None
             item["lowerPriceText"] = "-"
-        # 통일 표기 필드 — 실제 당일 고가(r['high'] / peakPrice) 기준 장중 최고 도달 · 손절 참고선 -3%
+        # 통일 표기 필드 — 실제 당일 고가(r['high'] / peakPrice) 기준 장중 최고 도달 · 손절 참고선 -5%
         item.update(_radar_stop_ref_fields(base))
         item["entryPrice"] = round(base, 4) if base else None
         item["entryPriceText"] = _radar_price_text(base) if base else "-"
@@ -3281,7 +3281,7 @@ def _radar_picks_with_live(kind, row):
             it["maxPrice"] = round(prev_max_price, 4) if prev_max_price else None
             it["maxPriceText"] = _radar_price_text(prev_max_price) if prev_max_price else "-"
             tgt = _radar_num(it.get("targetPrice"))
-            # 하단 상태 판정은 통일된 `손절 참고선 -3%`(stopRefPrice) 기준을 우선 사용한다.
+            # 하단 상태 판정은 통일된 `손절 참고선 -5%`(stopRefPrice) 기준을 우선 사용한다.
             low = _radar_num(it.get("stopRefPrice"))
             if low is None or low <= 0:
                 low = _radar_num(it.get("lowerPrice"))
@@ -3477,7 +3477,7 @@ SCORECARD_RR_RATIO = {k: v["rrRatio"] for k, v in RADAR_PLAN.items()}
 # 데모 시드 버전 — 버전이 바뀌면 is_demo=1(시뮬레이션) 행만 교체하고 is_demo=0(실제 기록)은 절대 건드리지 않음
 SCORECARD_SEED_VERSION = "2026-12-aggressive-v3-top3"
 SCORECARD_DEMO_BADGE = "12월 시뮬레이션"
-SCORECARD_NOTICE = "※ 기준가 대비 장중 최고 도달 기준 · 손절 참고선 -3% · 매일 아침 포착 종목을 자동 고정해 사후 수정 없이 투명하게 기록됩니다."
+SCORECARD_NOTICE = "※ 기준가 대비 장중 최고 도달 기준 · 손절 참고선 -5% · 매일 아침 포착 종목을 자동 고정해 사후 수정 없이 투명하게 기록됩니다."
 SCORECARD_TABLE_SQL = """
 CREATE TABLE IF NOT EXISTS radar_scorecard (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
