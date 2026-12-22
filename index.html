@@ -1520,6 +1520,18 @@ async function doStaffLogin() {
   fetchQuote();
 }
 
+// 고객 헤더 배지 문구: 내부 직원 코드(골드스탁04- 등)는 고객 화면에 노출하지 않는다.
+function customerPillLabel(d) {
+  const dn = String((d && d.displayName) || '').trim();
+  const l4 = String((d && d.phoneLast4) || '').trim();
+  if (dn) return l4 ? `${dn} (${l4})` : dn;
+  const uid = String((d && d.uid) || '').trim();
+  // 구형 uid(직원코드-이름-뒷4자리) 폴백: 앞 직원 코드를 떼어내고 표시
+  const m = uid.match(/^[^-]+-(.+)-(\d{4})$/);
+  if (m) return `${m[1]} (${m[2]})`;
+  return uid;
+}
+
 let _custFallbackTried = false;
 
 async function checkLicense() {
@@ -1579,7 +1591,7 @@ async function checkLicense() {
     state.customerActive = true;
     state.ownerStaff = d.createdBy || '';
     document.getElementById('lockOverlay').classList.remove('show');
-    document.getElementById('uidPill').textContent = d.uid;
+    document.getElementById('uidPill').textContent = customerPillLabel(d);
     document.getElementById('staffBadge').textContent = d.staffName;
     document.getElementById('kakaoLink').href = d.kakao;
     document.getElementById('lockKakaoLink').href = d.kakao;

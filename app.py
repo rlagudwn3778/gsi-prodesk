@@ -933,9 +933,10 @@ def admin_defaults():
 def admin_save():
     """고객 등록 (관리자 센터 v2).
     - 입력: 고객 이름(displayName) + 전화번호 뒷 4자리(phoneLast4)
-    - 내부 uid = "{staff}-{이름}-{뒷4자리}" (동명이인·덮어쓰기 방지 · 기존 uid 는 절대 변경하지 않음)
+    - 신규 uid = "g" + secrets.token_hex(4) (직원 코드·이름이 주소창에 노출되지 않는 짧은 랜덤 코드)
+    - 동일 담당자·이름·뒷4자리 재등록은 기존 uid(기존 링크)와 누적 랏수·IB 이메일·프리셋을 100% 보존
+    - 기존 고객 uid 는 절대 변경하지 않음
     - 등록 시 기본 3일 체험 · 목표 100 Lot 고정 자동 생성 (기간 변경은 고객 목록에서만)
-    - 재등록 시에도 누적 랏수(cur_lots)·IB 이메일(ib_email)은 보존
     """
     data = request.get_json(silent=True) or {}
     auth = verify_staff_or_master(data.get("staffId", ""), data.get("passcode", ""))
@@ -953,8 +954,6 @@ def admin_save():
     if not re.fullmatch(r"\d{4}", phone_last4):
         return jsonify(ok=False, error="전화번호 뒷 4자리를 숫자 4자리로 입력해 주세요."), 400
 
-    uid = f"{auth['staffId']}-{display_name}-{phone_last4}"
-
     conn = get_db()
     staff_name = str(data.get("staffName") or "").strip()
     if not staff_name:
@@ -969,15 +968,24 @@ def admin_save():
 
     now = datetime.now(KST)
     expires_at = (now + timedelta(days=3)).isoformat()
-    existing = conn.execute("SELECT * FROM licenses WHERE uid = ?", (uid,)).fetchone()
+    # 같은 담당자·이름·뒷4자리 재등록은 기존 고객으로 본다 (기존 uid·링크 보존)
+    existing = conn.execute(
+        "SELECT * FROM licenses WHERE created_by = ? AND display_name = ? AND phone_last4 = ? ORDER BY updated_at DESC LIMIT 1",
+        (auth["staffId"], display_name, phone_last4),
+    ).fetchone()
     if existing is not None:
-        # 같은 담당자·이름·뒷4자리 재등록: 기존 uid·누적 랏수·IB 이메일·프리셋 보존, 3일 체험만 재시작
+        # 기존 uid·누적 랏수·IB 이메일·프리셋 보존, 3일 체험만 재시작
+        uid = existing["uid"]
         conn.execute(
             "UPDATE licenses SET staff_name = ?, kakao = ?, tg = ?, display_name = ?, phone_last4 = ?, "
             "goal_lots = 100.0, expires_at = ?, locked = 0, updated_at = ? WHERE uid = ?",
             (staff_name, kakao, tg, display_name, phone_last4, expires_at, now.isoformat(), uid),
         )
     else:
+        # 신규 고객: 주소창에 직원 코드·이름이 보이지 않도록 짧은 랜덤 uid 발급 (충돌 방지)
+        uid = "g" + secrets.token_hex(4)
+        while conn.execute("SELECT 1 FROM licenses WHERE uid = ?", (uid,)).fetchone() is not None:
+            uid = "g" + secrets.token_hex(4)
         conn.execute(
             "INSERT INTO licenses (uid, staff_name, kakao, tg, preset, custom_ind, goal_lots, cur_lots, expires_at, locked, created_by, updated_at, display_name, phone_last4, ib_email) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, '')",
