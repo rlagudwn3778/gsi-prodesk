@@ -179,10 +179,17 @@ def get_db():
             preset TEXT NOT NULL DEFAULT 'jeju04_bb60_macd',
             last_sig TEXT NOT NULL DEFAULT '',
             enabled INTEGER NOT NULL DEFAULT 1,
+            kr_enabled INTEGER NOT NULL DEFAULT 1,
+            coin_enabled INTEGER NOT NULL DEFAULT 1,
             created_at TEXT NOT NULL
         )
         """
     )
+    pscols = [r[1] for r in conn.execute("PRAGMA table_info(push_subscriptions)").fetchall()]
+    if "kr_enabled" not in pscols:
+        conn.execute("ALTER TABLE push_subscriptions ADD COLUMN kr_enabled INTEGER NOT NULL DEFAULT 1")
+    if "coin_enabled" not in pscols:
+        conn.execute("ALTER TABLE push_subscriptions ADD COLUMN coin_enabled INTEGER NOT NULL DEFAULT 1")
     conn.commit()
     return conn
 
@@ -2928,6 +2935,15 @@ def master_radar_alert_push():
         return jsonify(ok=False, error="title과 body는 필수입니다."), 400
     url = str(data.get("url") or "/").strip() or "/"
     tag = str(data.get("tag") or "gsi-radar-top3").strip()[:120] or "gsi-radar-top3"
+    market_raw = str(data.get("market") or "").strip().lower()
+    if market_raw in ("kr", "국내주식", "주식", "stock"):
+        market = "kr"
+    elif market_raw in ("coin", "코인", "crypto"):
+        market = "coin"
+    elif market_raw in ("", "both", "all"):
+        market = "both"
+    else:
+        return jsonify(ok=False, error="market은 kr, coin, both 중 하나여야 합니다."), 400
     push_body = body[:160]
     tg_body = body[:1000]
     send_tg_raw = data.get("sendTelegram", True)
@@ -2942,13 +2958,20 @@ def master_radar_alert_push():
         tg_text = f"{title}\n\n{tg_body}"
 
     out = {"pushAttempted": 0, "pushSent": 0, "pushFailed": 0, "pushReason": ""}
+    if market == "kr":
+        sub_where = "actor='MASTER' AND enabled=1 AND COALESCE(kr_enabled,1)=1"
+    elif market == "coin":
+        sub_where = "actor='MASTER' AND enabled=1 AND COALESCE(coin_enabled,1)=1"
+    else:
+        sub_where = "actor='MASTER' AND enabled=1 AND (COALESCE(kr_enabled,1)=1 OR COALESCE(coin_enabled,1)=1)"
     conn = get_db()
     try:
-        subs = conn.execute("SELECT * FROM push_subscriptions WHERE actor='MASTER' AND enabled=1").fetchall()
+        subs = conn.execute(f"SELECT * FROM push_subscriptions WHERE {sub_where}").fetchall()
+        enabled_master = conn.execute("SELECT COUNT(*) FROM push_subscriptions WHERE actor='MASTER' AND enabled=1").fetchone()[0]
     finally:
         conn.close()
     if not subs:
-        out["pushReason"] = "구독된 마스터 기기 없음"
+        out["pushReason"] = "구독된 마스터 기기 없음" if enabled_master == 0 else "해당 시장 알림이 꺼진 마스터 기기뿐임"
     for sub in subs:
         out["pushAttempted"] += 1
         try:
@@ -2977,6 +3000,7 @@ def master_radar_alert_push():
 
     return jsonify(
         ok=True,
+        market=market,
         pushAttempted=out["pushAttempted"],
         pushSent=out["pushSent"],
         pushFailed=out["pushFailed"],
@@ -2985,6 +3009,96 @@ def master_radar_alert_push():
         telegramReason=telegram_reason,
         masterPushDevices=_master_push_devices_count(),
     )
+
+
+# ---------------------------------------------------------------------------
+# 마스터 전용 시장별 웹푸시 설정 (국내주식 / 코인 토글)
+# - _radar_guard() 401 전용. 직원·고객·프리뷰 접근 불가.
+# - push_subscriptions 의 actor='MASTER' 기기별 kr_enabled / coin_enabled 값만 관리
+# ---------------------------------------------------------------------------
+def _master_push_prefs_response(endpoint):
+    conn = get_db()
+    try:
+        row = None
+        if endpoint:
+            row = conn.execute(
+                "SELECT id, COALESCE(kr_enabled,1) AS kr_enabled, COALESCE(coin_enabled,1) AS coin_enabled "
+                "FROM push_subscriptions WHERE endpoint=? AND actor='MASTER' AND enabled=1",
+                (endpoint,),
+            ).fetchone()
+        total = conn.execute("SELECT COUNT(*) FROM push_subscriptions WHERE actor='MASTER' AND enabled=1").fetchone()[0]
+    finally:
+        conn.close()
+    return jsonify(
+        ok=True,
+        registered=row is not None,
+        krEnabled=bool(row["kr_enabled"]) if row is not None else False,
+        coinEnabled=bool(row["coin_enabled"]) if row is not None else False,
+        totalMasterDevices=total,
+    )
+
+
+@app.get("/api/master/push/prefs")
+def master_push_prefs_get():
+    denied = _radar_guard()
+    if denied:
+        return denied
+    endpoint = (request.args.get("endpoint") or "").strip()
+    return _master_push_prefs_response(endpoint)
+
+
+@app.post("/api/master/push/prefs")
+def master_push_prefs_post():
+    denied = _radar_guard()
+    if denied:
+        return denied
+    data = request.get_json(silent=True) or {}
+    sub = data.get("subscription") if isinstance(data.get("subscription"), dict) else (data.get("sub") if isinstance(data.get("sub"), dict) else {})
+    endpoint = str(data.get("endpoint") or sub.get("endpoint") or "").strip()
+    if not endpoint:
+        return jsonify(ok=False, error="기기 구독 정보(endpoint)가 필요합니다."), 400
+    conn = get_db()
+    try:
+        row = conn.execute(
+            "SELECT id, actor, enabled, COALESCE(kr_enabled,1) AS kr_enabled, COALESCE(coin_enabled,1) AS coin_enabled "
+            "FROM push_subscriptions WHERE endpoint=?",
+            (endpoint,),
+        ).fetchone()
+        kr_new = int(row["kr_enabled"]) if row is not None else 1
+        coin_new = int(row["coin_enabled"]) if row is not None else 1
+        if data.get("krEnabled") is not None:
+            kr_new = 1 if bool(data.get("krEnabled")) else 0
+        if data.get("coinEnabled") is not None:
+            coin_new = 1 if bool(data.get("coinEnabled")) else 0
+        now_str = datetime.now(KST).strftime("%Y-%m-%d %H:%M")
+        if row is not None:
+            if row["actor"] != "MASTER":
+                return jsonify(ok=False, error="마스터 계정의 알림 기기만 설정할 수 있습니다."), 403
+            if sub.get("endpoint"):
+                conn.execute(
+                    "UPDATE push_subscriptions SET sub_json=?, kr_enabled=?, coin_enabled=?, enabled=1 WHERE id=?",
+                    (json.dumps(sub, ensure_ascii=False), kr_new, coin_new, row["id"]),
+                )
+            else:
+                conn.execute(
+                    "UPDATE push_subscriptions SET kr_enabled=?, coin_enabled=?, enabled=1 WHERE id=?",
+                    (kr_new, coin_new, row["id"]),
+                )
+        else:
+            if not sub.get("endpoint"):
+                return jsonify(ok=False, error="먼저 이 기기를 알림 기기로 등록해 주세요. (구독 정보 없음)"), 400
+            sym = str(data.get("sym") or "US100").strip() or "US100"
+            tf = str(data.get("tf") or "ALL").strip() or "ALL"
+            preset = str(data.get("preset") or "jeju04_bb60_macd").strip() or "jeju04_bb60_macd"
+            conn.execute(
+                "INSERT INTO push_subscriptions (actor, endpoint, sub_json, sym, tf, preset, enabled, kr_enabled, coin_enabled, created_at) "
+                "VALUES ('MASTER', ?, ?, ?, ?, ?, 1, ?, ?, ?)",
+                (endpoint, json.dumps(sub, ensure_ascii=False), sym, tf, preset, kr_new, coin_new, now_str),
+            )
+        conn.commit()
+    finally:
+        conn.close()
+    return _master_push_prefs_response(endpoint)
 
 
 @app.post("/api/master/radar/report")

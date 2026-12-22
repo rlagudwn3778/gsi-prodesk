@@ -945,10 +945,10 @@
 </div>
 
 <div class="modal-bg" id="pushModal" onclick="if(event.target===this)this.classList.remove('show')">
-  <div class="modal-box" style="max-width:400px;">
-    <div style="display:flex; justify-content:space-between; align-items:center;">
-      <div style="font-size:15px; font-weight:800; color:var(--gold-strong);">🔔 백그라운드 타점 알림</div>
-      <button class="btn-soft" onclick="document.getElementById('pushModal').classList.remove('show')" style="padding:4px 9px; font-size:11px;">✕</button>
+  <div class="modal-box" style="max-width:400px; max-height:92vh; overflow-y:auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <div style="flex:1; min-width:0; font-size:15px; font-weight:800; color:var(--gold-strong);">🔔 백그라운드 타점 알림</div>
+      <button class="btn-soft" onclick="document.getElementById('pushModal').classList.remove('show')" style="flex:0 0 auto; width:auto; white-space:nowrap; padding:6px 12px; font-size:11px;">뒤로가기</button>
     </div>
     <div style="font-size:11.5px; color:var(--muted); line-height:1.5;">
       다른 앱을 쓰거나 화면을 꺼둬도 타점 기준에 도달하면 폰 상단·잠금화면에 푸시 알림을 보냅니다.<br>
@@ -986,10 +986,33 @@
     </div>
     <div id="pushStatusBox" style="font-size:11.5px; padding:8px 10px; border-radius:8px; background:rgba(255,255,255,0.03); border:1px solid var(--border); color:var(--muted);">상태 확인 중...</div>
     <div style="display:flex; gap:6px;">
-      <button class="btn-soft gold" style="flex:1;" onclick="enableWebPush()">🔔 알림 켜기 / 저장</button>
+      <button class="btn-soft gold" style="flex:1;" onclick="enableWebPush()">🔔 해외선물 알림 켜기 / 저장</button>
       <button class="btn-soft" style="flex:1;" onclick="sendTestPush()">🧪 테스트 알림</button>
     </div>
     <button class="btn-soft" onclick="disableWebPush()" style="color:#fca5a5;">🔕 이 기기 알림 끄기</button>
+
+    <!-- 마스터(캡틴) 전용: 국내주식·코인 종목추천 및 시황 알림 토글 (직원·고객·미리보기 절대 비노출) -->
+    <div id="masterMarketPushSection" hidden style="display:none; flex-direction:column; gap:7px; margin-top:4px; padding-top:10px; border-top:1px solid var(--border);">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+        <div style="font-size:11.5px; font-weight:800; color:var(--gold-strong);">👑 캡틴 전용 · 국내주식 / 코인 알림</div>
+        <span id="masterMarketPushTierBadge" style="font-size:10px; font-weight:800; padding:2px 7px; border-radius:999px; border:1px solid var(--gold-border); color:var(--gold-strong); background:var(--gold-dim);">등급 확인 중</span>
+      </div>
+      <div id="masterKrPushCard" style="display:flex; align-items:center; gap:7px; padding:8px 10px; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,0.03);">
+        <div style="flex:1; min-width:0;">
+          <div style="font-size:12px; font-weight:800; color:var(--text);">🇰🇷 국내주식 종목추천 및 시황 알림 켜기</div>
+          <div id="masterKrPushHint" style="font-size:10.5px; color:var(--muted); line-height:1.45; margin-top:2px;">평일 09:05 · 12:00 · 15:35</div>
+        </div>
+        <button id="masterKrPushToggle" class="btn-soft" onclick="toggleMasterMarketPush('kr')" style="flex:0 0 auto; width:auto; white-space:nowrap; padding:7px 11px; font-size:11px;">알림 켜기</button>
+      </div>
+      <div id="masterCoinPushCard" style="display:flex; align-items:center; gap:7px; padding:8px 10px; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,0.03);">
+        <div style="flex:1; min-width:0;">
+          <div style="font-size:12px; font-weight:800; color:var(--text);">🪙 코인 종목추천 및 시황 알림 켜기</div>
+          <div id="masterCoinPushHint" style="font-size:10.5px; color:var(--muted); line-height:1.45; margin-top:2px;">매일 09:05 · 15:00 · 21:30</div>
+        </div>
+        <button id="masterCoinPushToggle" class="btn-soft" onclick="toggleMasterMarketPush('coin')" style="flex:0 0 auto; width:auto; white-space:nowrap; padding:7px 11px; font-size:11px;">알림 켜기</button>
+      </div>
+      <div id="masterMarketPushMsg" hidden style="font-size:11px; padding:7px 9px; border-radius:9px; background:rgba(255,255,255,0.04); border:1px solid var(--border); color:var(--muted); line-height:1.5;"></div>
+    </div>
   </div>
 </div>
 
@@ -2276,11 +2299,23 @@ function openPushModal() {
   if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
     box.textContent = '⚠️ 현재 브라우저에서는 백그라운드 푸시가 지원되지 않습니다. 아이폰은 Safari → 홈 화면에 추가로 연 앱에서 실행해 주세요.';
   } else if (Notification.permission === 'granted') {
-    box.textContent = '✅ 브라우저 알림 권한이 허용되어 있습니다. 아래 [알림 켜기 / 저장]을 눌러 기기를 등록하세요.';
+    box.textContent = '✅ 브라우저 알림 권한이 허용되어 있습니다. 아래 [해외선물 알림 켜기 / 저장]을 눌러 기기를 등록하세요.';
   } else if (Notification.permission === 'denied') {
     box.textContent = '❌ 알림 권한이 차단되어 있습니다. 기기 설정에서 알림을 허용해 주세요.';
   } else {
-    box.textContent = '⏳ 아래 [🔔 알림 켜기 / 저장]을 누르면 권한 요청 후 바로 등록됩니다.';
+    box.textContent = '⏳ 아래 [🔔 해외선물 알림 켜기 / 저장]을 누르면 권한 요청 후 바로 등록됩니다.';
+  }
+  // 마스터(캡틴) 전용 국내주식·코인 토글: 마스터 로그인일 때만 노출
+  const mps = document.getElementById('masterMarketPushSection');
+  const isMaster = isMasterRadarAllowed();
+  if (mps) { mps.hidden = !isMaster; mps.style.display = isMaster ? 'flex' : 'none'; }
+  if (isMaster) {
+    const mmsg = document.getElementById('masterMarketPushMsg');
+    if (mmsg) { mmsg.hidden = true; mmsg.textContent = ''; }
+    masterPushTierShown = '';
+    loadMasterMarketPushPrefs();
+  } else {
+    masterPushPrefs = { registered: false, krEnabled: false, coinEnabled: false, totalMasterDevices: 0 };
   }
   document.getElementById('pushModal').classList.add('show');
 }
@@ -2381,6 +2416,198 @@ async function disableWebPush() {
 }
 
 /* ======================================================================
+   MASTER-ONLY: 국내주식 / 코인 종목추천 및 시황 알림 토글 (등급 연동 미리보기)
+   - state.role === 'master' && !state.uid && state.passcode 일 때만 노출
+   - 등급(state.radarLevel): Lv.1 회원(🔒 거래회원부터 열림) / Lv.2 거래회원 / Lv.3 VIP
+   - Lv.1(회원) 미리보기 중에는 클릭해도 DB 값(kr_enabled/coin_enabled)을 건드리지 않음
+   ====================================================================== */
+let masterPushPrefs = { registered: false, krEnabled: false, coinEnabled: false, totalMasterDevices: 0 };
+let masterPushTierShown = '';
+const MASTER_PUSH_TIER = {
+  'Lv.1': { name: '회원', locked: true, lockNote: '🔒 거래회원부터 열림' },
+  'Lv.2': { name: '거래회원', locked: false, note: '1위 종목 실시간 알림 ON 가능' },
+  'Lv.3': { name: 'VIP', locked: false, note: 'TOP 3 전체·이중 알림 ON 가능' },
+};
+const MASTER_PUSH_SLOTS = {
+  kr: '평일 09:05 · 12:00 · 15:35',
+  coin: '매일 09:05 · 15:00 · 21:30',
+};
+
+function renderMasterMarketPushUI() {
+  const sec = document.getElementById('masterMarketPushSection');
+  if (!sec) return;
+  const allowed = isMasterRadarAllowed();
+  sec.hidden = !allowed;
+  sec.style.display = allowed ? 'flex' : 'none';
+  if (!allowed) return;
+  const lvId = RADAR_LEVELS[state.radarLevel] ? state.radarLevel : 'Lv.1';
+  const tier = MASTER_PUSH_TIER[lvId] || MASTER_PUSH_TIER['Lv.1'];
+  const mmsg = document.getElementById('masterMarketPushMsg');
+  if (mmsg && masterPushTierShown && masterPushTierShown !== lvId) { mmsg.hidden = true; mmsg.textContent = ''; }
+  masterPushTierShown = lvId;
+  const badge = document.getElementById('masterMarketPushTierBadge');
+  if (badge) badge.textContent = tier.locked ? `${tier.name} · ${tier.lockNote}` : `${tier.name} · ${tier.note}`;
+  const p = masterPushPrefs;
+  const setHint = (id, slot) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (tier.locked) {
+      el.innerHTML = `<span style="color:#fda4af; font-weight:700;">🔒 거래회원(첫 입금) 이상부터 열림</span> · ${slot}`;
+    } else {
+      el.textContent = `${tier.note} · ${slot}`;
+    }
+  };
+  setHint('masterKrPushHint', MASTER_PUSH_SLOTS.kr);
+  setHint('masterCoinPushHint', MASTER_PUSH_SLOTS.coin);
+  const styleBtn = (id, on) => {
+    const b = document.getElementById(id);
+    if (!b) return;
+    if (tier.locked) {
+      b.textContent = '🔒 거래회원부터';
+      b.style.opacity = '0.6';
+      b.style.borderColor = 'var(--border)';
+      b.style.color = 'var(--muted)';
+      b.style.background = 'var(--panel-2)';
+    } else if (on) {
+      b.textContent = '✅ 알림 켜짐';
+      b.style.opacity = '1';
+      b.style.borderColor = 'var(--gold-border)';
+      b.style.color = 'var(--gold-strong)';
+      b.style.background = 'var(--gold-dim)';
+    } else {
+      b.textContent = '🔔 알림 켜기';
+      b.style.opacity = '1';
+      b.style.borderColor = 'var(--border)';
+      b.style.color = 'var(--muted)';
+      b.style.background = 'var(--panel-2)';
+    }
+  };
+  styleBtn('masterKrPushToggle', p.krEnabled);
+  styleBtn('masterCoinPushToggle', p.coinEnabled);
+}
+
+async function getCurrentPushEndpoint() {
+  let ep = '';
+  try { ep = localStorage.getItem('gsi_push_endpoint') || ''; } catch (e) {}
+  if (ep) return ep;
+  try {
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.getRegistration('/');
+      if (reg && reg.pushManager) {
+        const sub = await reg.pushManager.getSubscription();
+        if (sub && sub.endpoint) {
+          try { localStorage.setItem('gsi_push_endpoint', sub.endpoint); } catch (e) {}
+          return sub.endpoint;
+        }
+      }
+    }
+  } catch (e) {}
+  return '';
+}
+
+function masterMarketPushShow(t, kind) {
+  const msg = document.getElementById('masterMarketPushMsg');
+  if (!msg) return;
+  msg.hidden = false;
+  msg.textContent = t;
+  msg.style.borderColor = kind === 'err' ? 'rgba(244,63,94,0.35)' : (kind === 'ok' ? 'rgba(16,185,129,0.35)' : 'var(--border)');
+  msg.style.color = kind === 'err' ? '#fda4af' : (kind === 'ok' ? '#6ee7b7' : 'var(--muted)');
+  msg.style.background = kind === 'err' ? 'var(--red-dim)' : (kind === 'ok' ? 'var(--green-dim)' : 'rgba(255,255,255,0.04)');
+}
+
+async function loadMasterMarketPushPrefs() {
+  if (!isMasterRadarAllowed()) { renderMasterMarketPushUI(); return; }
+  renderMasterMarketPushUI();
+  try {
+    const endpoint = await getCurrentPushEndpoint();
+    const res = await fetch('/api/master/push/prefs?endpoint=' + encodeURIComponent(endpoint), {
+      headers: { 'X-Master-Pin': state.passcode }
+    });
+    if (res.status === 401) { syncMasterRadarLock(); return; }
+    const d = await safeJson(res);
+    if (d && d.ok) {
+      masterPushPrefs = {
+        registered: !!d.registered,
+        krEnabled: !!d.krEnabled,
+        coinEnabled: !!d.coinEnabled,
+        totalMasterDevices: Number(d.totalMasterDevices || 0),
+      };
+    }
+  } catch (e) {}
+  renderMasterMarketPushUI();
+}
+
+async function toggleMasterMarketPush(market) {
+  if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
+  const lvId = RADAR_LEVELS[state.radarLevel] ? state.radarLevel : 'Lv.1';
+  if (lvId === 'Lv.1') {
+    // 회원 등급 미리보기: 잠금 안내만 표시하고 실제 저장값(kr_enabled/coin_enabled)은 절대 변경하지 않음
+    masterMarketPushShow('🔒 거래회원(첫 입금) 이상부터 종목추천·시황 알림을 켤 수 있습니다.', 'err');
+    return;
+  }
+  const key = market === 'coin' ? 'coinEnabled' : 'krEnabled';
+  const next = !masterPushPrefs[key];
+  masterMarketPushShow('⏳ 알림 기기 확인 및 설정 저장 중...', '');
+  try {
+    if (!('Notification' in window) || !('serviceWorker' in navigator) || !('PushManager' in window)) {
+      masterMarketPushShow('❌ 홈 화면에 추가한 앱(PWA)이나 크롬에서 실행해 주세요.', 'err');
+      return;
+    }
+    const perm = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+    if (perm !== 'granted') {
+      masterMarketPushShow('❌ 알림 권한이 허용되지 않았습니다.', 'err');
+      return;
+    }
+    const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
+    await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      const vr = await fetch('/api/push/vapid', { headers: getPushHeaders() });
+      const vd = await safeJson(vr);
+      if (!vd.ok) throw new Error(vd.error || 'VAPID 키 조회 실패');
+      const appKey = urlBase64ToUint8Array(String(vd.publicKey || '').trim());
+      sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: appKey });
+    }
+    const endpoint = sub.endpoint || '';
+    if (!endpoint) throw new Error('기기 구독 정보를 받지 못했습니다.');
+    localStorage.setItem('gsi_push_endpoint', endpoint);
+    const body = {
+      endpoint,
+      krEnabled: key === 'krEnabled' ? next : masterPushPrefs.krEnabled,
+      coinEnabled: key === 'coinEnabled' ? next : masterPushPrefs.coinEnabled,
+    };
+    if (!masterPushPrefs.registered) {
+      body.subscription = sub.toJSON();
+      const symEl = document.getElementById('pushSym');
+      const tfEl = document.getElementById('pushTf');
+      const presetEl = document.getElementById('pushPreset');
+      body.sym = (symEl && symEl.value) || state.sym || 'US100';
+      body.tf = (tfEl && tfEl.value) || 'ALL';
+      body.preset = (presetEl && presetEl.value) || state.preset || 'jeju04_bb60_macd';
+    }
+    const res = await fetch('/api/master/push/prefs', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Master-Pin': state.passcode },
+      body: JSON.stringify(body)
+    });
+    if (res.status === 401) { syncMasterRadarLock(); return; }
+    const d = await safeJson(res);
+    if (!d.ok) throw new Error(d.error || '알림 설정 저장 실패');
+    masterPushPrefs = {
+      registered: !!d.registered,
+      krEnabled: !!d.krEnabled,
+      coinEnabled: !!d.coinEnabled,
+      totalMasterDevices: Number(d.totalMasterDevices || 0),
+    };
+    renderMasterMarketPushUI();
+    const label = market === 'coin' ? '🪙 코인' : '🇰🇷 국내주식';
+    masterMarketPushShow(`${label} 종목추천 및 시황 알림을 ${next ? '켰습니다' : '껐습니다'}. (마스터 알림 기기 ${masterPushPrefs.totalMasterDevices}대)`, 'ok');
+  } catch (e) {
+    masterMarketPushShow('❌ ' + (e.message || e), 'err');
+  }
+}
+
+/* ======================================================================
    MASTER-ONLY HIDDEN RADAR (해외선물 | 국내주식 | 코인)
    - 로그인 role === 'master' 이고 고객 링크(?uid=)가 아닐 때만 탭/레이더 표시
    - 직원·고객 로그인/로그아웃(또는 다른 탭에서의 변경) 즉시 hidden 처리
@@ -2463,6 +2690,12 @@ function syncMasterRadarLock() {
   const view = document.getElementById('masterRadarView');
   const fut = document.getElementById('futuresView');
   const mqw = document.getElementById('masterQuestWrap');
+  const mps0 = document.getElementById('masterMarketPushSection');
+  if (mps0) {
+    const mok = isMasterRadarAllowed();
+    mps0.hidden = !mok;
+    mps0.style.display = mok ? 'flex' : 'none';
+  }
   if (!tabs || !view || !fut) return;
   const allowed = isRadarViewAllowed();
   if (!allowed) {
@@ -2796,6 +3029,7 @@ function renderRadarQuest() {
   if (subLbl && isPreviewMode()) subLbl.textContent = '(등급별 보기)';
   const repBadge = document.getElementById('radarReportLevelBadge');
   if (repBadge) repBadge.textContent = `${lv.name} · 하루 ${lv.limit}번`;
+  if (typeof renderMasterMarketPushUI === 'function') renderMasterMarketPushUI();
 }
 
 function setRadarMode(kind, mode) {
