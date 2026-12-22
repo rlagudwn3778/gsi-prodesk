@@ -37,23 +37,26 @@
   .wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
 
   .topbar {
-    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; row-gap: 8px;
     padding: 12px 14px;
     background: linear-gradient(135deg, rgba(20,27,45,0.95), rgba(10,14,24,0.95));
     border: 1px solid var(--gold-border); border-radius: 18px;
     box-shadow: 0 12px 30px rgba(0,0,0,0.45);
   }
-  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1 1 auto; }
+  .brand > div { min-width: 0; }
   .logo-box {
     width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0;
     background: linear-gradient(135deg, rgba(229,193,88,0.22), rgba(229,193,88,0.05));
     border: 1px solid var(--gold-border); display: flex; align-items: center; justify-content: center;
   }
-  .brand-title { font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .brand-title { font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; white-space: nowrap; line-height: 1.25; }
   .brand-title .gold { color: var(--gold-strong); }
-  .brand-sub { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; margin-top: 2px; flex-wrap: wrap; }
+  .brand-title .badge { white-space: nowrap; flex-shrink: 0; }
+  .brand-sub { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; margin-top: 2px; flex-wrap: nowrap; white-space: nowrap; }
   .live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 8px var(--green); display: inline-block; }
-  .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
+  .top-actions .pill-uid { white-space: nowrap; }
   .pill-uid {
     font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700;
     padding: 4px 8px; border-radius: 999px;
@@ -516,6 +519,10 @@
   .mi-badge[hidden] { display: none !important; }
   /* 마스터 전용 상단 버튼(📬 사서함 · 📊 종목진단): 좁은 폰에서도 한글 라벨을 또렷하게 노출 */
   #masterInboxBtn .mi-btn-label, #masterDiagBtn .mi-btn-label { font-size: 11px; font-weight: 800; letter-spacing: -0.3px; white-space: nowrap; }
+  /* 마스터 로그인 화면(body.master-ui): 버튼이 많아 어느 폭에서도 상단 로고 한 줄 + 하단 버튼 한 줄 2단 정렬 (로고 세로 접힘 방지) */
+  body.master-ui .topbar { flex-wrap: wrap; row-gap: 8px; }
+  body.master-ui .brand { flex: 1 1 100%; }
+  body.master-ui .top-actions { flex: 1 1 100%; justify-content: flex-end; flex-wrap: wrap; gap: 5px; }
   @media (max-width: 470px) {
     /* 마스터 로그인 화면(body.master-ui)만: 브랜드 줄 + 버튼 줄로 깔끔하게 줄바꿈 (직원·회원 헤더 무변경) */
     body.master-ui .topbar { flex-wrap: wrap; row-gap: 8px; }
@@ -573,7 +580,6 @@
   .preview-mode #staffGateOverlay, .preview-mode #lockOverlay { display: none !important; }
   .preview-mode #radarReportCard { display: none !important; }
   .preview-mode #masterDiagModal { display: none !important; }
-  .preview-mode #vipReviewModal, .preview-mode #vipScenarioModal { display: none !important; }
   .preview-mode #pushBtn, .preview-mode #installBtn, .preview-mode #masterInboxBtn, .preview-mode #masterDiagBtn { display: none !important; }
   .preview-toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(10px); z-index: 95; max-width: 90vw; padding: 10px 16px; border-radius: 999px; background: rgba(17,24,39,0.96); border: 1px solid var(--gold-border); color: var(--gold-strong); font-size: 12px; font-weight: 800; letter-spacing: -0.1px; pointer-events: none; opacity: 0; transition: opacity .2s, transform .2s; }
   .preview-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -655,7 +661,7 @@
   .cust-grade-card.vip .cust-grade-prev .p-sep { color: #e8d28a; }
   .cust-grade-card.vip .cust-grade-prev button { color: #e8d28a; }
   .cust-grade-card.vip .cust-grade-prev button.active { color: #2a1c00; }
-  /* ===== 마스터 전용 VIP 신기능 미리보기 (일반·거래회원=잠금 칩 / VIP=골드 버튼) ===== */
+  /* ===== VIP 신기능 (전 고객·전 직원 오픈: 일반·거래회원=잠금 칩 / VIP·직원=골드 버튼) ===== */
   .cust-grade-vip-tools { margin-top: 10px; }
   .cust-grade-vip-tools[hidden], .cg-vip-locks[hidden], .cg-vip-btns[hidden] { display: none !important; }
   .cg-vip-locks { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
@@ -778,7 +784,7 @@
       <span class="v" id="custGradeLotsVal">--</span>
     </div>
     <div class="cust-grade-track"><div class="cust-grade-fill" id="custGradeFill" style="width:0%;"></div></div>
-    <!-- 마스터 로그인 화면 전용: VIP 전용 신기능 미리보기 (일반·거래회원=잠금 칩 / VIP=골드 버튼). 직원·고객·회의용 미리보기 화면 100% 비노출 -->
+    <!-- VIP 신기능 (전 고객·전 직원 오픈): 일반·거래회원=잠금 칩 / 👑 VIP·임직원=골드 버튼 2개. 마스터·회의용 미리보기는 토글로 전환 -->
     <div class="cust-grade-vip-tools" id="custGradeVipTools" hidden>
       <div class="cg-vip-locks" id="cgVipLocks">
         <button type="button" class="cg-lock-chip" id="cgLockReview" onclick="openVipLockedHint('review')">🔒 내 매매 복기</button>
@@ -1427,7 +1433,7 @@
   </div>
 </div>
 
-<!-- ===== 마스터 전용 VIP 신기능 미리보기 팝업 2종 (isMasterRadarAllowed()에서만 열림 · 예시) ===== -->
+<!-- ===== VIP 신기능 팝업 2종 (전 고객·전 직원 오픈 · VIP 고객·임직원·마스터 VIP 미리보기에서 열림 · 예시) ===== -->
 <div class="modal-bg" id="vipReviewModal" onclick="if(event.target===this)closeVipReviewModal()">
   <div class="modal vip-popup">
     <div class="vip-pop-head">
@@ -2479,13 +2485,21 @@ function setGradePreview(v) {
   updateLotsUI();
 }
 
-/* 마스터 전용 VIP 신기능 미리보기 (일반·거래회원=잠금 칩 / VIP=팝업 2종). isMasterRadarAllowed()일 때만 동작 */
+/* VIP 신기능 잠금 해제 여부: 👑 VIP 고객(cur_lots >= 100) · 임직원 로그인 · 마스터/회의용 미리보기의 VIP 상태에서만 열림 */
+function isVipToolsUnlocked() {
+  if (isPreviewMode()) return state.gradePreview === 'vip';
+  if (isMasterRadarAllowed()) return state.gradePreview === 'vip';
+  if (isAuthenticatedStaff()) return true;
+  if (state.uid) return isActiveCustomerView() && (Number(state.curLots) || 0) >= 100.0;
+  return false;
+}
+
+/* 잠금 칩(일반·거래회원): 누르면 VIP 회원 전용 안내 토스트 */
 function openVipLockedHint(kind) {
-  if (!isMasterRadarAllowed()) return;
   showPreviewToast('🔒 VIP 회원 전용 기능입니다');
 }
 function openVipReviewModal() {
-  if (!isMasterRadarAllowed() || state.uid) return;
+  if (!isVipToolsUnlocked()) return;
   const m = document.getElementById('vipReviewModal');
   if (m) m.classList.add('show');
 }
@@ -2494,7 +2508,7 @@ function closeVipReviewModal() {
   if (m) m.classList.remove('show');
 }
 function openVipScenarioModal() {
-  if (!isMasterRadarAllowed() || state.uid) return;
+  if (!isVipToolsUnlocked()) return;
   const m = document.getElementById('vipScenarioModal');
   if (m) m.classList.add('show');
 }
@@ -2521,6 +2535,7 @@ function updateLotsUI() {
   const isCustomer = !!state.uid;
   const isActiveCustomer = isActiveCustomerView();
   const isMasterPreview = !isCustomer && (isMasterRadarAllowed() || state.preview);
+  const isStaffVipDemo = isAuthenticatedStaff();
   const showGrade = isActiveCustomer || isMasterPreview;
   const gradeCard = document.getElementById('custGradeCard');
   const bottomCard = document.getElementById('lotCardBottom');
@@ -2528,7 +2543,13 @@ function updateLotsUI() {
   if (gradeCard) {
     gradeCard.hidden = !showGrade;
     gradeCard.classList.toggle('master-prev', isMasterPreview);
-    if (showGrade) {
+    // 임직원 로그인(role==='staff') 화면: 고객에게 VIP 혜택을 직접 보여 줄 수 있도록
+    // 상단 골드 카드(골드 버튼 2개 + 팝업 2종)를 항상 VIP 상태로 오픈 (미리보기 토글은 비노출)
+    if (isStaffVipDemo) {
+      gradeCard.hidden = false;
+      if (bottomCard) bottomCard.style.display = 'none';
+    }
+    if (showGrade || isStaffVipDemo) {
       let displayCur = cur;
       let displayPct = pct;
       let displayVip = isVip;
@@ -2538,6 +2559,11 @@ function updateLotsUI() {
         displayCur = pvVip ? 114.8 : ((cur > 0 && cur < 100) ? cur : 68.0);
         displayPct = pvVip ? 100 : Math.min(100, (displayCur / goal) * 100);
         displayVip = pvVip;
+      } else if (isStaffVipDemo) {
+        // 직원 화면 VIP 시연용 표시값 (실제 고객 데이터 아님): VIP 114.8 Lot
+        displayCur = 114.8;
+        displayPct = 100;
+        displayVip = true;
       } else if (isVip) {
         displayPct = 100;
       }
@@ -2557,18 +2583,20 @@ function updateLotsUI() {
       gradeCard.classList.remove('vip');
     }
   }
-  // 마스터 전용 VIP 신기능 미리보기: 마스터 로그인(isMasterRadarAllowed) 화면에서만 노출.
-  // 직원·고객(?uid=)·회의용 미리보기에서는 도구 영역 자체를 숨긴다(100% 비노출).
+  // VIP 신기능(내 매매 복기 · 22:20 시나리오): 전 고객·전 직원 정식 오픈.
+  //  - 일반·거래회원 고객(cur_lots < 100): 잠금 칩 2개
+  //  - 👑 VIP 고객(cur_lots >= 100) · 임직원 로그인: 골드 버튼 2개 + 팝업 A·B
+  //  - 마스터 · 회의용 미리보기: 미리보기 토글(일반·거래회원 | 👑 VIP)에 따라 전환
   const vipTools = document.getElementById('custGradeVipTools');
   if (vipTools) {
-    const showVipTools = isMasterRadarAllowed() && !isCustomer;
+    const showVipTools = showGrade || isStaffVipDemo;
     vipTools.hidden = !showVipTools;
     const locksEl = document.getElementById('cgVipLocks');
     const btnsEl = document.getElementById('cgVipBtns');
     if (showVipTools) {
-      const pvVipNow = state.gradePreview === 'vip';
-      if (locksEl) locksEl.hidden = pvVipNow;
-      if (btnsEl) btnsEl.hidden = !pvVipNow;
+      const vipUnlockedNow = isStaffVipDemo ? true : (isMasterPreview ? state.gradePreview === 'vip' : (isActiveCustomer && isVip));
+      if (locksEl) locksEl.hidden = vipUnlockedNow;
+      if (btnsEl) btnsEl.hidden = !vipUnlockedNow;
     } else {
       if (locksEl) locksEl.hidden = false;
       if (btnsEl) btnsEl.hidden = true;
