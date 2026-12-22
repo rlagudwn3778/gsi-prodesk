@@ -355,6 +355,56 @@ def apply_page():
     return resp
 
 
+# 영문 초단축 유입 링크: /yt · /ig · /blog · /tg → /apply?src=<code>
+SHORT_APPLY_CODES = ("yt", "ig", "blog", "tg")
+
+
+def _short_apply_redirect(code):
+    resp = app.redirect("/apply?src=" + code, code=302)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@app.get("/yt")
+def short_apply_yt():
+    return _short_apply_redirect("yt")
+
+
+@app.get("/ig")
+def short_apply_ig():
+    return _short_apply_redirect("ig")
+
+
+@app.get("/blog")
+def short_apply_blog():
+    return _short_apply_redirect("blog")
+
+
+@app.get("/tg")
+def short_apply_tg():
+    return _short_apply_redirect("tg")
+
+
+# /api/apply source 정규화: 영문 별칭 → 기존 한글 유입 채널명 (미매핑 값은 그대로 유지)
+APPLY_SOURCE_ALIASES = {
+    "yt": "유튜브",
+    "youtube": "유튜브",
+    "ig": "인스타",
+    "insta": "인스타",
+    "instagram": "인스타",
+    "blog": "블로그",
+    "naver": "블로그",
+    "naverblog": "블로그",
+    "tg": "텔레그램",
+    "telegram": "텔레그램",
+}
+
+
+def normalize_apply_source(raw):
+    s = (raw or "").strip()[:60]
+    return APPLY_SOURCE_ALIASES.get(s.lower(), s)
+
+
 def get_client_ip():
     xff = request.headers.get("X-Forwarded-For", "")
     if xff:
@@ -413,7 +463,7 @@ def submit_apply():
     name = (data.get("name") or "").strip()
     phone = (data.get("phone") or "").strip()
     agreed = bool(data.get("agreed"))
-    source = (data.get("source") or "").strip()[:60]
+    source = normalize_apply_source(data.get("source"))
     website = data.get("website")
     raw_elapsed = data.get("elapsedMs")
     try:
