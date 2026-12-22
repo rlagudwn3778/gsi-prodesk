@@ -2110,12 +2110,25 @@ RADAR_FAIL_TTL = 15
 RADAR_FORCE_MIN_GAP = 5
 RADAR_MODE_LABEL = {"day": "장전/당일 포착", "close": "장마감 최고 구간"}
 RADAR_STABLE_CODES = {"USDT", "USDC", "USDS", "DAI", "TUSD", "FDUSD", "PYUSD", "USDE", "USD1", "USDD", "GUSD", "USDP"}
-RADAR_DISCLAIMER = "※ 본 레이더는 공개 시세 데이터를 기반으로 거래대금·당일 변동폭·고점 대비 위치를 자동 요약한 참고 정보이며, 특정 종목의 매수·매도 추천이나 투자 권유가 아닙니다. 모든 매매 판단과 최종 투자 책임은 본인에게 있습니다."
+RADAR_DISCLAIMER_LINE = "※ 투자 참고용 · 수익 보장 아님"
+RADAR_DISCLAIMER = "※ 투자 참고용 · 수익 보장 아님\n※ 본 레이더는 공개 시세 데이터를 기반으로 거래대금·당일 변동폭·고점 대비 위치를 자동 요약한 참고 정보이며, 특정 종목의 매수·매도 추천이나 투자 권유가 아닙니다. 모든 매매 판단과 최종 투자 책임은 본인에게 있습니다."
 # 상단 목표 구간 / 하단 관리선 기준 (수익비 2:1) — 오늘 신호 TOP 3 카드와 12월 성적표가 같은 기준을 씀
 RADAR_PLAN = {
     "coin": {"targetPct": 10.0, "lowerPct": -5.0, "rrRatio": 2.0},
     "kr": {"targetPct": 7.0, "lowerPct": -3.5, "rrRatio": 2.0},
 }
+# 캡틴 승인 통일 표기 (2026-12-22): 확정형 표현 제거 + 장중 최고 도달 팩트 + 고정 손절 참고선 -3%
+RADAR_STOP_REF_PCT = -3.0
+RADAR_STOP_REF_LABEL = "손절 참고선 -3%"
+RADAR_FORBIDDEN_COPY = (
+    ("수익 확정", "장중 최고 도달"),
+    ("수익확정", "장중 최고 도달"),
+    ("실수익", "장중 최고 도달"),
+    ("실 수익", "장중 최고 도달"),
+    ("확정 수익", "장중 최고 도달"),
+    ("확정수익", "장중 최고 도달"),
+    ("수익률 확정", "장중 최고 도달"),
+)
 # 매수 가능 종목 필터 (당일 포착 live 모드) — 실제로 매수 가능한 종목만 남긴다
 # - KR: 상승제한(+29% 이상)·거래정지·당일 시가 갭 +10% 이상·무효 시세 제외
 # - 코인: 09:00 시가 대비 +30% 이상 수직 추격 제외 (거래대금 하한 필터 없음 — 캡틴 지시 2026-12-22)
@@ -2184,10 +2197,10 @@ def _radar_mask_item(it):
     it["name"] = "VIP 공개"
     if "code" in it:
         it["code"] = "••••"
-    for k in ("price", "basePrice", "peakPrice", "targetPrice", "lowerPrice", "highPrice", "lowPrice", "refPrice"):
+    for k in ("price", "basePrice", "peakPrice", "targetPrice", "lowerPrice", "highPrice", "lowPrice", "refPrice", "maxPrice", "stopRefPrice", "entryPrice"):
         if k in it:
             it[k] = 0.0
-    for k in ("priceText", "basePriceText", "peakPriceText", "targetPriceText", "lowerPriceText", "highText", "lowText", "refPriceText"):
+    for k in ("priceText", "basePriceText", "peakPriceText", "targetPriceText", "lowerPriceText", "highText", "lowText", "refPriceText", "maxPriceText", "stopRefPriceText", "entryPriceText"):
         if k in it:
             it[k] = "🔒 VIP"
     if "why" in it:
@@ -2420,6 +2433,81 @@ def _radar_price_text(p):
     return f"{p:,.4f}".rstrip("0").rstrip(".") + "원"
 
 
+def _radar_reach_text(pct, digits=1):
+    """통일 표기: `기준가 대비 장중 최고 도달 +X.X%` (실제 고가·관측 최고 기준, 없으면 '-')."""
+    try:
+        return f"기준가 대비 장중 최고 도달 {float(pct):+.{digits}f}%"
+    except Exception:
+        return "기준가 대비 장중 최고 도달 -"
+
+
+def _radar_stop_ref_fields(base_price):
+    """고정 기준 안내 `손절 참고선 -3%` + 기준가 대비 가격(사실 계산)."""
+    base = _radar_num(base_price)
+    out = {
+        "stopRefPct": RADAR_STOP_REF_PCT,
+        "stopRefLabel": RADAR_STOP_REF_LABEL,
+        "disclaimerLine": RADAR_DISCLAIMER_LINE,
+    }
+    if base and base > 0:
+        sp = round(base * (1.0 + RADAR_STOP_REF_PCT / 100.0), 4)
+        out["stopRefPrice"] = sp
+        out["stopRefPriceText"] = _radar_price_text(sp)
+    else:
+        out["stopRefPrice"] = None
+        out["stopRefPriceText"] = "-"
+    return out
+
+
+def _radar_sanitize_copy(text):
+    """알림·문구에서 확정형 표현(수익 확정 / 실수익 등)을 중립 표기로 치환."""
+    s = str(text or "")
+    for bad, good in RADAR_FORBIDDEN_COPY:
+        s = s.replace(bad, good)
+    return s
+
+
+def _radar_append_disclaimer(text, limit=None):
+    """하단 1줄 면책 문구가 없으면 붙인다(중복 방지)."""
+    s = str(text or "").rstrip()
+    if RADAR_DISCLAIMER_LINE in s:
+        return s[:limit] if limit else s
+    if limit:
+        room = limit - len(RADAR_DISCLAIMER_LINE) - 1
+        if room > 0 and len(s) > room:
+            s = s[:room].rstrip()
+    return (s + "\n" + RADAR_DISCLAIMER_LINE) if s else RADAR_DISCLAIMER_LINE
+
+
+def _radar_normalize_locked_item(item):
+    """고정 픽 항목에 통일 필드(max_pct/maxReach/stopRef/disclaimer)를 보장한다."""
+    it = dict(item or {})
+    ref = _radar_num(it.get("refPrice"))
+    mp = it.get("max_pct")
+    if mp is None:
+        mp = it.get("maxPct")
+    mp = _radar_num(mp)
+    mp = round(max(0.0, mp), 2) if mp is not None else 0.0
+    it["max_pct"] = mp
+    it["maxPct"] = mp
+    it["maxReachPct"] = mp
+    it["maxReachText"] = _radar_reach_text(mp)
+    mx = _radar_num(it.get("maxPrice"))
+    if mx is None or mx <= 0:
+        mx = ref if (ref and ref > 0) else None
+    if mx is not None:
+        it["maxPrice"] = round(mx, 4)
+        it["maxPriceText"] = _radar_price_text(mx)
+    else:
+        it["maxPrice"] = None
+        it["maxPriceText"] = "-"
+    if ref and ref > 0:
+        it["entryPrice"] = round(ref, 4)
+        it["entryPriceText"] = _radar_price_text(ref)
+    it.update(_radar_stop_ref_fields(ref))
+    return it
+
+
 def _radar_pos_label(pos):
     if pos >= 97:
         return "당일 고점 부근 유지"
@@ -2644,6 +2732,12 @@ def _radar_pick_items(kind, mode, rows, universe_label, market_name):
             item["targetPriceText"] = "-"
             item["lowerPrice"] = None
             item["lowerPriceText"] = "-"
+        # 통일 표기 필드 — 실제 당일 고가(r['high'] / peakPrice) 기준 장중 최고 도달 · 손절 참고선 -3%
+        item.update(_radar_stop_ref_fields(base))
+        item["entryPrice"] = round(base, 4) if base else None
+        item["entryPriceText"] = _radar_price_text(base) if base else "-"
+        item["maxReachPct"] = gain_peak_pct
+        item["maxReachText"] = _radar_reach_text(gain_peak_pct)
         item["why"] = _radar_why_lines(kind, item, universe_label)
         items.append(item)
     return items
@@ -2940,7 +3034,8 @@ def _radar_attach_locked(payload, kind):
             return payload
         payload["lockedToday"] = True
         payload["lockedAtKst"] = row["picked_at_kst"]
-        payload["lockedItems"] = json.loads(row["items_json"] or "[]")
+        payload["lockedItems"] = [_radar_normalize_locked_item(it) for it in json.loads(row["items_json"] or "[]")]
+        payload["lockedMaxPct"] = round(max([_radar_num(it.get("max_pct")) or 0.0 for it in payload["lockedItems"]] or [0.0]), 2)
     except Exception:
         pass
     return payload
@@ -3049,7 +3144,7 @@ def _radar_build_locked_items(kind, payload, picked_at_kst):
             continue
         t_price = ref * (1.0 + plan["targetPct"] / 100.0)
         l_price = ref * (1.0 + plan["lowerPct"] / 100.0)
-        out.append({
+        locked_item = {
             "rank": it.get("rank"),
             "code": it.get("code"),
             "name": it.get("name"),
@@ -3058,6 +3153,14 @@ def _radar_build_locked_items(kind, payload, picked_at_kst):
             "refPriceText": _radar_price_text(ref),
             "refLabel": ref_label,
             "pickedAtKst": picked_at_kst,
+            "entryPrice": round(ref, 4),
+            "entryPriceText": _radar_price_text(ref),
+            "max_pct": 0.0,
+            "maxPct": 0.0,
+            "maxReachPct": 0.0,
+            "maxReachText": _radar_reach_text(0.0),
+            "maxPrice": round(ref, 4),
+            "maxPriceText": _radar_price_text(ref),
             "targetPct": plan["targetPct"],
             "lowerPct": plan["lowerPct"],
             "rrRatio": plan["rrRatio"],
@@ -3068,7 +3171,9 @@ def _radar_build_locked_items(kind, payload, picked_at_kst):
             "chgPct": it.get("chgPct"),
             "openChgPct": it.get("openChgPct"),
             "valueText": it.get("valueText"),
-        })
+        }
+        locked_item.update(_radar_stop_ref_fields(ref))
+        out.append(locked_item)
     return out
 
 
@@ -3136,7 +3241,8 @@ def _radar_live_price_map(kind, codes):
 
 
 def _radar_picks_with_live(kind, row):
-    items = json.loads(row["items_json"] or "[]")
+    raw_items = json.loads(row["items_json"] or "[]")
+    items = [_radar_normalize_locked_item(it) for it in raw_items]
     codes = [str(it.get("code")) for it in items if it.get("code")]
     prices = _radar_live_price_map(kind, codes)
     out = []
@@ -3146,6 +3252,10 @@ def _radar_picks_with_live(kind, row):
         code = str(it.get("code") or "")
         ref = _radar_num(it.get("refPrice"))
         live = _radar_num(prices.get(code))
+        prev_max_pct = _radar_num(it.get("max_pct")) or 0.0
+        prev_max_price = _radar_num(it.get("maxPrice"))
+        if prev_max_price is None or prev_max_price <= 0:
+            prev_max_price = ref if (ref and ref > 0) else None
         if live is not None and live > 0:
             live_any = True
             it["liveAvailable"] = True
@@ -3153,6 +3263,23 @@ def _radar_picks_with_live(kind, row):
             it["livePriceText"] = _radar_price_text(live)
             ret = ((live / ref) - 1.0) * 100.0 if ref else None
             it["returnPct"] = round(ret, 2) if ret is not None else None
+            # 실제 고가(high) 데이터가 없는 고정 픽은 고정 이후 '실제로 관측된 현재가' 최고치로만 max_pct를 갱신한다.
+            # (없는 고가를 지어내지 않음 — 관측 최고가가 오를 때만 올라가고 절대 내려가지 않음)
+            if prev_max_price is None or live > prev_max_price:
+                prev_max_price = live
+            if ref and ref > 0 and prev_max_price:
+                max_pct = round((prev_max_price / ref - 1.0) * 100.0, 2)
+            else:
+                max_pct = prev_max_pct
+            if max_pct < prev_max_pct:
+                max_pct = prev_max_pct
+            max_pct = round(max(0.0, max_pct), 2)
+            it["max_pct"] = max_pct
+            it["maxPct"] = max_pct
+            it["maxReachPct"] = max_pct
+            it["maxReachText"] = _radar_reach_text(max_pct)
+            it["maxPrice"] = round(prev_max_price, 4) if prev_max_price else None
+            it["maxPriceText"] = _radar_price_text(prev_max_price) if prev_max_price else "-"
             tgt = _radar_num(it.get("targetPrice"))
             low = _radar_num(it.get("lowerPrice"))
             if tgt and live >= tgt:
@@ -3174,7 +3301,36 @@ def _radar_picks_with_live(kind, row):
         rp = it.get("returnPct")
         it["returnPctText"] = (("{:+.2f}%".format(rp)) if isinstance(rp, (int, float)) else "-")
         out.append(it)
+    row_max = round(max([_radar_num(it.get("max_pct")) or 0.0 for it in out] or [0.0]), 2)
+    # 최고 도달률(max_pct)이 갱신되거나 아직 max_pct 필드가 없는 예전 행이면 radar_daily_picks.items_json 에 저장한다.
+    try:
+        raw_max = round(max([_radar_num(x.get("max_pct")) or 0.0 for x in raw_items] or [0.0]), 2)
+        needs_update = any("max_pct" not in x for x in raw_items) or (row_max > raw_max + 1e-9)
+        if needs_update:
+            conn = get_db()
+            try:
+                conn.execute(
+                    "UPDATE radar_daily_picks SET items_json=? WHERE pick_date=? AND market=?",
+                    (json.dumps(out, ensure_ascii=False), row["pick_date"], row["market"]),
+                )
+                conn.commit()
+            finally:
+                conn.close()
+    except Exception:
+        pass
     return out, live_any
+
+
+def _radar_picks_meta(items):
+    """고정 픽 응답 상단에 붙는 통일 표기 메타(최고 도달·손절 참고선·면책)."""
+    row_max = round(max([_radar_num(it.get("max_pct")) or _radar_num(it.get("maxReachPct")) or 0.0 for it in (items or [])] or [0.0]), 2)
+    return {
+        "maxPct": row_max,
+        "maxReachText": _radar_reach_text(row_max),
+        "stopRefPct": RADAR_STOP_REF_PCT,
+        "stopRefLabel": RADAR_STOP_REF_LABEL,
+        "disclaimerLine": RADAR_DISCLAIMER_LINE,
+    }
 
 
 @app.post("/api/master/radar/picks/lock")
@@ -3208,10 +3364,11 @@ def master_radar_picks_lock():
     finally:
         conn.close()
     if row and not force:
-        items = json.loads(row["items_json"] or "[]")
+        items = [_radar_normalize_locked_item(it) for it in json.loads(row["items_json"] or "[]")]
         return jsonify(
             ok=True, locked=True, alreadyLocked=True, date=pick_date, market=kind,
             pickedAtKst=row["picked_at_kst"], items=items, count=len(items),
+            **_radar_picks_meta(items),
         )
 
     # 지금 이 시점의 실시간 매수 가능 TOP 3를 현재가 그대로 고정
@@ -3256,6 +3413,7 @@ def master_radar_picks_lock():
         pickedAtKst=picked_at, items=items, count=len(items),
         filteredCounts=payload.get("filteredCounts") or {},
         buyableFilter=payload.get("buyableFilter") or {},
+        **_radar_picks_meta(items),
     )
 
 
@@ -3276,12 +3434,13 @@ def master_radar_picks_today():
         pick_date = _radar_pick_date()
     row = _radar_locked_picks_row(kind, pick_date)
     if not row:
-        return jsonify(ok=True, locked=False, date=pick_date, market=kind, items=[], count=0)
+        return jsonify(ok=True, locked=False, date=pick_date, market=kind, items=[], count=0, **_radar_picks_meta([]))
     items, live_any = _radar_picks_with_live(kind, row)
     return jsonify(
         ok=True, locked=True, date=pick_date, market=kind,
         pickedAtKst=row["picked_at_kst"], items=items, count=len(items),
         liveAvailable=bool(live_any),
+        **_radar_picks_meta(items),
     )
 
 
@@ -3315,7 +3474,7 @@ SCORECARD_RR_RATIO = {k: v["rrRatio"] for k, v in RADAR_PLAN.items()}
 # 데모 시드 버전 — 버전이 바뀌면 is_demo=1(시뮬레이션) 행만 교체하고 is_demo=0(실제 기록)은 절대 건드리지 않음
 SCORECARD_SEED_VERSION = "2026-12-aggressive-v3-top3"
 SCORECARD_DEMO_BADGE = "12월 시뮬레이션"
-SCORECARD_NOTICE = "※ 실제 오픈 시 매일 아침 포착 종목을 자동 고정해 사후 수정 없이 투명하게 기록됩니다."
+SCORECARD_NOTICE = "※ 기준가 대비 장중 최고 도달 기준 · 손절 참고선 -3% · 매일 아침 포착 종목을 자동 고정해 사후 수정 없이 투명하게 기록됩니다."
 SCORECARD_TABLE_SQL = """
 CREATE TABLE IF NOT EXISTS radar_scorecard (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -3527,6 +3686,8 @@ def _scorecard_row_dict(row):
     lower_pct = SCORECARD_LOWER_PCT.get(row["market"], 0.0)
     target_price = base_price * (1.0 + target_pct / 100.0) if base_price else 0.0
     lower_price = base_price * (1.0 + lower_pct / 100.0) if base_price else 0.0
+    peak_pct = round(row["peak_pct"], 2)
+    stop_ref = _radar_stop_ref_fields(base_price)
     return {
         "id": row["id"],
         "market": row["market"],
@@ -3548,8 +3709,17 @@ def _scorecard_row_dict(row):
         "peakPriceText": _radar_price_text(row["peak_price"]),
         "closePrice": round(row["close_price"], 4),
         "closePriceText": _radar_price_text(row["close_price"]),
-        "peakPct": round(row["peak_pct"], 2),
+        "peakPct": peak_pct,
         "closePct": round(row["close_pct"], 2),
+        "maxReachPct": peak_pct,
+        "maxReachText": _radar_reach_text(peak_pct),
+        "entryPrice": round(base_price, 4),
+        "entryPriceText": _radar_price_text(base_price) if base_price else "-",
+        "stopRefPct": stop_ref["stopRefPct"],
+        "stopRefLabel": stop_ref["stopRefLabel"],
+        "stopRefPrice": stop_ref["stopRefPrice"],
+        "stopRefPriceText": stop_ref["stopRefPriceText"],
+        "disclaimerLine": stop_ref["disclaimerLine"],
         "result": row["result"],
         "isDemo": bool(row["is_demo"]),
     }
@@ -3641,10 +3811,10 @@ def _scorecard_mask_non_vip(items):
                 continue
             it["symbolName"] = "VIP 공개"
             it["symbolCode"] = "••••"
-            for k in ("basePrice", "targetPrice", "lowerPrice", "peakPrice", "closePrice"):
+            for k in ("basePrice", "targetPrice", "lowerPrice", "peakPrice", "closePrice", "stopRefPrice", "entryPrice"):
                 if k in it:
                     it[k] = 0.0
-            for k in ("basePriceText", "targetPriceText", "lowerPriceText", "peakPriceText", "closePriceText"):
+            for k in ("basePriceText", "targetPriceText", "lowerPriceText", "peakPriceText", "closePriceText", "stopRefPriceText", "entryPriceText"):
                 if k in it:
                     it[k] = "🔒 VIP"
 
@@ -3722,6 +3892,9 @@ def _scorecard_respond(mask_non_vip=False):
         targetPct=SCORECARD_TARGET_PCT.get(market, 10.0),
         lowerPct=SCORECARD_LOWER_PCT.get(market, -5.0),
         rrRatio=SCORECARD_RR_RATIO.get(market, 2.0),
+        stopRefPct=RADAR_STOP_REF_PCT,
+        stopRefLabel=RADAR_STOP_REF_LABEL,
+        disclaimerLine=RADAR_DISCLAIMER_LINE,
         monthLabel=month_label,
         monthly=monthly,
         summary=summary,
@@ -3980,8 +4153,8 @@ def master_radar_alert_push():
     if denied:
         return denied
     data = request.get_json(silent=True) or {}
-    title = str(data.get("title") or "").strip()[:120]
-    body = str(data.get("body") or "").strip()
+    title = _radar_sanitize_copy(str(data.get("title") or "").strip())[:120]
+    body = _radar_sanitize_copy(str(data.get("body") or "").strip())
     if not title or not body:
         return jsonify(ok=False, error="title과 body는 필수입니다."), 400
     url = str(data.get("url") or "/").strip() or "/"
@@ -3996,6 +4169,9 @@ def master_radar_alert_push():
     else:
         return jsonify(ok=False, error="market은 kr, coin, both 중 하나여야 합니다."), 400
     push_body = body[:160]
+    # 하단 1줄 면책 문구: 웹푸시 본문에 자리가 있으면 함께 붙이고(160자 유지), 텔레그램 본문에는 항상 보장한다.
+    if len(push_body) + 1 + len(RADAR_DISCLAIMER_LINE) <= 160:
+        push_body = _radar_append_disclaimer(push_body)
     tg_body = body[:1000]
     send_tg_raw = data.get("sendTelegram", True)
     if isinstance(send_tg_raw, str):
@@ -4004,9 +4180,10 @@ def master_radar_alert_push():
         send_tg = bool(send_tg_raw)
     tg_text_raw = data.get("telegramText")
     if isinstance(tg_text_raw, str) and tg_text_raw.strip():
-        tg_text = tg_text_raw.strip()[:4000]
+        tg_text = _radar_sanitize_copy(tg_text_raw.strip())
     else:
         tg_text = f"{title}\n\n{tg_body}"
+    tg_text = _radar_append_disclaimer(tg_text, limit=4000)
 
     out = {"pushAttempted": 0, "pushSent": 0, "pushFailed": 0, "pushReason": ""}
     # 마스터 전용 알림함에 호출 1회당 1건 자동 적재 (kr→kr, coin→coin, both→system, 본문은 tg_body=body[:1000])

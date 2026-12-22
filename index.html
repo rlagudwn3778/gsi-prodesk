@@ -210,7 +210,8 @@
   .cta-kakao { background: linear-gradient(135deg, #f6d878, #d4af37); color: #111827; }
   .cta-tg { background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.38); color: #7dd3fc; }
 
-  .disclaimer { font-size: 10.5px; color: #64748b; text-align: center; line-height: 1.5; padding: 4px 6px; }
+  .disclaimer { font-size: 10.5px; color: #64748b; text-align: center; line-height: 1.5; padding: 4px 6px; white-space: pre-line; }
+  .disclaimer .disclaimer-line, .sc-disclaimer { font-size: 10px; font-weight: 800; color: var(--gold-strong); text-align: center; line-height: 1.5; padding: 2px 6px; letter-spacing: -0.1px; }
 
   .modal-bg { display: none; position: fixed; inset: 0; z-index: 50; background: rgba(3, 6, 12, 0.86); backdrop-filter: blur(8px); align-items: center; justify-content: center; padding: 14px; }
   .modal-bg.show { display: flex; }
@@ -426,6 +427,12 @@
   .sc-month-best b { color: #e5c158; font-weight: 800; }
   .sc-month-best span { color: #10b981; font-family: 'JetBrains Mono', monospace; font-weight: 800; margin-left: 4px; }
   .sc-footnote { margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(255,255,255,0.06); font-size: 9.5px; color: var(--muted); line-height: 1.5; opacity: 0.85; }
+  .sc-reach-line { margin-top: 6px; padding: 6px 8px; border-radius: 8px; background: rgba(229,193,88,0.05); border: 1px solid rgba(229,193,88,0.18); font-size: 10px; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .sc-reach-line b { font-family: 'JetBrains Mono', monospace; font-weight: 800; }
+  .sc-reach-line b.up { color: #10b981; }
+  .sc-reach-line b.down { color: #e05d5d; }
+  .sc-reach-line b.flat { color: var(--text); }
+  .radar-locked-note { margin: 2px 0 8px; font-size: 9.5px; color: var(--muted); font-weight: 600; line-height: 1.45; }
   .quest-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
   .quest-btn { padding: 6px 3px; border-radius: 11px; border: 1px solid var(--border); background: var(--panel-2); color: var(--muted); cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-family: inherit; min-height: 46px; }
   .quest-btn .lv { font-family: inherit; font-size: 13px; font-weight: 800; line-height: 1.2; }
@@ -766,7 +773,8 @@
         <div class="sc-summary" id="scSummary"></div>
         <div class="sc-cal-wrap" id="scCalendar"></div>
         <div class="sc-body" id="scBody"><div class="radar-empty">성적표를 불러오는 중...</div></div>
-        <div class="sc-footnote" id="scFootnote">※ 실제 오픈 시 매일 아침 포착 종목을 자동 고정해 사후 수정 없이 투명하게 기록됩니다.</div>
+        <div class="sc-footnote" id="scFootnote">※ 기준가 대비 장중 최고 도달 기준 · 손절 참고선 -3% · 매일 아침 포착 종목을 자동 고정해 사후 수정 없이 투명하게 기록됩니다.</div>
+        <div class="sc-disclaimer" id="scDisclaimer">※ 투자 참고용 · 수익 보장 아님</div>
       </div>
     </div>
 
@@ -788,9 +796,10 @@
           <button class="seg-btn" id="radarKrModeCloseBtn" onclick="setRadarMode('kr','close')">장마감 최고 구간</button>
         </div>
         <div id="radarKrList"><div class="radar-empty">레이더 데이터를 불러오는 중...</div></div>
-        <div class="radar-legend">※ 거래대금 쏠림과 당일 탄력으로 추린 상위 3종목 참고 목록이며, 상승률은 당일 시가 기준입니다.</div>
+        <div class="radar-legend">※ 거래대금 쏠림과 당일 탄력으로 추린 상위 3종목 참고 목록이며, 표기는 기준가 대비 장중 최고 도달 기준입니다. 손절 참고선 -3%</div>
       </div>
-      <div class="disclaimer" id="radarKrDisclaimer">※ 본 레이더는 공개 시세 데이터를 기반으로 자동 요약한 참고 정보이며, 매매 추천·투자 권유가 아닙니다. 모든 매매 판단과 최종 책임은 본인에게 있습니다.</div>
+      <div class="disclaimer" id="radarKrDisclaimer">※ 투자 참고용 · 수익 보장 아님
+※ 본 레이더는 공개 시세 데이터를 기반으로 자동 요약한 참고 정보이며, 매매 추천·투자 권유가 아닙니다. 모든 매매 판단과 최종 책임은 본인에게 있습니다.</div>
     </div>
 
     <!-- 코인 히든 단타 레이더 -->
@@ -811,9 +820,10 @@
           <button class="seg-btn" id="radarCoinModeCloseBtn" onclick="setRadarMode('coin','close')">장마감 최고 구간</button>
         </div>
         <div id="radarCoinList"><div class="radar-empty">레이더 데이터를 불러오는 중...</div></div>
-        <div class="radar-legend">※ 거래대금 쏠림과 당일 탄력으로 추린 상위 3종목 참고 목록이며, 상승률은 09:00 기준가 대비입니다.</div>
+        <div class="radar-legend">※ 거래대금 쏠림과 당일 탄력으로 추린 상위 3종목 참고 목록이며, 표기는 기준가 대비 장중 최고 도달 기준입니다. 손절 참고선 -3%</div>
       </div>
-      <div class="disclaimer" id="radarCoinDisclaimer">※ 본 레이더는 공개 시세 데이터를 기반으로 자동 요약한 참고 정보이며, 매매 추천·투자 권유가 아닙니다. 모든 매매 판단과 최종 책임은 본인에게 있습니다.</div>
+      <div class="disclaimer" id="radarCoinDisclaimer">※ 투자 참고용 · 수익 보장 아님
+※ 본 레이더는 공개 시세 데이터를 기반으로 자동 요약한 참고 정보이며, 매매 추천·투자 권유가 아닙니다. 모든 매매 판단과 최종 책임은 본인에게 있습니다.</div>
     </div>
 
     <!-- 보유 종목 방향성 브리핑 요청: 접수 폼 + 마스터 확인 큐 (마스터 전용 레이더 탭 하단) -->
@@ -3644,8 +3654,11 @@ function scRowHtml(it, showDate) {
   const closeCls = scCls(it.closePct);
   const tPct = Number(it.targetPct);
   const lPct = Number(it.lowerPct);
-  const tLbl = isFinite(tPct) ? `상단 +${tPct.toFixed(1)}%` : '상단';
-  const lLbl = isFinite(lPct) ? `하단 ${lPct.toFixed(1)}%` : '하단';
+  const tLbl = isFinite(tPct) ? `상단 목표 구간 +${tPct.toFixed(1)}%` : '상단 목표 구간';
+  const stopLbl = it.stopRefLabel || '손절 참고선 -3%';
+  const stopTxt = it.stopRefPriceText || it.lowerPriceText || '-';
+  const reach = (it.maxReachPct === null || it.maxReachPct === undefined || !isFinite(Number(it.maxReachPct))) ? Number(it.peakPct) : Number(it.maxReachPct);
+  const reachCls = scCls(reach);
   return `<div class="sc-row">
     <div class="sc-row-hd">
       <div class="sc-sym">${showDate ? `<span class="sc-code" style="margin:0 5px 0 0;">${radarEsc(it.dateLabel)}</span>` : ''}${radarEsc(it.symbolName)}<span class="sc-code">${radarEsc(it.symbolCode)}</span></div>
@@ -3654,11 +3667,11 @@ function scRowHtml(it, showDate) {
     <div class="sc-plan-grid">
       <div class="sc-pc"><div class="k">기준가</div><div class="v">${radarEsc(it.basePriceText)}</div></div>
       <div class="sc-pc up"><div class="k">${radarEsc(tLbl)}</div><div class="v">${radarEsc(it.targetPriceText || '-')}</div></div>
-      <div class="sc-pc dn"><div class="k">${radarEsc(lLbl)}</div><div class="v">${radarEsc(it.lowerPriceText || '-')}</div></div>
-      <div class="sc-pc peak"><div class="k">최고</div><div class="v ${peakCls}">${scPct(it.peakPct)}</div></div>
+      <div class="sc-pc dn"><div class="k">${radarEsc(stopLbl)}</div><div class="v">${radarEsc(stopTxt)}</div></div>
+      <div class="sc-pc peak"><div class="k">장중 최고 도달</div><div class="v ${peakCls}">${scPct(it.peakPct, 1)}</div></div>
     </div>
+    <div class="sc-reach-line">기준가 대비 장중 최고 도달 <b class="${reachCls}">${scPct(reach, 1)}</b> <span style="opacity:.75; font-weight:600;">(장중 최고가 ${radarEsc(it.peakPriceText)} · ${radarEsc(stopLbl)})</span></div>
     <div class="sc-prices">
-      <span>최고가 <b>${radarEsc(it.peakPriceText)}</b></span><span class="arr">·</span>
       <span>마감 <b>${radarEsc(it.closePriceText)}</b> <b class="${closeCls}">${scPct(it.closePct)}</b></span>
     </div>
   </div>`;
@@ -3689,13 +3702,15 @@ function renderScorecard() {
   if (sub) sub.textContent = `${d.marketLabel || ''} · ${d.monthLabel || ''}`;
   const note = document.getElementById('scFootnote');
   if (note) note.textContent = d.notice || '';
+  const scDis = document.getElementById('scDisclaimer');
+  if (scDis) scDis.textContent = d.disclaimerLine || '※ 투자 참고용 · 수익 보장 아님';
   const s = d.summary || { total: 0, hit: 0, miss: 0, winRate: 0, avgPeak: 0, avgClose: 0 };
   const mo = d.monthly || null;
   const mAvgPeak = mo ? mo.avgPeakPct : s.avgPeak;
   const mAvgClose = mo ? mo.avgClosePct : s.avgClose;
   // 상단 월간 수익률 요약 바 (가장 먼저 눈에 들어오게)
   sumEl.innerHTML = `
-    <div class="sc-stat"><div class="k">월간 평균 최고</div><div class="v ${Number(mAvgPeak) >= 0 ? 'hit' : 'miss'}">${scPct(mAvgPeak, 1)}</div></div>
+    <div class="sc-stat"><div class="k">월간 최고 도달</div><div class="v ${Number(mAvgPeak) >= 0 ? 'hit' : 'miss'}">${scPct(mAvgPeak, 1)}</div></div>
     <div class="sc-stat"><div class="k">월간 평균 마감</div><div class="v ${Number(mAvgClose) >= 0 ? 'hit' : 'miss'}">${scPct(mAvgClose, 1)}</div></div>
     <div class="sc-stat"><div class="k">목표 도달</div><div class="v hit">${Number(s.hit || 0)}건</div><div class="s">승률 ${Number(s.winRate || 0).toFixed(1)}%</div></div>
     <div class="sc-stat"><div class="k">총 건수 · 미도달</div><div class="v">${Number(s.total || 0)}건</div><div class="s">미도달 ${Number(s.miss || 0)}건</div></div>`;
@@ -3748,7 +3763,7 @@ function renderScorecard() {
     }
     calEl.innerHTML = `<div class="sc-cal-top">
         <div class="sc-cal-month">${year}년 ${month}월</div>
-        <div class="sc-cal-legend">셀 숫자 = 그날 평균 마감 수익률<br>점 = 목표도달</div>
+        <div class="sc-cal-legend">셀 숫자 = 기준가 대비 그날 평균 마감<br>점 = 목표도달 · 손절 참고선 -3%</div>
       </div>
       <div class="sc-cal-grid">
         ${wds.map((w, i) => `<div class="sc-cal-wd ${i === 0 ? 'sun' : (i === 6 ? 'sat' : '')}">${w}</div>`).join('')}
@@ -3772,7 +3787,7 @@ function renderScorecard() {
       <div class="sc-day-hd">
         <div>
           <div class="sc-day-title">${radarEsc(g.dateLabel)} <em>${radarEsc(g.weekday)}요일</em></div>
-          <div class="sc-day-meta">평균 최고 <b class="${scCls(repPeak)}">${scPct(repPeak, 1)}</b> · 평균 마감 <b class="${scCls(repClose)}">${scPct(repClose, 1)}</b></div>
+          <div class="sc-day-meta">기준가 대비 장중 최고 도달 평균 <b class="${scCls(repPeak)}">${scPct(repPeak, 1)}</b> · 평균 마감 <b class="${scCls(repClose)}">${scPct(repClose, 1)}</b> · 손절 참고선 -3%</div>
         </div>
         <span class="sc-day-count">${Number(gs.total || 0)}건</span>
       </div>
@@ -3940,9 +3955,14 @@ function renderRadar(kind) {
       if (!revealRanks.includes(rk)) {
         return `<span class="radar-badge locked-mask">${rkLbl}. 🔒 VIP 공개</span>`;
       }
-      return `<span class="radar-badge">${rkLbl}. ${radarEsc(it.name)} <b>${radarEsc(it.refPriceText || '-')}</b></span>`;
+      const reachRaw = (it.maxReachPct !== null && it.maxReachPct !== undefined && isFinite(Number(it.maxReachPct))) ? Number(it.maxReachPct) : ((it.maxPct !== null && it.maxPct !== undefined && isFinite(Number(it.maxPct))) ? Number(it.maxPct) : null);
+      if (reachRaw === null) {
+        return `<span class="radar-badge">${rkLbl}. ${radarEsc(it.name)} <b>${radarEsc(it.refPriceText || '-')}</b></span>`;
+      }
+      return `<span class="radar-badge">${rkLbl}. ${radarEsc(it.name)} <b>${radarEsc(it.refPriceText || '-')}</b> · 장중 최고 도달 ${reachRaw >= 0 ? '+' : ''}${reachRaw.toFixed(1)}%</span>`;
     }).join(' ');
     html += `<div style="margin:8px 0 2px; display:flex; gap:5px; flex-wrap:wrap; align-items:center;"><span class="radar-badge gold">🔒 포착 기준가 (${radarEsc(lockHM)} 고정)</span>${lockedRows}</div>`;
+    html += `<div class="radar-locked-note">기준가 대비 장중 최고 도달 · 손절 참고선 -3% · ※ 투자 참고용 · 수익 보장 아님</div>`;
   }
   const topItems = (d.items || []).slice(0, 3);
   if (d.liveAvailable && topItems.length) {
@@ -3959,8 +3979,8 @@ function renderRadar(kind) {
       const topPeak = Math.max.apply(null, peakVals);
       const sgn = v => (v >= 0 ? '+' : '');
       html += `<div class="radar-gain-summary">
-        <div class="radar-gain-summary-main">오늘 핵심 ${peakVals.length}종목 · ${radarEsc(topBaseLabel)} 대비 평균 최고 <b>${sgn(avgPeak)}${avgPeak.toFixed(1)}%</b><span class="top">· 상위 1위 <b>${sgn(topPeak)}${topPeak.toFixed(1)}%</b></span></div>
-        <div class="radar-gain-summary-note">${lockedToday ? ('※ 오늘 ' + radarEsc(lockHM) + ' 고정된 포착 기준가(당시 현재가) 기준입니다. 이후 재스캔으로 종목이 바뀌지 않습니다.') : '※ 현재는 당일 시가(09:00) 기준 계산치이며, 매일 장전(08:30) 실제 추천 종목 고정 기록을 붙일 수 있습니다.'}</div>
+        <div class="radar-gain-summary-main">오늘 핵심 ${peakVals.length}종목 · 기준가 대비 장중 최고 도달 평균 <b>${sgn(avgPeak)}${avgPeak.toFixed(1)}%</b><span class="top">· 최고 1위 <b>${sgn(topPeak)}${topPeak.toFixed(1)}%</b></span></div>
+        <div class="radar-gain-summary-note">${lockedToday ? ('※ 오늘 ' + radarEsc(lockHM) + ' 고정된 포착 기준가(당시 현재가) 기준입니다. 이후 재스캔으로 종목이 바뀌지 않습니다. · 손절 참고선 -3% · ※ 투자 참고용 · 수익 보장 아님') : ('※ 현재는 당일 기준가(' + radarEsc(topBaseLabel) + ') 기준 계산치이며, 손절 참고선 -3% · ※ 투자 참고용 · 수익 보장 아님')}</div>
       </div>`;
     }
     // 3종목 분산 예시 (참고용 · 잠긴 종목은 종목명만 모자이크, 비중·수치는 그대로)
@@ -3999,7 +4019,7 @@ function renderRadar(kind) {
       const peakTxt = peak === null ? '-' : ((peak >= 0 ? '+' : '') + peak.toFixed(1) + '%');
       const nowTxt = nowG === null ? '-' : ((nowG >= 0 ? '+' : '') + nowG.toFixed(1) + '%');
       const heroHtml = `<div class="radar-gain-hero">
-        <div class="radar-gain-main"><span>${radarEsc(baseLbl)} → 최고</span><span class="peak${peak !== null && peak < 0 ? ' down' : ''}">${peakTxt}</span></div>
+        <div class="radar-gain-main"><span>기준가 대비 장중 최고 도달</span><span class="peak${peak !== null && peak < 0 ? ' down' : ''}">${peakTxt}</span></div>
         <div class="radar-gain-sub">기준가 ${radarEsc(it.basePriceText || '-')} <span class="base-arrow">→</span> 현재가 ${radarEsc(it.priceText)} <b class="${nowG !== null && nowG < 0 ? 'down' : 'up'}">(현재 ${nowTxt})</b></div>
       </div>`;
       // 3칸 기준선 바: 상단 목표 구간 | 포착 기준가 | 하단 관리선 (+ 수익비 칩)
@@ -4009,6 +4029,7 @@ function renderRadar(kind) {
       const lPctTxt = isFinite(lPct) ? ((lPct >= 0 ? '+' : '') + lPct.toFixed(1) + '%') : '-';
       const rrNum = Number(it.rrRatio);
       const rrTxt = isFinite(rrNum) && rrNum > 0 ? String(Number(rrNum.toFixed(1))) : '2';
+      const stopRefTxt = it.stopRefPriceText || it.lowerPriceText || '-';
       const planHtml = `<div class="radar-plan">
         <div class="radar-plan-hd">
           <span class="radar-plan-title">기준선</span>
@@ -4017,7 +4038,7 @@ function renderRadar(kind) {
         <div class="radar-plan-grid">
           <div class="plan-cell target"><div class="k">상단 목표 구간 <b>${tPctTxt}</b></div><div class="v">${radarEsc(it.targetPriceText || '-')}</div></div>
           <div class="plan-cell base"><div class="k">포착 기준가 <em>${radarEsc(baseLbl)}</em></div><div class="v">${radarEsc(it.basePriceText || '-')}</div></div>
-          <div class="plan-cell lower"><div class="k">하단 관리선 <b>${lPctTxt}</b></div><div class="v">${radarEsc(it.lowerPriceText || '-')}</div></div>
+          <div class="plan-cell lower"><div class="k">손절 참고선 <b>-3%</b></div><div class="v">${radarEsc(stopRefTxt)}</div></div>
         </div>
       </div>`;
       const unlockLv = isLocked ? radarUnlockLevel(slot.mode, Number(it.rank), state.radarLevel) : '';
