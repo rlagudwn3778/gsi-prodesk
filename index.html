@@ -630,6 +630,19 @@
     0%, 100% { box-shadow: 0 0 0 1px rgba(246,216,120,0.28), 0 6px 26px rgba(212,175,55,0.34), 0 0 24px rgba(246,216,120,0.22), inset 0 0 30px rgba(246,216,120,0.12); }
     50% { box-shadow: 0 0 0 1px rgba(255,246,194,0.5), 0 8px 32px rgba(212,175,55,0.5), 0 0 38px rgba(246,216,120,0.38), inset 0 0 36px rgba(246,216,120,0.2); }
   }
+  .cust-grade-right { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
+  /* 마스터(관리자) 로그인 화면 전용: 일반 | 👑 VIP 미리보기 토글 칩 (고객 화면 비노출) */
+  .cust-grade-prev { display: none; align-items: center; gap: 2px; padding: 3px 4px 3px 7px; border-radius: 999px; background: rgba(0,0,0,0.42); border: 1px solid rgba(229,193,88,0.32); }
+  .cust-grade-card.master-prev .cust-grade-prev { display: inline-flex; }
+  .cust-grade-prev .p-lbl { font-size: 9.5px; font-weight: 800; color: var(--muted); letter-spacing: -0.1px; margin-right: 2px; }
+  .cust-grade-prev .p-sep { font-size: 9px; color: var(--muted); opacity: 0.6; }
+  .cust-grade-prev button { border: 0; border-radius: 999px; padding: 4px 9px; font-size: 10.5px; font-weight: 800; line-height: 1.2; color: var(--muted); background: transparent; cursor: pointer; font-family: inherit; }
+  .cust-grade-prev button.active { color: #2a1c00; background: linear-gradient(135deg, #fff3b0 0%, #f6d878 45%, #d4af37 100%); box-shadow: 0 0 8px rgba(246,216,120,0.45); }
+  .cust-grade-card.vip .cust-grade-prev { border-color: rgba(246,216,120,0.55); background: rgba(0,0,0,0.5); }
+  .cust-grade-card.vip .cust-grade-prev .p-lbl { color: #e8d28a; }
+  .cust-grade-card.vip .cust-grade-prev .p-sep { color: #e8d28a; }
+  .cust-grade-card.vip .cust-grade-prev button { color: #e8d28a; }
+  .cust-grade-card.vip .cust-grade-prev button.active { color: #2a1c00; }
 </style>
 </head>
 <body>
@@ -677,11 +690,19 @@
     </div>
   </div>
 
-  <!-- ===== 고객 전용 상단 등급·월간 유지량 카드 (/?uid= 고객 화면 · 헤더 바로 아래 · 탭 전환 위) ===== -->
+  <!-- ===== 상단 등급·월간 유지량 카드 (마스터 로그인 화면 전용 미리보기 · 실제 고객 화면 /?uid= 에서는 숨김 · 헤더 바로 아래) ===== -->
   <div class="cust-grade-card" id="custGradeCard" hidden>
     <div class="cust-grade-top">
       <span class="cust-grade-lbl" id="custGradeLabel">현재 회원 상태</span>
-      <span class="cust-grade-vip-badge" id="custGradeVipBadge">👑 VIP</span>
+      <span class="cust-grade-right">
+        <span class="cust-grade-vip-badge" id="custGradeVipBadge">👑 VIP</span>
+        <span class="cust-grade-prev" id="custGradePrev" role="group" aria-label="등급 카드 미리보기">
+          <span class="p-lbl">미리보기:</span>
+          <button type="button" class="cg-prev-btn active" id="cgPrevNormal" onclick="setGradePreview('normal')">일반</button>
+          <span class="p-sep">|</span>
+          <button type="button" class="cg-prev-btn" id="cgPrevVip" onclick="setGradePreview('vip')">👑 VIP</button>
+        </span>
+      </span>
     </div>
     <div class="cust-grade-lots">
       <span class="k">월간 유지량</span>
@@ -1382,6 +1403,7 @@ let state = {
   portfolioMode: 'aggressive',
   scorecard: { key: '', data: null, loading: false },
   radarLevel: (function () { try { var raw = localStorage.getItem('gsi_radar_level'); var n = parseInt(String(raw == null ? '' : raw).replace(/[^0-9]/g, ''), 10); if (!n || n < 1) n = 1; if (n > 3) n = 3; var v = 'Lv.' + n; localStorage.setItem('gsi_radar_level', v); return v; } catch (e) { return 'Lv.1'; } })(),
+  gradePreview: (function () { try { return localStorage.getItem('gsi_grade_preview') === 'vip' ? 'vip' : 'normal'; } catch (e) { return 'normal'; } })(),
   radarReports: { items: [], todayCount: 0, loaded: false, loading: false, telegramConfigured: false, telegramMissing: [], masterPushDevices: 0 },
   radar: {
     kr: { mode: 'day', data: null, ts: 0, loading: false },
@@ -2240,6 +2262,13 @@ function renderRsi(rArr, stepX) {
   document.getElementById('macdSvg').innerHTML = rsvg;
 }
 
+/* 마스터(관리자) 전용 상단 등급 카드 미리보기 토글: 일반 | 👑 VIP */
+function setGradePreview(v) {
+  state.gradePreview = (v === 'vip') ? 'vip' : 'normal';
+  try { localStorage.setItem('gsi_grade_preview', state.gradePreview); } catch (e) {}
+  updateLotsUI();
+}
+
 function updateLotsUI() {
   const goal = Math.max(1, Number(state.goalLots) || 100);
   const cur = Number(state.curLots) || 0;
@@ -2249,19 +2278,32 @@ function updateLotsUI() {
   document.getElementById('goalLotsTxt').textContent = goal.toFixed(1);
   document.getElementById('progFill').style.width = pct + '%';
   document.getElementById('lotStatus').textContent = isVip ? '목표 달성 · VIP' : `목표까지 ${(goal - cur).toFixed(1)} Lot`;
-  // 고객 화면(/?uid=) 전용: 헤더 바로 아래 상단 등급·월간 유지량 카드 (하단 중복 카드는 숨김)
+  // 상단 등급·월간 유지량 카드(#custGradeCard)는 마스터(관리자) 로그인 화면 전용 미리보기.
+  // 실제 고객 화면(/?uid=)은 상단 카드 숨김 + 기존 하단 유지 거래량 카드(#lotCardBottom)만 그대로 노출.
   const isCustomer = !!state.uid;
+  const isMasterPreview = !isCustomer && isMasterRadarAllowed();
   const gradeCard = document.getElementById('custGradeCard');
   const bottomCard = document.getElementById('lotCardBottom');
-  if (bottomCard) bottomCard.style.display = isCustomer ? 'none' : '';
+  if (bottomCard) bottomCard.style.display = isMasterPreview ? 'none' : '';
   if (gradeCard) {
-    gradeCard.hidden = !isCustomer;
-    if (isCustomer) {
-      gradeCard.classList.toggle('vip', isVip);
+    gradeCard.hidden = !isMasterPreview;
+    gradeCard.classList.toggle('master-prev', isMasterPreview);
+    if (isMasterPreview) {
+      const pvVip = state.gradePreview === 'vip';
+      // 미리보기용 표시값 (실제 고객 데이터 아님): 일반 68.0 Lot / VIP 114.8 Lot
+      const pvCur = pvVip ? 114.8 : ((cur > 0 && cur < 100) ? cur : 68.0);
+      const pvPct = Math.min(100, (pvCur / goal) * 100);
+      gradeCard.classList.toggle('vip', pvVip);
       const val = document.getElementById('custGradeLotsVal');
-      if (val) val.textContent = `${cur.toFixed(1)} / ${Math.round(goal)} Lot`;
+      if (val) val.textContent = `${pvCur.toFixed(1)} / ${Math.round(goal)} Lot`;
       const fill = document.getElementById('custGradeFill');
-      if (fill) fill.style.width = (isVip ? 100 : pct) + '%';
+      if (fill) fill.style.width = (pvVip ? 100 : pvPct) + '%';
+      const bn = document.getElementById('cgPrevNormal');
+      const bv = document.getElementById('cgPrevVip');
+      if (bn) bn.classList.toggle('active', !pvVip);
+      if (bv) bv.classList.toggle('active', pvVip);
+    } else {
+      gradeCard.classList.remove('vip');
     }
   }
 }
@@ -3144,6 +3186,7 @@ function updateCatTabBtns() {
 function syncMasterRadarLock() {
   const miOn = isMasterRadarAllowed();
   if (document.body) document.body.classList.toggle('master-ui', miOn);
+  if (typeof updateLotsUI === 'function') updateLotsUI();
   const miBtn0 = document.getElementById('masterInboxBtn');
   if (miBtn0) {
     miBtn0.style.display = miOn ? 'inline-flex' : 'none';
