@@ -1,6 +1,8 @@
 import base64
 import calendar
 import copy
+import hashlib
+import hmac
 import json
 import os
 import random
@@ -238,6 +240,28 @@ def get_db():
     )
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_master_alert_inbox_read_created ON master_alert_inbox (is_read, id DESC)"
+    )
+    # 고객 1:1 텔레그램 알림 연결 (@gsi_prodesk_alert_bot · uid PK = 고객 licenses.uid 또는 MASTER)
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS customer_telegram_links (
+            uid TEXT PRIMARY KEY,
+            chat_id TEXT NOT NULL,
+            tg_username TEXT DEFAULT '',
+            linked_at TEXT NOT NULL,
+            active INTEGER NOT NULL DEFAULT 1
+        )
+        """
+    )
+    # Telegram /start payload([A-Za-z0-9_-]{1,64})용 짧은 코드 ↔ uid 매핑 (한글·특수문자 uid 안전)
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS customer_tg_start_codes (
+            code TEXT PRIMARY KEY,
+            uid TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        )
+        """
     )
     conn.commit()
     return conn
@@ -4389,6 +4413,306 @@ def master_radar_report_delete():
     finally:
         conn.close()
     return jsonify(ok=True, message="요청이 삭제되었습니다.", deleted=rid)
+
+
+# ---------------------------------------------------------------------------
+# 고객 1:1 텔레그램 알림 연결 (@gsi_prodesk_alert_bot)
+# - 봇 토큰/유저네임/웹훅 시크릿은 환경변수에서만 읽는다 (코드·응답·로그에 절대 노출 금지)
+#   CUSTOMER_TG_BOT_TOKEN, CUSTOMER_TG_BOT_USERNAME(기본 gsi_prodesk_alert_bot),
+#   CUSTOMER_TG_WEBHOOK_SECRET(없으면 토큰 SHA-256 앞 24자 파생)
+# - 환경변수 미설정 시에도 503 없이 정상 deep-link 안내 + 웹훅은 로깅만 하고 200 (graceful degraded)
+# ---------------------------------------------------------------------------
+CUSTOMER_TG_DEFAULT_BOT_USERNAME = "gsi_prodesk_alert_bot"
+CUSTOMER_TG_PAYLOAD_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+
+
+def _customer_tg_token():
+    return (os.environ.get("CUSTOMER_TG_BOT_TOKEN") or "").strip()
+
+
+def _customer_tg_bot_username():
+    u = (os.environ.get("CUSTOMER_TG_BOT_USERNAME") or CUSTOMER_TG_DEFAULT_BOT_USERNAME).strip().lstrip("@")
+    return u or CUSTOMER_TG_DEFAULT_BOT_USERNAME
+
+
+def _customer_tg_webhook_secret():
+    s = (os.environ.get("CUSTOMER_TG_WEBHOOK_SECRET") or "").strip()
+    if s:
+        return s
+    tok = _customer_tg_token()
+    if not tok:
+        return ""
+    return hashlib.sha256(tok.encode("utf-8")).hexdigest()[:24]
+
+
+def _customer_tg_payload_ok(code):
+    return bool(CUSTOMER_TG_PAYLOAD_RE.match((code or "").strip()))
+
+
+def _customer_tg_license_info(conn, uid):
+    """uid 의 이용 상태·등급. (없으면 None)"""
+    uid = (uid or "").strip()
+    if not uid:
+        return None
+    if uid == "MASTER":
+        return {"active": True, "expired": False, "locked": False, "vip": True, "grade": "VIP"}
+    row = conn.execute("SELECT * FROM licenses WHERE uid = ?", (uid,)).fetchone()
+    if not row:
+        return None
+    try:
+        d = row_to_dict(row)
+    except Exception:
+        return {"active": False, "expired": True, "locked": False, "vip": False, "grade": "일반"}
+    return {
+        "active": bool(d.get("active")),
+        "expired": bool(d.get("expired")),
+        "locked": bool(d.get("locked")),
+        "vip": bool(d.get("vip")),
+        "grade": "VIP" if d.get("vip") else "일반",
+    }
+
+
+def _customer_tg_issue_start_code(uid, conn=None):
+    """uid → Telegram /start payload([A-Za-z0-9_-]{1,64}) 코드를 발급/재사용."""
+    own = conn is None
+    if own:
+        conn = get_db()
+    try:
+        row = conn.execute(
+            "SELECT code FROM customer_tg_start_codes WHERE uid = ? ORDER BY created_at DESC LIMIT 1", (uid,)
+        ).fetchone()
+        if row is not None and _customer_tg_payload_ok(row["code"]):
+            return row["code"]
+        for _ in range(8):
+            code = secrets.token_urlsafe(16)  # 22자 · [A-Za-z0-9_-]만 사용
+            if conn.execute("SELECT 1 FROM customer_tg_start_codes WHERE code = ?", (code,)).fetchone():
+                continue
+            conn.execute(
+                "INSERT INTO customer_tg_start_codes (code, uid, created_at) VALUES (?, ?, ?)",
+                (code, uid, datetime.now(KST).isoformat()),
+            )
+            conn.commit()
+            return code
+        raise RuntimeError("failed to issue customer tg start code")
+    finally:
+        if own:
+            conn.close()
+
+
+def _customer_tg_resolve_start(payload, conn):
+    """Telegram /start payload → 고객 uid (등록된 코드 + 존재하는 licenses.uid 검증)."""
+    code = (payload or "").strip()
+    if not _customer_tg_payload_ok(code):
+        return None
+    row = conn.execute("SELECT uid FROM customer_tg_start_codes WHERE code = ?", (code,)).fetchone()
+    if row is None:
+        return None
+    uid = row["uid"]
+    if uid == "MASTER":
+        return uid
+    if conn.execute("SELECT 1 FROM licenses WHERE uid = ?", (uid,)).fetchone() is None:
+        return None
+    return uid
+
+
+def _customer_tg_send_message(chat_id, text):
+    """고객 chat_id 로 텔레그램 메시지 발송. (ok, reason) · reason/로그에 토큰을 절대 싣지 않는다."""
+    token = _customer_tg_token()
+    if not token:
+        app.logger.warning("customer telegram reply skipped: CUSTOMER_TG_BOT_TOKEN is not set")
+        return False, "token_missing"
+    try:
+        resp = requests.post(
+            f"https://api.telegram.org/bot{token}/sendMessage",
+            json={"chat_id": str(chat_id), "text": text, "disable_web_page_preview": True},
+            timeout=8,
+        )
+        try:
+            body = resp.json()
+        except Exception:
+            body = {}
+        if resp.status_code == 200 and body.get("ok"):
+            return True, "sent"
+        desc = str(body.get("description") or "").strip()[:120]
+        return False, f"telegram api error ({resp.status_code})" + (f": {desc}" if desc else "")
+    except Exception as e:
+        # 예외 문자열에는 bot URL(토큰 포함)이 들어갈 수 있으므로 클래스 이름만 남긴다
+        return False, f"telegram request failed ({type(e).__name__})"
+
+
+def send_customer_telegram_alert(uid, text):
+    """연결된 고객 1:1 텔레그램으로 알림 발송. (ok, reason)
+    이용 만료·정지 고객은 발송하지 않는다(만료 차단), /stop 으로 끊은 고객도 발송하지 않는다."""
+    uid = (uid or "").strip()
+    if not uid:
+        return False, "uid missing"
+    conn = get_db()
+    try:
+        lic = _customer_tg_license_info(conn, uid)
+        if lic is None:
+            return False, "unknown uid"
+        if not lic["active"]:
+            return False, ("expired" if lic["expired"] else "locked")
+        link = conn.execute("SELECT * FROM customer_telegram_links WHERE uid = ?", (uid,)).fetchone()
+        if link is None:
+            return False, "not linked"
+        if link["active"] != 1:
+            return False, "inactive"
+        chat_id = link["chat_id"]
+    finally:
+        conn.close()
+    return _customer_tg_send_message(chat_id, text)
+
+
+@app.get("/api/customer/telegram/status")
+def customer_telegram_status():
+    uid = (request.args.get("uid") or "").strip()
+    if not uid:
+        return jsonify(ok=False, error="uid가 필요합니다."), 400
+    bot_username = _customer_tg_bot_username()
+    conn = get_db()
+    try:
+        link = conn.execute("SELECT * FROM customer_telegram_links WHERE uid = ?", (uid,)).fetchone()
+        lic = _customer_tg_license_info(conn, uid)
+        if lic is None and link is None:
+            return jsonify(
+                ok=False, linked=False, active=False, botUsername=bot_username, startUrl="",
+                error="등록되지 않은 고객 코드입니다.",
+            ), 404
+        code = _customer_tg_issue_start_code(uid, conn)
+        linked = bool(link is not None and link["active"] == 1)
+        out = {
+            "ok": True,
+            "uid": uid,
+            "linked": linked,
+            "active": bool(link is not None and link["active"] == 1),
+            "botUsername": bot_username,
+            "startUrl": f"https://t.me/{bot_username}?start={code}",
+            "tgUsername": (link["tg_username"] or "") if link is not None else "",
+            "linkedAt": (link["linked_at"] or "") if link is not None else "",
+            "licenseActive": bool(lic and lic["active"]),
+            "licenseExpired": bool(lic and lic["expired"]),
+            "grade": (lic["grade"] if lic else ""),
+            "configured": bool(_customer_tg_token()),
+        }
+    finally:
+        conn.close()
+    return jsonify(**out)
+
+
+@app.post("/api/customer/telegram/unlink")
+def customer_telegram_unlink():
+    data = request.get_json(silent=True) or {}
+    uid = str(data.get("uid") or request.args.get("uid") or "").strip()
+    if not uid:
+        return jsonify(ok=False, error="uid가 필요합니다."), 400
+    conn = get_db()
+    try:
+        row = conn.execute("SELECT * FROM customer_telegram_links WHERE uid = ?", (uid,)).fetchone()
+        if row is None:
+            return jsonify(ok=True, unlinked=False, linked=False)
+        conn.execute("UPDATE customer_telegram_links SET active = 0 WHERE uid = ?", (uid,))
+        conn.commit()
+    finally:
+        conn.close()
+    return jsonify(ok=True, unlinked=True, linked=False)
+
+
+@app.post("/api/telegram/customer/webhook")
+def customer_telegram_webhook():
+    provided = (request.args.get("secret") or "").strip()
+    if not provided:
+        provided = (request.headers.get("X-Telegram-Bot-Api-Secret-Token") or "").strip()
+    expected = _customer_tg_webhook_secret()
+    if not expected or not provided or not hmac.compare_digest(provided, expected):
+        return jsonify(ok=False, error="unauthorized"), 403
+    update = request.get_json(silent=True) or {}
+    msg = update.get("message") or update.get("edited_message") or {}
+    chat = msg.get("chat") or {}
+    chat_id = str(chat.get("id") or "").strip()
+    from_user = msg.get("from") or {}
+    tg_username = str(from_user.get("username") or "").strip()
+    text = str(msg.get("text") or "").strip()
+    if not chat_id or not text:
+        return jsonify(ok=True, ignored=True)
+    parts = text.split()
+    cmd = parts[0].split("@")[0].lower()
+    now_iso = datetime.now(KST).isoformat()
+    conn = get_db()
+    try:
+        reply = ""
+        if cmd == "/start":
+            payload = parts[1] if len(parts) > 1 else ""
+            uid = _customer_tg_resolve_start(payload, conn)
+            lic = _customer_tg_license_info(conn, uid) if uid else None
+            if not uid or lic is None:
+                reply = (
+                    "⚠️ 연결 코드가 올바르지 않습니다.\n"
+                    "GSI Pro-Desk 알림 설정에서 [✈️ 텔레그램 알림 받기] 버튼을 다시 눌러 주세요."
+                )
+            else:
+                conn.execute(
+                    "INSERT INTO customer_telegram_links (uid, chat_id, tg_username, linked_at, active) "
+                    "VALUES (?, ?, ?, ?, 1) "
+                    "ON CONFLICT(uid) DO UPDATE SET chat_id=excluded.chat_id, tg_username=excluded.tg_username, "
+                    "linked_at=excluded.linked_at, active=1",
+                    (uid, chat_id, tg_username, now_iso),
+                )
+                conn.commit()
+                state_txt = "활성" if lic["active"] else "만료"
+                reply = (
+                    "✅ GSI 실시간 알림 연결 완료!\n"
+                    f"현재 상태: {state_txt} · 알림 등급 자동 반영됩니다.\n"
+                    "중단하려면 /stop 입력"
+                )
+                if not lic["active"]:
+                    reply += "\n※ 현재 이용 기간이 만료되어 알림 발송은 중단된 상태입니다."
+        elif cmd == "/stop":
+            cur = conn.execute(
+                "UPDATE customer_telegram_links SET active = 0 WHERE chat_id = ? AND active = 1", (chat_id,)
+            )
+            conn.commit()
+            if cur.rowcount > 0:
+                reply = (
+                    "🔕 GSI 실시간 알림이 중단되었습니다.\n"
+                    "다시 받으려면 GSI Pro-Desk 알림 설정에서 [✈️ 텔레그램 알림 받기]를 눌러 주세요."
+                )
+            else:
+                reply = "이미 텔레그램 알림이 중단된 상태입니다."
+        elif cmd == "/status":
+            rows = conn.execute(
+                "SELECT * FROM customer_telegram_links WHERE chat_id = ? ORDER BY linked_at DESC", (chat_id,)
+            ).fetchall()
+            if not rows:
+                reply = (
+                    "아직 연결된 텔레그램 알림이 없습니다.\n"
+                    "GSI Pro-Desk 알림 설정에서 [✈️ 텔레그램 알림 받기]를 눌러 연결해 주세요."
+                )
+            else:
+                lines = ["📊 GSI 텔레그램 알림 상태"]
+                for r in rows:
+                    lic = _customer_tg_license_info(conn, r["uid"]) or {
+                        "active": False, "expired": True, "locked": False, "vip": False, "grade": "일반"
+                    }
+                    link_txt = "연결됨" if r["active"] == 1 else "중단됨"
+                    use_txt = "활성" if lic["active"] else ("만료" if lic["expired"] else "정지")
+                    lines.append(f"▪ 연결: {link_txt} · 이용 상태: {use_txt} · 알림 등급: {lic['grade']}")
+                reply = "\n".join(lines)
+        elif cmd.startswith("/"):
+            reply = "사용 가능한 명령: /status (상태 확인) · /stop (알림 중단)"
+    finally:
+        conn.close()
+    reply_ok = False
+    reply_reason = "no_reply"
+    if reply:
+        if not _customer_tg_token():
+            app.logger.warning("customer telegram webhook handled without reply: CUSTOMER_TG_BOT_TOKEN is not set (cmd=%s)", cmd)
+            reply_reason = "token_missing"
+        else:
+            reply_ok, reply_reason = _customer_tg_send_message(chat_id, reply)
+            if not reply_ok:
+                app.logger.warning("customer telegram webhook reply failed: %s (cmd=%s)", reply_reason, cmd)
+    return jsonify(ok=True, handled=True, replied=bool(reply_ok), replyReason=reply_reason)
 
 
 if not os.environ.get("GSI_DISABLE_WATCHER"):

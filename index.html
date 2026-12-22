@@ -1239,6 +1239,28 @@
       </div>
       <div id="masterMarketPushMsg" hidden style="font-size:11px; padding:7px 9px; border-radius:9px; background:rgba(255,255,255,0.04); border:1px solid var(--border); color:var(--muted); line-height:1.5;"></div>
     </div>
+
+    <!-- 고객 1:1 텔레그램 알림 (@gsi_prodesk_alert_bot) · 고객·마스터에게만 노출 (직원·미리보기 숨김) -->
+    <div id="custTgSection" hidden style="display:none; flex-direction:column; gap:7px; margin-top:4px; padding-top:10px; border-top:1px solid var(--border);">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+        <div style="font-size:12px; font-weight:800; color:var(--gold-strong);">✈️ 텔레그램 1:1 알림</div>
+        <span id="custTgBadge" style="font-size:10px; font-weight:800; padding:2px 7px; border-radius:999px; border:1px solid var(--border); color:var(--muted); background:rgba(255,255,255,0.03);">확인 중...</span>
+      </div>
+      <div style="font-size:10.5px; color:var(--muted); line-height:1.55;">
+        1. 아래 <b style="color:var(--gold-strong);">[✈️ 텔레그램 알림 받기]</b> 버튼 클릭<br>
+        2. 열린 봇 채팅창에서 <b style="color:var(--gold-strong);">[시작 / Start]</b> 한 번 클릭 → 끝!<br>
+        3. 만료 시 자동 중단 · 등급(<b>VIP</b>)에 맞춰 내용 자동 전환!
+      </div>
+      <div id="custTgLinkedBox" hidden style="display:none; align-items:center; gap:7px; padding:8px 10px; border-radius:10px; border:1px solid var(--gold-border); background:var(--gold-dim);">
+        <div style="flex:1; min-width:0;">
+          <div style="font-size:12px; font-weight:800; color:var(--gold-strong);">✅ 텔레그램 알림 연결됨</div>
+          <div id="custTgLinkedSub" style="font-size:10.5px; color:var(--muted); line-height:1.4; margin-top:2px;"></div>
+        </div>
+        <button class="btn-soft" onclick="unlinkCustomerTelegram()" style="flex:0 0 auto; width:auto; white-space:nowrap; padding:7px 11px; font-size:11px; color:#fca5a5;">해제</button>
+      </div>
+      <a id="custTgStartBtn" href="#" target="_blank" rel="noopener" hidden style="display:none; text-align:center; text-decoration:none; padding:9px 11px; border-radius:10px; border:1px solid var(--gold-border); background:var(--gold-dim); color:var(--gold-strong); font-size:12.5px; font-weight:800;">✈️ 텔레그램 알림 받기</a>
+      <div id="custTgMsg" hidden style="font-size:11px; padding:7px 9px; border-radius:9px; background:rgba(255,255,255,0.04); border:1px solid var(--border); color:var(--muted); line-height:1.5;"></div>
+    </div>
   </div>
 </div>
 
@@ -2929,7 +2951,101 @@ function openPushModal() {
   } else {
     masterPushPrefs = { registered: false, krEnabled: false, coinEnabled: false, totalMasterDevices: 0 };
   }
+  const ctMsg = document.getElementById('custTgMsg');
+  if (ctMsg) { ctMsg.hidden = true; ctMsg.textContent = ''; }
+  loadCustomerTelegramStatus();
   document.getElementById('pushModal').classList.add('show');
+}
+
+/* ======================================================================
+   고객 1:1 텔레그램 알림 (@gsi_prodesk_alert_bot)
+   - 알림 모달 안에서 고객(state.uid) · 마스터(uid='MASTER')만 노출 (직원·미리보기 숨김)
+   - 서버 env(CUSTOMER_TG_BOT_TOKEN) 미설정이어도 정상 deep-link 안내 (graceful degraded)
+   ====================================================================== */
+let custTgStatus = { uid: '', linked: false, active: false, startUrl: '', botUsername: '' };
+
+function custTgMsgShow(text, kind) {
+  const el = document.getElementById('custTgMsg');
+  if (!el) return;
+  el.hidden = false;
+  el.textContent = text;
+  el.style.borderColor = kind === 'err' ? 'rgba(244,63,94,0.35)' : (kind === 'ok' ? 'rgba(16,185,129,0.35)' : 'var(--border)');
+  el.style.color = kind === 'err' ? '#fda4af' : (kind === 'ok' ? '#6ee7b7' : 'var(--muted)');
+  el.style.background = kind === 'err' ? 'var(--red-dim)' : (kind === 'ok' ? 'var(--green-dim)' : 'rgba(255,255,255,0.04)');
+}
+
+function renderCustomerTelegramUI() {
+  const s = custTgStatus;
+  const badge = document.getElementById('custTgBadge');
+  const linkedBox = document.getElementById('custTgLinkedBox');
+  const startBtn = document.getElementById('custTgStartBtn');
+  const sub = document.getElementById('custTgLinkedSub');
+  if (!badge || !linkedBox || !startBtn) return;
+  if (s.linked) {
+    badge.textContent = '연결됨';
+    badge.style.color = '#6ee7b7';
+    badge.style.borderColor = 'rgba(16,185,129,0.35)';
+    badge.style.background = 'var(--green-dim)';
+    linkedBox.hidden = false; linkedBox.style.display = 'flex';
+    startBtn.hidden = true; startBtn.style.display = 'none';
+    if (sub) sub.textContent = s.active ? '이제 1:1 텔레그램으로 실시간 알림이 도착합니다.' : '현재 연결이 중단된 상태입니다.';
+  } else {
+    badge.textContent = '미연결';
+    badge.style.color = 'var(--muted)';
+    badge.style.borderColor = 'var(--border)';
+    badge.style.background = 'rgba(255,255,255,0.03)';
+    linkedBox.hidden = true; linkedBox.style.display = 'none';
+    startBtn.hidden = false; startBtn.style.display = 'block';
+    if (s.startUrl) startBtn.setAttribute('href', s.startUrl);
+  }
+}
+
+async function loadCustomerTelegramStatus() {
+  const sec = document.getElementById('custTgSection');
+  if (!sec) return;
+  const uid = state.uid ? state.uid : (isMasterRadarAllowed() ? 'MASTER' : '');
+  const show = !!uid && !state.preview;
+  sec.hidden = !show;
+  sec.style.display = show ? 'flex' : 'none';
+  if (!show) return;
+  custTgStatus = { uid, linked: false, active: false, startUrl: '', botUsername: '' };
+  const badge = document.getElementById('custTgBadge');
+  if (badge) badge.textContent = '확인 중...';
+  try {
+    const r = await fetch('/api/customer/telegram/status?uid=' + encodeURIComponent(uid));
+    const d = await safeJson(r);
+    if (!d.ok) throw new Error(d.error || '상태 확인 실패');
+    custTgStatus = {
+      uid,
+      linked: !!d.linked,
+      active: !!d.active,
+      startUrl: d.startUrl || '',
+      botUsername: d.botUsername || ''
+    };
+  } catch (e) {
+    custTgMsgShow('❌ ' + (e.message || e), 'err');
+  }
+  renderCustomerTelegramUI();
+}
+
+async function unlinkCustomerTelegram() {
+  const uid = custTgStatus.uid || state.uid || '';
+  if (!uid) return;
+  try {
+    const r = await fetch('/api/customer/telegram/unlink', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ uid })
+    });
+    const d = await safeJson(r);
+    if (!d.ok) throw new Error(d.error || '연결 해제 실패');
+    custTgStatus.linked = false;
+    custTgStatus.active = false;
+    renderCustomerTelegramUI();
+    custTgMsgShow('🔕 텔레그램 알림 연결을 해제했습니다.', 'ok');
+  } catch (e) {
+    custTgMsgShow('❌ ' + (e.message || e), 'err');
+  }
 }
 
 async function safeJson(res) {
