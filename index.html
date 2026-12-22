@@ -501,11 +501,15 @@
     pointer-events: none; z-index: 3;
   }
   .mi-badge[hidden] { display: none !important; }
+  /* 마스터 전용 상단 버튼(📬 사서함 · 📊 종목진단): 좁은 폰에서도 한글 라벨을 또렷하게 노출 */
+  #masterInboxBtn .mi-btn-label, #masterDiagBtn .mi-btn-label { font-size: 11px; font-weight: 800; letter-spacing: -0.3px; white-space: nowrap; }
   @media (max-width: 470px) {
-    #masterInboxBtn { padding: 5px 6px !important; }
-    #masterInboxBtn .mi-btn-label { display: none; }
-    #masterDiagBtn { padding: 5px 6px !important; }
-    #masterDiagBtn .mi-btn-label { display: none; }
+    /* 마스터 로그인 화면(body.master-ui)만: 브랜드 줄 + 버튼 줄로 깔끔하게 줄바꿈 (직원·회원 헤더 무변경) */
+    body.master-ui .topbar { flex-wrap: wrap; row-gap: 8px; }
+    body.master-ui .brand { flex: 1 1 100%; }
+    body.master-ui .top-actions { flex: 1 1 100%; justify-content: flex-end; flex-wrap: wrap; gap: 5px; }
+    #masterInboxBtn, #masterDiagBtn { padding: 4px 7px !important; font-size: 11px !important; white-space: nowrap; }
+    #masterInboxBtn .mi-btn-label, #masterDiagBtn .mi-btn-label { display: inline; font-size: 11px; font-weight: 800; white-space: nowrap; }
   }
   .mi-tabs { display: flex; gap: 5px; }
   .mi-tab { position: relative; flex: 1; padding: 7px 4px; border-radius: 9px; border: 1px solid var(--border); background: rgba(255,255,255,0.03); color: var(--muted); font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap; }
@@ -549,6 +553,9 @@
   .md-seen-chip { font-size: 10.5px; font-weight: 800; color: var(--green); }
   .md-list-hd { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
   .md-list-hd-txt { font-size: 11px; font-weight: 800; color: var(--muted); line-height: 1.4; }
+  .md-manage { display: flex; flex-direction: column; gap: 6px; padding-top: 7px; border-top: 1px dashed var(--border); }
+  /* 하단 중복 '보유 종목 방향성 브리핑 요청' 섹션: 상단 📊 종목진단 모달로 통합 — DOM은 유지하고 화면에서만 숨김 */
+  #radarReportCard { display: none !important; }
   /* ===== 회의용 읽기 전용 미리보기 (?preview=토큰) ===== */
   .preview-mode #staffGateOverlay, .preview-mode #lockOverlay { display: none !important; }
   .preview-mode #radarReportCard { display: none !important; }
@@ -596,8 +603,8 @@
     </div>
     <div class="top-actions">
       <button class="gear-btn" id="pushBtn" onclick="openPushModal()" title="백그라운드 타점 알림" style="font-size:11px; padding:5px 8px; width:auto; display:none; border-color:var(--gold-border); color:var(--gold-strong);">🔔 알림</button>
-      <button class="gear-btn" id="masterInboxBtn" onclick="openMasterInbox()" title="마스터 전용 알림함" style="position:relative; font-size:11px; padding:5px 8px; width:auto; display:none; border-color:var(--gold-border); color:var(--gold-strong);">📬<span class="mi-btn-label"> 알림함</span><i class="mi-badge" id="masterInboxBadge" hidden>!</i></button>
-      <button class="gear-btn" id="masterDiagBtn" onclick="openMasterDiag()" title="마스터 전용 종목분석" style="position:relative; font-size:11px; padding:5px 8px; width:auto; display:none; border-color:var(--gold-border); color:var(--gold-strong);">📊<span class="mi-btn-label"> 종목분석</span><i class="mi-badge" id="masterDiagBadge" hidden>!</i></button>
+      <button class="gear-btn" id="masterInboxBtn" onclick="openMasterInbox()" title="사서함 (알림 내역)" style="position:relative; font-size:11px; padding:5px 8px; width:auto; display:none; border-color:var(--gold-border); color:var(--gold-strong);">📬<span class="mi-btn-label"> 사서함</span><i class="mi-badge" id="masterInboxBadge" hidden>!</i></button>
+      <button class="gear-btn" id="masterDiagBtn" onclick="openMasterDiag()" title="종목진단 및 분석" style="position:relative; font-size:11px; padding:5px 8px; width:auto; display:none; border-color:var(--gold-border); color:var(--gold-strong);">📊<span class="mi-btn-label"> 종목진단</span><i class="mi-badge" id="masterDiagBadge" hidden>!</i></button>
       <button class="gear-btn" id="installBtn" onclick="openInstallModal()" title="바탕화면 앱 추가" style="font-size:11px; padding:5px 8px; width:auto; display:none;">📲 앱 추가</button>
       <span class="pill-uid" id="uidPill">STAFF</span>
       <button class="gear-btn" id="gearBtn" onclick="openStaffModal()" title="팀장 관리자" style="display:none;">⚙️</button>
@@ -1085,7 +1092,7 @@
 <div class="modal-bg" id="masterInboxModal" onclick="if(event.target===this)closeMasterInbox()">
   <div class="modal" style="max-width:420px; max-height:92vh; overflow-y:auto;">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-      <div style="flex:1; min-width:0; font-size:15px; font-weight:800; color:var(--gold-strong);">📬 알림함 <span id="miTotalUnread" style="font-size:10.5px; font-weight:800; color:var(--muted);"></span></div>
+      <div style="flex:1; min-width:0; font-size:15px; font-weight:800; color:var(--gold-strong);">📬 사서함 <span id="miTotalUnread" style="font-size:10.5px; font-weight:800; color:var(--muted);"></span></div>
       <div style="display:flex; gap:5px; flex:0 0 auto;">
         <button class="btn-soft" id="miReadAllBtn" onclick="readAllMasterAlerts()" style="width:auto; white-space:nowrap; padding:6px 10px; font-size:11px;">모두 읽음</button>
         <button class="btn-soft" onclick="closeMasterInbox()" style="width:auto; white-space:nowrap; padding:6px 12px; font-size:11px;">뒤로가기</button>
@@ -1097,7 +1104,7 @@
       <button class="mi-tab" id="miTab-coin" onclick="switchMasterInboxTab('coin')">코인<i class="mi-tab-dot" id="miTabDot-coin" hidden>!</i></button>
       <button class="mi-tab" id="miTab-futures" onclick="switchMasterInboxTab('futures')">해외선물<i class="mi-tab-dot" id="miTabDot-futures" hidden>!</i></button>
     </div>
-    <div id="miList" class="mi-list"><div class="radar-empty">알림함을 불러오는 중...</div></div>
+    <div id="miList" class="mi-list"><div class="radar-empty">사서함을 불러오는 중...</div></div>
   </div>
 </div>
 
@@ -1105,7 +1112,7 @@
 <div class="modal-bg" id="masterDiagModal" onclick="if(event.target===this)closeMasterDiag()">
   <div class="modal" style="max-width:420px; max-height:92vh; overflow-y:auto;">
     <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-      <div style="flex:1; min-width:0; font-size:15px; font-weight:800; color:var(--gold-strong);">📊 종목분석 <span id="mdHeadSub" style="font-size:10.5px; font-weight:800; color:var(--muted);"></span></div>
+      <div style="flex:1; min-width:0; font-size:15px; font-weight:800; color:var(--gold-strong);">📊 종목진단 · 분석 <span id="mdHeadSub" style="font-size:10.5px; font-weight:800; color:var(--muted);"></span></div>
       <div style="display:flex; gap:5px; flex:0 0 auto;">
         <button class="btn-soft" id="mdRefreshBtn" onclick="refreshMasterDiag()" style="width:auto; white-space:nowrap; padding:6px 10px; font-size:11px;">🔄 새로고침</button>
         <button class="btn-soft" id="mdBackBtn" onclick="closeMasterDiag()" style="width:auto; white-space:nowrap; padding:6px 12px; font-size:11px;">뒤로가기</button>
@@ -1130,7 +1137,7 @@
       </div>
       <div class="rep-calc" id="mdCalcHint">투자금액 = 평단 × 수량 (자동 계산 · 직접 입력도 가능)</div>
       <button class="rep-submit" id="mdSubmitBtn" onclick="submitMasterDiag()">진단 요청</button>
-      <div class="radar-legend">※ 하단 '보유 종목 방향성 브리핑 요청'과 같은 접수 큐로 들어갑니다. 향후 시장 흐름에 대한 참고용 시나리오이며 개별 매매 지시나 투자 자문이 아닙니다.</div>
+      <div class="radar-legend">※ 접수된 요청은 [진단 내역] 탭에서 상태 변경·전문가 메모·삭제까지 관리할 수 있습니다. 향후 시장 흐름에 대한 참고용 시나리오이며 개별 매매 지시나 투자 자문이 아닙니다.</div>
     </div>
     <div class="md-panel" id="mdPanelList" hidden>
       <div class="md-list-hd">
@@ -2825,6 +2832,7 @@ function updateCatTabBtns() {
 
 function syncMasterRadarLock() {
   const miOn = isMasterRadarAllowed();
+  if (document.body) document.body.classList.toggle('master-ui', miOn);
   const miBtn0 = document.getElementById('masterInboxBtn');
   if (miBtn0) {
     miBtn0.style.display = miOn ? 'inline-flex' : 'none';
@@ -4044,7 +4052,16 @@ function renderMasterDiagList() {
       ${noteHtml}
       <div class="md-actions">
         ${seenBtn}
-        <button class="mini-btn" onclick="event.stopPropagation(); mdOpenLegacy(${it.id})">하단 관리 열기</button>
+      </div>
+      <div class="md-manage" onclick="event.stopPropagation()">
+        <input class="rep-note-input" id="mdNote_${it.id}" type="text" placeholder="예: 단기 거래대금 유지 시 상단 테스트 가능성, 지지선 이탈 시 관망 흐름 등 시나리오 작성" value="${radarEsc(it.expertNote || '')}" maxlength="500">
+        <div class="rep-actions">
+          <button class="mini-btn" onclick="mdUpdateStatus(${it.id}, '접수대기')" ${it.status === '접수대기' ? 'disabled' : ''}>접수대기</button>
+          <button class="mini-btn" onclick="mdUpdateStatus(${it.id}, '확인중')" ${it.status === '확인중' ? 'disabled' : ''}>확인중</button>
+          <button class="mini-btn" onclick="mdUpdateStatus(${it.id}, '알림완료')" ${it.status === '알림완료' ? 'disabled' : ''}>알림완료</button>
+          <button class="mini-btn" onclick="mdSaveNote(${it.id})">메모 저장</button>
+          <button class="mini-btn rep-del" onclick="mdDeleteItem(${it.id})">삭제</button>
+        </div>
       </div>
     </div>`;
   }).join('');
@@ -4173,15 +4190,75 @@ async function submitMasterDiag() {
   }
 }
 
-async function mdOpenLegacy(id) {
-  if (!isMasterRadarAllowed()) return;
-  closeMasterDiag();
-  await loadRadarReports(true);
-  if (state.catTab !== 'kr' && state.catTab !== 'coin') switchCatTab('kr');
-  setTimeout(() => {
-    const el = document.getElementById('repItem_' + id);
-    if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  }, 120);
+/* 모달 '진단 내역' 탭 안에서 기존 하단 관리 기능(상태 변경·전문가 메모·삭제)을 그대로 수행 — 기존 API 그대로 호출 */
+async function mdUpdateStatus(id, status) {
+  if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
+  const noteEl = document.getElementById('mdNote_' + id);
+  const body = { id: id, status: status };
+  if (noteEl) body.expert_note = noteEl.value;
+  try {
+    const res = await fetch('api/master/radar/report/status', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Master-Pin': state.passcode },
+      body: JSON.stringify(body)
+    });
+    if (res.status === 401) { syncMasterRadarLock(); return; }
+    const d = await res.json();
+    if (d && d.ok && d.item) {
+      const list = (state.radarReports && state.radarReports.items) || [];
+      const idx = list.findIndex(x => x.id === d.item.id);
+      if (idx >= 0) list[idx] = d.item; else await loadRadarReports(true);
+      renderRadarReports();
+      renderMasterDiagList();
+      updateMasterDiagBtn();
+      let extra = '';
+      if (status === '알림완료') {
+        const att = Number(d.pushAttempted || 0), sent = Number(d.pushSent || 0), failed = Number(d.pushFailed || 0);
+        if (att > 0) extra = ` · 🔔 마스터 웹푸시 발송 ${sent}건` + (failed ? ` (실패 ${failed}건)` : '');
+        else extra = ` · 🔔 ${d.pushReason || '구독된 마스터 기기 없음'}`;
+      }
+      mdShowMsg('ok', `✅ #${d.item.id} ${d.item.symbolName} → ${d.item.status} 로 변경되었습니다.${extra}`);
+      await loadRadarReports(true);
+      if (isMasterRadarAllowed()) refreshMasterAlerts();
+    } else {
+      mdShowMsg('err', '⚠️ ' + ((d && d.error) || '상태를 변경하지 못했습니다.'));
+    }
+  } catch (e) {
+    mdShowMsg('err', '⚠️ 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+  }
+}
+
+function mdSaveNote(id) {
+  const list = (state.radarReports && state.radarReports.items) || [];
+  const it = list.find(x => x.id === id);
+  if (it) mdUpdateStatus(id, it.status);
+}
+
+async function mdDeleteItem(id) {
+  if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
+  if (!window.confirm('#' + id + ' 종목진단 요청을 삭제할까요?')) return;
+  try {
+    const res = await fetch('api/master/radar/report/delete', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Master-Pin': state.passcode },
+      body: JSON.stringify({ id: id })
+    });
+    if (res.status === 401) { syncMasterRadarLock(); return; }
+    const d = await res.json();
+    if (d && d.ok) {
+      const list = (state.radarReports && state.radarReports.items) || [];
+      state.radarReports.items = list.filter(x => x.id !== id);
+      renderRadarReports();
+      renderMasterDiagList();
+      updateMasterDiagBtn();
+      mdShowMsg('ok', `🗑️ #${id} 진단 요청이 삭제되었습니다.`);
+      await loadRadarReports(true);
+    } else {
+      mdShowMsg('err', '⚠️ ' + ((d && d.error) || '삭제하지 못했습니다.'));
+    }
+  } catch (e) {
+    mdShowMsg('err', '⚠️ 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+  }
 }
 
 setInterval(() => { if (isMasterRadarAllowed()) refreshMasterDiag(); }, 60000);
@@ -4225,10 +4302,7 @@ document.addEventListener('visibilitychange', function() {
   try {
     if (new URLSearchParams(window.location.search).get('tab') === 'radar' && isMasterRadarAllowed()) {
       switchCatTab('kr');
-      setTimeout(() => {
-        const el = document.getElementById('radarReportCard');
-        if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }, 300);
+      setTimeout(() => { openMasterDiag('list'); }, 300);
     }
   } catch (e) {}
   renderSymbolStrip();
