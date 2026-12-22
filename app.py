@@ -21,6 +21,8 @@ app = Flask(__name__, static_folder=".")
 DB_PATH = os.environ.get("GSI_DB_PATH") or ("/var/data/gsi_licenses.db" if os.path.isdir("/var/data") else "/tmp/gsi_licenses.db")
 MASTER_PIN = os.environ.get("GSI_MASTER_PIN", "51225875")
 KST = timezone(timedelta(hours=9))
+DEFAULT_KAKAO = "http://pf.kakao.com/_xoxoxaun/chat"
+DEFAULT_TG = "https://t.me/+TzzgYoKCO7I0YmFl"
 
 SYMBOL_MAP = {
     "US100": "NQ=F",
@@ -66,13 +68,25 @@ def get_db():
             expires_at TEXT NOT NULL,
             locked INTEGER NOT NULL DEFAULT 0,
             created_by TEXT NOT NULL DEFAULT 'MASTER',
-            updated_at TEXT NOT NULL
+            updated_at TEXT NOT NULL,
+            display_name TEXT NOT NULL DEFAULT '',
+            phone_last4 TEXT NOT NULL DEFAULT '',
+            ib_email TEXT NOT NULL DEFAULT ''
         )
         """
     )
     cols = [r[1] for r in conn.execute("PRAGMA table_info(licenses)").fetchall()]
     if "created_by" not in cols:
         conn.execute("ALTER TABLE licenses ADD COLUMN created_by TEXT NOT NULL DEFAULT 'MASTER'")
+    # 2026-12-22 관리자 센터 v2: 기존 uid(=고객 접속 링크)는 절대 건드리지 않고 표시용 컬럼만 안전하게 추가
+    if "display_name" not in cols:
+        conn.execute("ALTER TABLE licenses ADD COLUMN display_name TEXT NOT NULL DEFAULT ''")
+    if "phone_last4" not in cols:
+        conn.execute("ALTER TABLE licenses ADD COLUMN phone_last4 TEXT NOT NULL DEFAULT ''")
+    if "ib_email" not in cols:
+        conn.execute("ALTER TABLE licenses ADD COLUMN ib_email TEXT NOT NULL DEFAULT ''")
+    # 목표 랏수는 전 고객 100.0 고정 (기존 30/50 등도 일괄 100.0 — 누적 랏수 cur_lots 는 보존)
+    conn.execute("UPDATE licenses SET goal_lots = 100.0 WHERE goal_lots IS NULL OR goal_lots != 100.0")
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS activity_logs (
@@ -263,7 +277,29 @@ def verify_staff_or_master(staff_id, passcode):
     return {"role": "staff", "staffId": row["staff_id"], "staffName": row["staff_name"]}
 
 
-def row_to_dict(row):
+def _master_customer_guard(data=None):
+    """마스터(관리자) 전용 고객 관리 API 가드.
+    반환: (True, None) 마스터 통과 / (False, response) 차단.
+    - 마스터: X-Master-Pin 헤더 또는 body.masterPin == MASTER_PIN
+    - 직원 인증으로 호출: 403 (마스터 전용)
+    - 미인증·잘못된 PIN: 401
+    """
+    pin = request.headers.get("X-Master-Pin", "")
+    if pin and pin == MASTER_PIN:
+        return True, None
+    payload = data if isinstance(data, dict) else (request.get_json(silent=True) or {})
+    body_pin = payload.get("masterPin") or ""
+    if body_pin and body_pin == MASTER_PIN:
+        return True, None
+    staff_id = unquote(request.headers.get("X-Staff-Id", "")).strip() or str(payload.get("staffId") or "").strip()
+    passcode = request.headers.get("X-Staff-Pass", "").strip() or str(payload.get("passcode") or "").strip()
+    auth = verify_staff_or_master(staff_id, passcode)
+    if auth and auth.get("role") == "staff":
+        return False, (jsonify(ok=False, error="마스터(관리자) 전용 기능입니다. 직원은 사용할 수 없습니다."), 403)
+    return False, (jsonify(ok=False, error="캡틴 마스터 비밀번호가 필요합니다."), 401)
+
+
+def row_to_dict(row, include_private=False):
     now = datetime.now(KST)
     exp = datetime.fromisoformat(row["expires_at"])
     if exp.tzinfo is None:
@@ -281,23 +317,31 @@ def row_to_dict(row):
         custom_ind = json.loads(row["custom_ind"] or "{}")
     except Exception:
         custom_ind = {}
-    return {
+    keys = row.keys()
+    cur_lots = float(row["cur_lots"] or 0.0)
+    out = {
         "uid": row["uid"],
         "staffName": row["staff_name"],
         "kakao": row["kakao"],
         "tg": row["tg"],
         "preset": row["preset"],
         "customInd": custom_ind,
-        "goalLots": row["goal_lots"],
-        "curLots": row["cur_lots"],
+        "goalLots": 100.0,
+        "curLots": cur_lots,
+        "vip": cur_lots >= 100.0,
         "expiresAt": exp.strftime("%Y-%m-%d %H:%M"),
         "remHours": max(0, rem_sec // 3600),
         "locked": locked,
         "expired": expired,
         "active": active,
         "reason": reason,
-        "createdBy": row["created_by"] if "created_by" in row.keys() else "MASTER",
+        "createdBy": row["created_by"] if "created_by" in keys else "MASTER",
+        "displayName": (row["display_name"] or "") if "display_name" in keys else "",
+        "phoneLast4": (row["phone_last4"] or "") if "phone_last4" in keys else "",
     }
+    if include_private:
+        out["ibEmail"] = (row["ib_email"] or "") if "ib_email" in keys else ""
+    return out
 
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -847,8 +891,9 @@ def admin_list():
     auth = verify_staff_or_master(staff_id, passcode)
     if not auth:
         return jsonify(ok=False, error="직원 인증이 만료되었거나 차단되었습니다."), 401
+    is_master = auth["role"] == "master"
     conn = get_db()
-    if auth["role"] == "master":
+    if is_master:
         rows = conn.execute("SELECT * FROM licenses ORDER BY updated_at DESC").fetchall()
     else:
         rows = conn.execute(
@@ -856,57 +901,92 @@ def admin_list():
             (auth["staffId"],),
         ).fetchall()
     conn.close()
-    return jsonify(ok=True, items=[row_to_dict(r) for r in rows])
+    # 직원 응답에는 ib_email(마스터 전용 내부 필드)을 절대 싣지 않는다
+    return jsonify(ok=True, items=[row_to_dict(r, include_private=is_master) for r in rows])
+
+
+@app.get("/api/admin/defaults")
+def admin_defaults():
+    """고객 발급 화면 기본값(직원이 마지막으로 쓴 카톡/텔레그램 링크·담당명) 자동 입력용."""
+    staff_id = unquote(request.headers.get("X-Staff-Id", ""))
+    passcode = request.headers.get("X-Staff-Pass", "")
+    auth = verify_staff_or_master(staff_id, passcode)
+    if not auth:
+        return jsonify(ok=False, error="직원 인증이 만료되었거나 차단되었습니다."), 401
+    conn = get_db()
+    prev = conn.execute(
+        "SELECT * FROM licenses WHERE created_by = ? ORDER BY updated_at DESC LIMIT 1",
+        (auth["staffId"],),
+    ).fetchone()
+    conn.close()
+    return jsonify(
+        ok=True,
+        kakao=(prev["kakao"] if prev is not None and prev["kakao"] else DEFAULT_KAKAO),
+        tg=(prev["tg"] if prev is not None and prev["tg"] else DEFAULT_TG),
+        staffName=(prev["staff_name"] if prev is not None and prev["staff_name"] else "GSI 전담팀"),
+        preset=(prev["preset"] if prev is not None and prev["preset"] else "alphaview"),
+    )
 
 
 @app.post("/api/admin/save")
 def admin_save():
+    """고객 등록 (관리자 센터 v2).
+    - 입력: 고객 이름(displayName) + 전화번호 뒷 4자리(phoneLast4)
+    - 내부 uid = "{staff}-{이름}-{뒷4자리}" (동명이인·덮어쓰기 방지 · 기존 uid 는 절대 변경하지 않음)
+    - 등록 시 기본 3일 체험 · 목표 100 Lot 고정 자동 생성 (기간 변경은 고객 목록에서만)
+    - 재등록 시에도 누적 랏수(cur_lots)·IB 이메일(ib_email)은 보존
+    """
     data = request.get_json(silent=True) or {}
     auth = verify_staff_or_master(data.get("staffId", ""), data.get("passcode", ""))
     if not auth:
         return jsonify(ok=False, error="직원 인증이 만료되었거나 차단되었습니다."), 401
-    uid = (data.get("uid") or "").strip()
-    if not uid:
-        return jsonify(ok=False, error="고객 코드(ID)를 입력해 주세요."), 400
 
-    days = float(data.get("days", 3))
-    now = datetime.now(KST)
-    expires_at = (now + timedelta(days=days)).isoformat()
+    display_name = re.sub(r"\s+", " ", str(data.get("displayName") or data.get("display_name") or "").strip())
+    phone_last4 = str(data.get("phoneLast4") or data.get("phone_last4") or "").strip()
+    if not display_name:
+        return jsonify(ok=False, error="고객 이름을 입력해 주세요."), 400
+    if len(display_name) > 40:
+        return jsonify(ok=False, error="고객 이름은 40자 이하로 입력해 주세요."), 400
+    if re.search(r"[/\\?#%&]", display_name):
+        return jsonify(ok=False, error="고객 이름에 사용할 수 없는 문자가 있습니다."), 400
+    if not re.fullmatch(r"\d{4}", phone_last4):
+        return jsonify(ok=False, error="전화번호 뒷 4자리를 숫자 4자리로 입력해 주세요."), 400
+
+    uid = f"{auth['staffId']}-{display_name}-{phone_last4}"
+
     conn = get_db()
-    conn.execute(
-        """
-        INSERT INTO licenses (uid, staff_name, kakao, tg, preset, custom_ind, goal_lots, cur_lots, expires_at, locked, created_by, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
-        ON CONFLICT(uid) DO UPDATE SET
-            staff_name=excluded.staff_name,
-            kakao=excluded.kakao,
-            tg=excluded.tg,
-            preset=excluded.preset,
-            goal_lots=excluded.goal_lots,
-            cur_lots=excluded.cur_lots,
-            expires_at=excluded.expires_at,
-            locked=0,
-            updated_at=excluded.updated_at
-        """,
-        (
-            uid,
-            (data.get("staffName") or "GSI 전담팀").strip(),
-            (data.get("kakao") or "http://pf.kakao.com/_xoxoxaun/chat").strip(),
-            (data.get("tg") or "https://t.me/+TzzgYoKCO7I0YmFl").strip(),
-            (data.get("preset") or "alphaview").strip(),
-            "{}",
-            float(data.get("goalLots", 100)),
-            float(data.get("curLots", 0)),
-            expires_at,
-            auth["staffId"],
-            now.isoformat(),
-        ),
-    )
+    staff_name = str(data.get("staffName") or "").strip()
+    if not staff_name:
+        prev = conn.execute(
+            "SELECT staff_name FROM licenses WHERE created_by = ? AND staff_name != '' ORDER BY updated_at DESC LIMIT 1",
+            (auth["staffId"],),
+        ).fetchone()
+        staff_name = (prev["staff_name"] if prev is not None else "") or "GSI 전담팀"
+    kakao = str(data.get("kakao") or "").strip() or DEFAULT_KAKAO
+    tg = str(data.get("tg") or "").strip() or DEFAULT_TG
+    preset = str(data.get("preset") or "").strip() or "alphaview"
+
+    now = datetime.now(KST)
+    expires_at = (now + timedelta(days=3)).isoformat()
+    existing = conn.execute("SELECT * FROM licenses WHERE uid = ?", (uid,)).fetchone()
+    if existing is not None:
+        # 같은 담당자·이름·뒷4자리 재등록: 기존 uid·누적 랏수·IB 이메일·프리셋 보존, 3일 체험만 재시작
+        conn.execute(
+            "UPDATE licenses SET staff_name = ?, kakao = ?, tg = ?, display_name = ?, phone_last4 = ?, "
+            "goal_lots = 100.0, expires_at = ?, locked = 0, updated_at = ? WHERE uid = ?",
+            (staff_name, kakao, tg, display_name, phone_last4, expires_at, now.isoformat(), uid),
+        )
+    else:
+        conn.execute(
+            "INSERT INTO licenses (uid, staff_name, kakao, tg, preset, custom_ind, goal_lots, cur_lots, expires_at, locked, created_by, updated_at, display_name, phone_last4, ib_email) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, '')",
+            (uid, staff_name, kakao, tg, preset, "{}", 100.0, 0.0, expires_at, auth["staffId"], now.isoformat(), display_name, phone_last4),
+        )
     conn.commit()
     row = conn.execute("SELECT * FROM licenses WHERE uid = ?", (uid,)).fetchone()
     conn.close()
-    log_activity(auth["staffId"], auth["staffName"], "고객 발급", f"{uid} ({int(days)}일)")
-    return jsonify(ok=True, item=row_to_dict(row))
+    log_activity(auth["staffId"], auth["staffName"], "고객 등록", f"{display_name} ({phone_last4}) · 3일")
+    return jsonify(ok=True, item=row_to_dict(row, include_private=(auth["role"] == "master")))
 
 
 @app.post("/api/admin/toggle")
@@ -926,6 +1006,10 @@ def admin_toggle():
         conn.close()
         return jsonify(ok=False, error="본인이 등록한 고객만 제어할 수 있습니다."), 403
     now = datetime.now(KST)
+    if action == "set_lots":
+        # 직원 화면의 수동 랏수 입력은 폐지 — IB 자동 동기화(/api/master/set_lots · 마스터 전용)만 허용
+        conn.close()
+        return jsonify(ok=False, error="수동 랏수 변경은 마스터 전용입니다. (IB 자동 연동 /api/master/set_lots)"), 403
     if action == "lock":
         conn.execute("UPDATE licenses SET locked = 1, updated_at = ? WHERE uid = ?", (now.isoformat(), uid))
     elif action == "unlock":
@@ -934,17 +1018,166 @@ def admin_toggle():
         add_d = 3 if action == "extend3" else (7 if action == "extend7" else 30)
         new_exp = (now + timedelta(days=add_d)).isoformat()
         conn.execute("UPDATE licenses SET locked = 0, expires_at = ?, updated_at = ? WHERE uid = ?", (new_exp, now.isoformat(), uid))
-    elif action == "set_lots":
-        cur_lots = max(0.0, float(data.get("curLots", 0) or 0))
-        conn.execute("UPDATE licenses SET cur_lots = ?, updated_at = ? WHERE uid = ?", (cur_lots, now.isoformat(), uid))
+    elif action == "set_days":
+        # 고객 목록의 '기간 변경 ▾' (1/3/7/14/30일) — 고르면 즉시 반영
+        try:
+            add_d = int(data.get("days"))
+        except Exception:
+            add_d = 0
+        if add_d not in (1, 3, 7, 14, 30):
+            conn.close()
+            return jsonify(ok=False, error="이용 기간은 1·3·7·14·30일만 선택할 수 있습니다."), 400
+        new_exp = (now + timedelta(days=add_d)).isoformat()
+        conn.execute("UPDATE licenses SET locked = 0, expires_at = ?, updated_at = ? WHERE uid = ?", (new_exp, now.isoformat(), uid))
         conn.commit()
         conn.close()
-        log_activity(auth["staffId"], auth["staffName"], "랏수 수정", f"{uid} → {cur_lots:.1f} Lot")
-        return jsonify(ok=True, curLots=cur_lots)
+        log_activity(auth["staffId"], auth["staffName"], "이용 기간 변경", f"{uid} → {add_d}일")
+        return jsonify(ok=True, expiresAt=new_exp[:16].replace("T", " "))
+    else:
+        conn.close()
+        return jsonify(ok=False, error="unknown action"), 400
     conn.commit()
     conn.close()
     log_activity(auth["staffId"], auth["staffName"], "상태 변경", f"{uid} → {action}")
     return jsonify(ok=True)
+
+
+# ============================================================================
+# MASTER-ONLY 고객 관리 API (관리자 센터 v2)
+# - /api/master/customer/update : 표시 이름·뒷4자리·IB 이메일 수정 (uid 절대 불변)
+# - /api/master/customer/delete : 고객 삭제 (직원 호출 403)
+# - /api/master/set_lots        : IB 자동 동기화 스크립트용 랏수 반영 (직원 호출 403)
+# - 인증: X-Master-Pin 헤더 또는 body.masterPin == MASTER_PIN (마스터 전용)
+# ============================================================================
+@app.post("/api/master/set_lots")
+def master_set_lots():
+    """마스터 전용 랏수 반영 API (IB 자동 동기화 스크립트가 호출).
+    body: {uid} 또는 {ibEmail} 또는 {items:[{uid|ibEmail, curLots}]}, curLots 필수.
+    """
+    data = request.get_json(silent=True) or {}
+    allowed, denied = _master_customer_guard(data)
+    if not allowed:
+        return denied
+
+    def _apply_lot(conn, item, now_iso):
+        if not isinstance(item, dict):
+            return {"ok": False, "error": "잘못된 요청 형식입니다."}
+        uid = str(item.get("uid") or "").strip()
+        ib_email = str(item.get("ibEmail") or item.get("ib_email") or "").strip()
+        if not uid and not ib_email:
+            return {"ok": False, "error": "uid 또는 ibEmail이 필요합니다."}
+        row = None
+        if uid:
+            row = conn.execute("SELECT * FROM licenses WHERE uid = ?", (uid,)).fetchone()
+        if row is None and ib_email:
+            row = conn.execute(
+                "SELECT * FROM licenses WHERE LOWER(ib_email) = LOWER(?) ORDER BY updated_at DESC LIMIT 1",
+                (ib_email,),
+            ).fetchone()
+        if row is None:
+            return {"ok": False, "uid": uid, "ibEmail": ib_email, "error": "not found"}
+        raw = item.get("curLots", item.get("cur_lots"))
+        try:
+            cur_lots = max(0.0, float(raw))
+        except Exception:
+            return {"ok": False, "uid": row["uid"], "error": "curLots 숫자가 아닙니다."}
+        conn.execute(
+            "UPDATE licenses SET cur_lots = ?, goal_lots = 100.0, updated_at = ? WHERE uid = ?",
+            (cur_lots, now_iso, row["uid"]),
+        )
+        return {"ok": True, "uid": row["uid"], "curLots": cur_lots, "goalLots": 100.0, "vip": cur_lots >= 100.0}
+
+    now_iso = datetime.now(KST).isoformat()
+    conn = get_db()
+    items = data.get("items")
+    if isinstance(items, list):
+        results = [_apply_lot(conn, it, now_iso) for it in items]
+        conn.commit()
+        conn.close()
+        ok_n = sum(1 for r in results if r.get("ok"))
+        log_activity("MASTER", "캡틴(마스터)", "랏수 자동 반영", f"{ok_n}/{len(results)}건")
+        return jsonify(ok=True, updated=ok_n, results=results)
+    res = _apply_lot(conn, data, now_iso)
+    if res.get("ok"):
+        conn.commit()
+    conn.close()
+    if res.get("ok"):
+        log_activity("MASTER", "캡틴(마스터)", "랏수 자동 반영", f"{res['uid']} → {res['curLots']:.1f} Lot")
+        return jsonify({**res, "ok": True})
+    status = 404 if res.get("error") == "not found" else 400
+    return jsonify(res), status
+
+
+@app.post("/api/master/customer/update")
+def master_customer_update():
+    """마스터 전용 고객 정보 수정 (display_name / phone_last4 / ib_email). uid는 절대 변경하지 않는다."""
+    data = request.get_json(silent=True) or {}
+    allowed, denied = _master_customer_guard(data)
+    if not allowed:
+        return denied
+    uid = str(data.get("uid") or "").strip()
+    if not uid:
+        return jsonify(ok=False, error="uid가 필요합니다."), 400
+    conn = get_db()
+    row = conn.execute("SELECT * FROM licenses WHERE uid = ?", (uid,)).fetchone()
+    if row is None:
+        conn.close()
+        return jsonify(ok=False, error="not found"), 404
+    cur = row_to_dict(row, include_private=True)
+    display_name = cur["displayName"]
+    phone_last4 = cur["phoneLast4"]
+    ib_email = cur["ibEmail"]
+    if "displayName" in data or "display_name" in data:
+        raw_name = data.get("displayName") if "displayName" in data else data.get("display_name")
+        display_name = re.sub(r"\s+", " ", str(raw_name or "").strip())
+        if len(display_name) > 40:
+            conn.close()
+            return jsonify(ok=False, error="고객 이름은 40자 이하로 입력해 주세요."), 400
+    if "phoneLast4" in data or "phone_last4" in data:
+        raw_last4 = data.get("phoneLast4") if "phoneLast4" in data else data.get("phone_last4")
+        phone_last4 = str(raw_last4 or "").strip()
+        if phone_last4 and not re.fullmatch(r"\d{4}", phone_last4):
+            conn.close()
+            return jsonify(ok=False, error="전화번호 뒷 4자리는 숫자 4자리여야 합니다."), 400
+    if "ibEmail" in data or "ib_email" in data:
+        raw_email = data.get("ibEmail") if "ibEmail" in data else data.get("ib_email")
+        ib_email = str(raw_email or "").strip()
+        if ib_email and ("@" not in ib_email or " " in ib_email or len(ib_email) > 120):
+            conn.close()
+            return jsonify(ok=False, error="IB 이메일 형식이 올바르지 않습니다."), 400
+    conn.execute(
+        "UPDATE licenses SET display_name = ?, phone_last4 = ?, ib_email = ?, updated_at = ? WHERE uid = ?",
+        (display_name, phone_last4, ib_email, datetime.now(KST).isoformat(), uid),
+    )
+    conn.commit()
+    row2 = conn.execute("SELECT * FROM licenses WHERE uid = ?", (uid,)).fetchone()
+    conn.close()
+    log_activity("MASTER", "캡틴(마스터)", "고객 정보 수정", f"{uid} → {display_name or uid} ({phone_last4 or '-'}) · ib:{ib_email or '-'}")
+    return jsonify(ok=True, item=row_to_dict(row2, include_private=True))
+
+
+@app.post("/api/master/customer/delete")
+def master_customer_delete():
+    """마스터 전용 고객 삭제 (프론트 2중 confirm 후 호출). 직원 호출 시 403."""
+    data = request.get_json(silent=True) or {}
+    allowed, denied = _master_customer_guard(data)
+    if not allowed:
+        return denied
+    uid = str(data.get("uid") or "").strip()
+    if not uid:
+        return jsonify(ok=False, error="uid가 필요합니다."), 400
+    conn = get_db()
+    row = conn.execute("SELECT * FROM licenses WHERE uid = ?", (uid,)).fetchone()
+    if row is None:
+        conn.close()
+        return jsonify(ok=False, error="not found"), 404
+    conn.execute("DELETE FROM licenses WHERE uid = ?", (uid,))
+    conn.execute("DELETE FROM push_subscriptions WHERE actor = ?", (f"CUST:{uid}",))
+    conn.commit()
+    conn.close()
+    log_activity("MASTER", "캡틴(마스터)", "고객 삭제", f"{uid}")
+    return jsonify(ok=True, deleted=uid)
+
 
 
 NEWS_QUERY_MAP = {

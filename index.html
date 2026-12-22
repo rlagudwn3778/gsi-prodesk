@@ -930,40 +930,50 @@
     <h3>⚙️ 관리자 센터</h3>
     <div class="seg-row" style="margin-bottom:0;">
       <button class="seg-btn active" id="tabCustBtn" onclick="switchAdminTab('cust')">고객 발급</button>
-      <button class="seg-btn" id="tabIndBtn" onclick="switchAdminTab('ind')">지표 추가</button>
       <button class="seg-btn" id="tabListBtn" onclick="switchAdminTab('list')">고객 목록</button>
+      <button class="seg-btn" id="tabIndBtn" onclick="switchAdminTab('ind')">지표 추가</button>
       <button class="seg-btn" id="tabMasterBtn" onclick="switchAdminTab('master')" style="display:none;">👑 직원</button>
       <button class="seg-btn" id="tabOverviewBtn" onclick="switchAdminTab('overview')" style="display:none;">📊 현황</button>
     </div>
 
-    <div id="adminCustTab" style="display:flex; flex-direction:column; gap:8px;">
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
-        <div class="fld"><label>고객 코드 (ID)</label><input id="cfgUid" value="VIP-1024"></div>
-        <div class="fld">
-          <label>체험 / 이용 기간 (일)</label>
-          <select id="cfgDays">
-            <option value="1">1일 무료체험</option>
-            <option value="2">2일 무료체험</option>
-            <option value="3" selected>3일 무료체험</option>
-            <option value="4">4일 무료체험</option>
-            <option value="5">5일 무료체험</option>
-            <option value="6">6일 무료체험</option>
-            <option value="7">7일 무료체험</option>
-            <option value="30">30일 정식 회원</option>
-          </select>
+
+    <!-- 고객 발급 (관리자 센터 v2 · 초간단 직원 실수 제로) -->
+    <div id="adminCustTab" style="display:flex; flex-direction:column; gap:10px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div style="font-size:17px; font-weight:800; color:var(--text);">고객 발급</div>
+        <span class="badge gold">기본값 자동 세팅</span>
+      </div>
+      <div class="fld">
+        <div style="display:flex; justify-content:space-between; align-items:center;"><label>고객 이름</label><span style="font-size:10px; color:var(--muted);">예: 김철수</span></div>
+        <input id="cfgDisplayName" placeholder="고객 이름" autocomplete="off" maxlength="40">
+      </div>
+      <div class="fld">
+        <div style="display:flex; justify-content:space-between; align-items:center;"><label>전화번호 뒷 4자리</label><span style="font-size:10px; color:var(--muted);">동명이인·중복 덮어쓰기 방지</span></div>
+        <input id="cfgPhoneLast4" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="숫자 4자리" autocomplete="off">
+      </div>
+      <div class="fld">
+        <div style="display:flex; justify-content:space-between; align-items:center;"><label>카카오톡 상담 링크</label><span style="font-size:10px; color:var(--muted);">직원 기본값 자동 입력</span></div>
+        <input id="cfgKakao" value="http://pf.kakao.com/_xoxoxaun/chat" autocomplete="off">
+      </div>
+      <div class="fld">
+        <div style="display:flex; justify-content:space-between; align-items:center;"><label>텔레그램 채널 링크</label><span style="font-size:10px; color:var(--muted);">직원 기본값 자동 입력</span></div>
+        <input id="cfgTg" value="https://t.me/+TzzgYoKCO7I0YmFl" autocomplete="off">
+      </div>
+      <div class="fld">
+        <label>지표 설정</label>
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:10px 12px; border-radius:10px; border:1px solid var(--gold-border); background:rgba(229,193,88,0.06); color:var(--gold-strong); font-size:12.5px; font-weight:800;">
+          <span>기본 지표 전체 자동 오픈</span>
+          <span style="font-size:10px; color:var(--muted); font-weight:700;">🔒 읽기 전용</span>
         </div>
+        <div style="font-size:10px; color:var(--muted); margin-top:2px;">담당자 개인 지표는 [지표 추가] 탭에서 별도 추가 가능</div>
       </div>
-      <div class="fld"><label>담당 팀장명</label><input id="cfgStaffName" value="GSI 전담팀"></div>
-      <div class="fld"><label>24시 담당자 상담 링크</label><input id="cfgKakao" value="http://pf.kakao.com/_xoxoxaun/chat"></div>
-      <div class="fld"><label>텔레그램 정보방 링크</label><input id="cfgTg" value="https://t.me/+TzzgYoKCO7I0YmFl"></div>
-      <div class="fld"><label>기본 지표 프리셋</label><select id="cfgPreset"></select></div>
-      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
-        <div class="fld"><label>월 목표 랏수</label><input id="cfgGoal" type="number" value="100"></div>
-        <div class="fld"><label>현재 누적 랏수</label><input id="cfgCurLots" type="number" value="68"></div>
+      <button class="btn-soft gold" style="padding:13px; font-size:14.5px; font-weight:800;" onclick="saveCustomer()">고객 등록하기</button>
+      <div class="share-box" id="shareUrlBox" style="display:none;"></div>
+      <div style="text-align:center; font-size:10.5px; color:var(--muted); line-height:1.55; padding:8px 6px; border-radius:10px; border:1px solid var(--border); background:rgba(255,255,255,0.02);">
+        등록 시 기본 3일 체험 · 목표 100 Lot 자동 생성<br>(기간 변경은 고객 목록에서)
       </div>
-      <div class="fld"><label>생성된 고객 전용 링크</label><div class="share-box" id="shareUrlBox">저장하면 고객 전용 링크가 발급됩니다.</div></div>
-      <button class="btn-soft gold" onclick="saveCustomer()">고객 등록 및 전용 링크 발급</button>
     </div>
+
 
     <div id="adminIndTab" style="display:none; flex-direction:column; gap:8px;">
       <div style="display:grid; grid-template-columns:2fr 1fr; gap:6px;">
@@ -987,12 +997,28 @@
       <button class="btn-soft gold" onclick="addNewPreset()">프리셋 목록에 바로 추가</button>
     </div>
 
-    <div id="adminListTab" style="display:none; flex-direction:column; gap:7px;">
-      <select id="custStaffFilter" onchange="renderCustomerList()" style="padding:8px 10px; border-radius:9px; border:1px solid var(--border); background:rgba(0,0,0,0.35); color:var(--text); font-size:12px;">
-        <option value="">전체 담당자 보기</option>
-      </select>
+
+    <!-- 고객 목록 (관리자 센터 v2) -->
+    <div id="adminListTab" style="display:none; flex-direction:column; gap:8px;">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <div style="font-size:17px; font-weight:800; color:var(--text);">고객 목록</div>
+        <span class="badge gold">직원 실수 제로</span>
+      </div>
+      <div id="custFilterChips" style="display:flex; gap:6px; flex-wrap:wrap;"></div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+        <select id="custStaffFilter" onchange="renderCustomerList()" style="display:none; padding:7px 10px; border-radius:9px; border:1px solid var(--border); background:rgba(0,0,0,0.35); color:var(--text); font-size:11.5px;">
+          <option value="">전체 담당자 보기</option>
+        </select>
+        <span style="font-size:10px; color:var(--muted); margin-left:auto;">칩을 누르면 해당 고객만 표시</span>
+      </div>
       <div id="custListBox" style="display:flex; flex-direction:column; gap:7px;">불러오는 중...</div>
+      <div style="font-size:10px; color:var(--muted); line-height:1.65; padding-top:2px;">
+        ※ 이용 기간을 선택하면 즉시 적용됩니다. (별도 저장 버튼 없음)<br>
+        ※ 이름·뒷4자리 수정 및 삭제 = 👑 관리자(마스터) 전용 — 직원 화면에는 미노출됩니다.<br>
+        ※ 삭제는 실수 방지를 위해 '한 번 더 확인' 2중 확인 후 실행됩니다.
+      </div>
     </div>
+
 
     <div id="adminOverviewTab" style="display:none; flex-direction:column; gap:8px;">
       <div style="font-size:11.5px; color:var(--gold-strong); font-weight:700;">📊 지사 전체 현황 · 직원 활동 로그</div>
@@ -1017,6 +1043,27 @@
     </div>
 
     <button class="btn-soft" onclick="closeStaffModal()">닫기</button>
+  </div>
+</div>
+
+<!-- 👑 관리자(마스터) 전용 · 고객 정보 수정 모달 (uid 절대 불변) -->
+<div class="modal-bg" id="custEditModal">
+  <div class="modal" style="max-width:380px;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+      <h3>✏️ 고객 정보 수정</h3>
+      <span class="badge gold">👑 관리자(마스터) 전용</span>
+    </div>
+    <div style="font-size:10.5px; color:var(--muted); line-height:1.5;">
+      고객 접속 링크(uid)는 절대 바뀌지 않습니다.<br>uid: <b id="editUidTxt" style="color:var(--gold-strong); word-break:break-all;"></b>
+    </div>
+    <div class="fld"><label>고객 이름 (표시명)</label><input id="editDisplayName" maxlength="40" placeholder="예: 윤점숙"></div>
+    <div class="fld"><label>전화번호 뒷 4자리</label><input id="editPhoneLast4" inputmode="numeric" maxlength="4" placeholder="숫자 4자리"></div>
+    <div class="fld"><label>IB 계정 이메일 (ib_email · 자동 랏수 연동 키)</label><input id="editIbEmail" type="email" placeholder="example@naver.com"></div>
+    <div id="editErr" style="font-size:11px; color:#fda4af; min-height:14px;"></div>
+    <div style="display:flex; gap:6px;">
+      <button class="btn-soft" onclick="closeEditCustomer()">취소</button>
+      <button class="btn-soft gold" onclick="saveEditCustomer()">저장 (uid 유지)</button>
+    </div>
   </div>
 </div>
 
@@ -1301,7 +1348,8 @@ function refreshPresetDropdown() {
   const all = baseList.concat(state.customPresets.map(p => ({ id: p.id, name: '⭐ ' + p.name })));
   const html = all.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
   document.getElementById('presetSelect').innerHTML = html;
-  document.getElementById('cfgPreset').innerHTML = html;
+  const cps = document.getElementById('cfgPreset');
+  if (cps) cps.innerHTML = html;
   if (!all.some(p => p.id === state.preset)) state.preset = all[0].id;
   document.getElementById('presetSelect').value = state.preset;
 }
@@ -2125,8 +2173,31 @@ function updateLotsUI() {
   document.getElementById('lotStatus').textContent = state.curLots >= state.goalLots ? '목표 달성 · VIP' : `목표까지 ${(state.goalLots - state.curLots).toFixed(1)} Lot`;
 }
 
-function openStaffModal() { document.getElementById('staffModal').classList.add('show'); }
+function openStaffModal() {
+  document.getElementById('staffModal').classList.add('show');
+  loadAdminDefaults();
+  if (state.role === 'master') {
+    const mb = document.getElementById('tabMasterBtn'); const ob = document.getElementById('tabOverviewBtn');
+    if (mb) mb.style.display = 'block';
+    if (ob) ob.style.display = 'block';
+  }
+}
 function closeStaffModal() { document.getElementById('staffModal').classList.remove('show'); }
+
+let adminDefaults = { staffName: 'GSI 전담팀' };
+async function loadAdminDefaults() {
+  if (!state.passcode || state.uid) return;
+  try {
+    const r = await fetch('api/admin/defaults', { headers: { 'X-Staff-Id': encodeURIComponent(state.staffId), 'X-Staff-Pass': state.passcode } });
+    const d = await r.json();
+    if (!d.ok) return;
+    adminDefaults.staffName = d.staffName || 'GSI 전담팀';
+    const k = document.getElementById('cfgKakao');
+    const t = document.getElementById('cfgTg');
+    if (k) k.value = d.kakao || k.value;
+    if (t) t.value = d.tg || t.value;
+  } catch (e) {}
+}
 
 function switchAdminTab(tab) {
   ['cust', 'ind', 'list', 'master', 'overview'].forEach(t => {
@@ -2141,22 +2212,29 @@ function switchAdminTab(tab) {
 }
 
 async function saveCustomer() {
+  const nameEl = document.getElementById('cfgDisplayName');
+  const last4El = document.getElementById('cfgPhoneLast4');
+  const share = document.getElementById('shareUrlBox');
+  const displayName = nameEl.value.trim();
+  const phoneLast4 = last4El.value.trim();
+  share.style.display = 'block';
+  if (!displayName) { share.textContent = '고객 이름을 입력해 주세요.'; nameEl.focus(); return; }
+  if (!/^\d{4}$/.test(phoneLast4)) { share.textContent = '전화번호 뒷 4자리를 숫자 4자리로 입력해 주세요.'; last4El.focus(); return; }
   const body = {
     staffId: state.staffId, passcode: state.passcode,
-    uid: document.getElementById('cfgUid').value.trim(),
-    days: Number(document.getElementById('cfgDays').value),
-    staffName: document.getElementById('cfgStaffName').value.trim(),
+    displayName, phoneLast4,
+    staffName: adminDefaults.staffName || 'GSI 전담팀',
     kakao: document.getElementById('cfgKakao').value.trim(),
     tg: document.getElementById('cfgTg').value.trim(),
-    preset: document.getElementById('cfgPreset').value,
-    goalLots: Number(document.getElementById('cfgGoal').value),
-    curLots: Number(document.getElementById('cfgCurLots').value),
   };
   const r = await fetch('api/admin/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const d = await r.json();
-  if (!d.ok) { document.getElementById('shareUrlBox').textContent = '오류: ' + d.error; return; }
+  if (!d.ok) { share.textContent = '오류: ' + (d.error || ''); return; }
   const baseUrl = window.location.href.split('?')[0];
-  document.getElementById('shareUrlBox').textContent = `${baseUrl}?uid=${encodeURIComponent(d.item.uid)}`;
+  share.textContent = `등록 완료! 고객 전용 링크: ${baseUrl}?uid=${encodeURIComponent(d.item.uid)}`;
+  nameEl.value = '';
+  last4El.value = '';
+  cachedCustomers = [];
 }
 
 async function addNewPreset() {
@@ -2187,7 +2265,8 @@ async function addNewPreset() {
     document.getElementById('newIndName').value = '';
     await loadPresets();
     document.getElementById('presetSelect').value = d.item.id;
-    document.getElementById('cfgPreset').value = d.item.id;
+    const cps2 = document.getElementById('cfgPreset');
+    if (cps2) cps2.value = d.item.id;
     state.preset = d.item.id;
     renderChart();
     switchAdminTab('cust');
@@ -2195,6 +2274,17 @@ async function addNewPreset() {
 }
 
 let cachedCustomers = [];
+let custFilter = 'all';
+
+function escHtml(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function uidArg(uid) { return encodeURIComponent(String(uid || '')); }
+function custDisplayLabel(it) {
+  const nm = (it.displayName && String(it.displayName).trim()) ? String(it.displayName).trim() : it.uid;
+  return it.phoneLast4 ? `${nm} (${it.phoneLast4})` : nm;
+}
+function isVipCustomer(it) { return Number(it.curLots || 0) >= 100.0; }
 
 async function loadCustomerList() {
   const r = await fetch('api/admin/list', { headers: { 'X-Staff-Id': encodeURIComponent(state.staffId), 'X-Staff-Pass': state.passcode } });
@@ -2207,7 +2297,7 @@ async function loadCustomerList() {
     sel.style.display = 'block';
     const creators = [...new Set(cachedCustomers.map(x => x.createdBy || 'MASTER'))];
     const prev = sel.value;
-    sel.innerHTML = '<option value="">전체 담당자 보기</option>' + creators.map(c => `<option value="${c}">${c}</option>`).join('');
+    sel.innerHTML = '<option value="">전체 담당자 보기</option>' + creators.map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
     if (creators.includes(prev)) sel.value = prev;
   } else {
     sel.style.display = 'none';
@@ -2216,33 +2306,93 @@ async function loadCustomerList() {
   renderCustomerList();
 }
 
+function setCustFilter(f) { custFilter = f; renderCustomerList(); }
+
 function renderCustomerList() {
   const box = document.getElementById('custListBox');
-  const f = document.getElementById('custStaffFilter').value;
-  const list = f ? cachedCustomers.filter(x => (x.createdBy || 'MASTER') === f) : cachedCustomers;
-  if (!list.length) { box.textContent = '해당 조건의 고객이 없습니다.'; return; }
-  box.innerHTML = list.map((it, idx) => `
-    <div class="cust-row">
-      <div style="display:flex; justify-content:space-between;">
-        <strong>${it.uid} (${it.createdBy || it.staffName})</strong>
-        <span style="color:${it.active ? '#10b981' : '#f43f5e'};">${it.active ? '활성' : (it.locked ? '정지됨' : '만료')} · ${it.expiresAt}</span>
+  const chips = document.getElementById('custFilterChips');
+  const sel = document.getElementById('custStaffFilter');
+  const f = sel ? sel.value : '';
+  const byStaff = f ? cachedCustomers.filter(x => (x.createdBy || 'MASTER') === f) : cachedCustomers;
+
+  // 상단 필터 칩: 전체 | 활성 | 👑 VIP | 만료 (건수 배지 포함)
+  const counts = {
+    all: byStaff.length,
+    active: byStaff.filter(x => x.active).length,
+    vip: byStaff.filter(isVipCustomer).length,
+    expired: byStaff.filter(x => !x.active).length,
+  };
+  const chipDefs = [
+    ['all', `전체 ${counts.all}`, 'var(--text)'],
+    ['active', `활성 ${counts.active}`, 'var(--green)'],
+    ['vip', `👑 VIP ${counts.vip}`, 'var(--gold-strong)'],
+    ['expired', `만료 ${counts.expired}`, '#fda4af'],
+  ];
+  if (chips) {
+    chips.innerHTML = chipDefs.map(([key, label, col]) => {
+      const on = custFilter === key;
+      return `<button class="mini-btn" onclick="setCustFilter('${key}')" style="padding:6px 11px; border-radius:999px; font-size:11.5px; font-weight:800; color:${on ? 'var(--gold-strong)' : col}; ${on ? 'background:var(--gold-dim); border-color:var(--gold-border);' : ''}">${label}</button>`;
+    }).join('');
+  }
+
+  let list = byStaff;
+  if (custFilter === 'active') list = byStaff.filter(x => x.active);
+  else if (custFilter === 'vip') list = byStaff.filter(isVipCustomer);
+  else if (custFilter === 'expired') list = byStaff.filter(x => !x.active);
+  if (!list.length) {
+    box.innerHTML = '<div style="font-size:11.5px;color:var(--muted);padding:8px 2px;">해당 조건의 고객이 없습니다.</div>';
+    return;
+  }
+
+  // 👑 수정/삭제 컨트롤은 마스터(role === 'master') 화면에만 DOM 자체를 생성한다 (직원 화면 미노출)
+  const isMaster = state.role === 'master' && !state.uid;
+  box.innerHTML = list.map(it => {
+    const uidEnc = uidArg(it.uid);
+    const label = escHtml(custDisplayLabel(it));
+    const vip = isVipCustomer(it);
+    const statusTxt = it.active ? '활성' : (it.locked ? '정지' : '만료');
+    const statusCol = it.active ? '#10b981' : '#f43f5e';
+    const cur = Number(it.curLots || 0);
+    const masterBtns = isMaster ? `
+      <span class="badge gold" style="font-size:9.5px;">👑 관리자(마스터) 전용</span>
+      <button class="mini-btn" style="border-color:var(--gold-border); color:var(--gold-strong);" onclick="openEditCustomer(decodeURIComponent('${uidEnc}'))">✏️ 수정</button>
+      <button class="mini-btn" style="border-color:rgba(244,63,94,0.45); color:#fda4af;" onclick="deleteCustomer(decodeURIComponent('${uidEnc}'))">🗑️ 삭제</button>` : '';
+    return `
+    <div class="cust-row" data-uid="${escHtml(it.uid)}">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px; flex-wrap:wrap;">
+        <div style="min-width:0;">
+          <strong style="font-size:13.5px;">${label}</strong>
+          <div style="font-size:10.5px; color:${statusCol}; margin-top:2px; font-weight:700;">● ${statusTxt} · ${escHtml(it.expiresAt)}</div>
+          ${isMaster ? `<div style="font-size:9.5px; color:var(--muted); margin-top:1px; word-break:break-all;">uid: ${escHtml(it.uid)} · 담당: ${escHtml(it.createdBy || 'MASTER')}</div>` : ''}
+        </div>
+        <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
+          ${vip ? '<span class="badge gold" style="font-size:10px;">👑 VIP</span>' : ''}
+          ${masterBtns}
+        </div>
       </div>
-      <div style="display:flex; align-items:center; gap:6px; margin-top:6px;">
-        <span style="font-size:11px; color:var(--muted);">이번 달 누적</span>
-        <input type="number" step="0.1" min="0" id="lotIn_${idx}" value="${Number(it.curLots || 0).toFixed(1)}" style="width:76px; padding:4px 6px; font-size:12px; border-radius:6px; border:1px solid var(--border); background:var(--panel); color:var(--text);">
-        <span style="font-size:11px; color:var(--muted);">/ ${Number(it.goalLots || 100).toFixed(0)} Lot</span>
-        <button class="mini-btn" style="margin-left:auto; border-color:var(--gold-border); color:var(--gold-strong);" onclick="updateCustLots('${it.uid}', ${idx}, this)">💾 랏수 저장</button>
+      <div style="display:flex; align-items:center; gap:7px; flex-wrap:wrap; padding:7px 9px; border-radius:9px; background:rgba(0,0,0,0.25); border:1px solid var(--border);">
+        <span style="font-size:10px; color:var(--muted); font-weight:700;">누적 랏수 (읽기 전용)</span>
+        <strong style="font-size:13px; font-family:'JetBrains Mono',monospace; color:var(--text);">${cur.toFixed(1)}</strong>
+        <span style="font-size:11px; color:var(--muted);">/ 100 Lot</span>
+        <span style="margin-left:auto; font-size:9.5px; color:var(--gold-strong);">🔒 IB 자동 연동 · 수동 입력 불가</span>
       </div>
-      <div class="cust-actions">
-        <button class="mini-btn" onclick="toggleCust('${it.uid}','lock')">⛔ 정지</button>
-        <button class="mini-btn" onclick="toggleCust('${it.uid}','unlock')">✅ 해제</button>
-        <button class="mini-btn" onclick="toggleCust('${it.uid}','extend3')">+3일</button>
-        <button class="mini-btn" onclick="toggleCust('${it.uid}','extend7')">+7일</button>
-        <button class="mini-btn" onclick="toggleCust('${it.uid}','extend30')">+30일</button>
+      <div class="cust-actions" style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+        <button class="mini-btn" style="border-color:rgba(244,63,94,0.45); color:#fda4af;" onclick="toggleCust(decodeURIComponent('${uidEnc}'),'lock')">⛔ 정지</button>
+        <button class="mini-btn" style="border-color:rgba(16,185,129,0.4); color:var(--green);" onclick="toggleCust(decodeURIComponent('${uidEnc}'),'unlock')">✅ 해제</button>
+        <span style="margin-left:auto; font-size:9.5px; color:var(--muted);">고르면 바로 반영!</span>
+        <select aria-label="이용 기간 변경" onchange="changeCustPeriod(decodeURIComponent('${uidEnc}'), this)" style="padding:5px 8px; border-radius:8px; border:1px solid var(--gold-border); background:rgba(229,193,88,0.10); color:var(--gold-strong); font-size:11px; font-weight:800;">
+          <option value="">기간 변경 ▾</option>
+          <option value="1">1일</option>
+          <option value="3">3일</option>
+          <option value="7">7일</option>
+          <option value="14">14일</option>
+          <option value="30">30일</option>
+        </select>
       </div>
-    </div>
-  `).join('');
+    </div>`;
+  }).join('');
 }
+
 
 async function loadOverview() {
   const r = await fetch('api/master/overview', { headers: { 'X-Master-Pin': state.passcode } });
@@ -2284,25 +2434,86 @@ async function loadOverview() {
 }
 
 async function toggleCust(uid, action) {
-  await fetch('api/admin/toggle', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ staffId: state.staffId, passcode: state.passcode, uid, action }) });
+  const r = await fetch('api/admin/toggle', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ staffId: state.staffId, passcode: state.passcode, uid, action }) });
+  const d = await r.json().catch(() => ({ ok: false, error: '서버 응답 오류' }));
+  if (!d.ok) alert('처리 실패: ' + (d.error || ''));
   loadCustomerList();
 }
 
-async function updateCustLots(uid, idx, btn) {
-  const inp = document.getElementById('lotIn_' + idx);
-  if (!inp) return;
-  const curLots = Math.max(0, Number(inp.value) || 0);
-  const r = await fetch('api/admin/toggle', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ staffId: state.staffId, passcode: state.passcode, uid, action: 'set_lots', curLots })
-  });
-  const d = await r.json();
-  if (d.ok && btn) {
-    btn.textContent = '✓ 저장됨';
-    setTimeout(() => loadCustomerList(), 700);
+// 고객 목록 '기간 변경 ▾' (1/3/7/14/30일) — 고르면 별도 저장 버튼 없이 즉시 반영
+async function changeCustPeriod(uid, sel) {
+  const days = sel.value;
+  if (!days) return;
+  sel.disabled = true;
+  try {
+    const r = await fetch('api/admin/toggle', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ staffId: state.staffId, passcode: state.passcode, uid, action: 'set_days', days: Number(days) })
+    });
+    const d = await r.json();
+    if (!d.ok) { alert('기간 변경 실패: ' + (d.error || '')); sel.value = ''; sel.disabled = false; return; }
+  } catch (e) {
+    alert('기간 변경 실패: ' + (e.message || e));
+    sel.value = ''; sel.disabled = false; return;
   }
+  await loadCustomerList();
 }
+
+// 👑 관리자(마스터) 전용 — 고객 정보 수정 (uid 불변)
+function openEditCustomer(uid) {
+  if (state.role !== 'master' || state.uid) return;
+  const it = cachedCustomers.find(x => x.uid === uid);
+  if (!it) return;
+  document.getElementById('editUidTxt').textContent = it.uid;
+  document.getElementById('editDisplayName').value = it.displayName || '';
+  document.getElementById('editPhoneLast4').value = it.phoneLast4 || '';
+  document.getElementById('editIbEmail').value = it.ibEmail || '';
+  document.getElementById('editErr').textContent = '';
+  const modal = document.getElementById('custEditModal');
+  modal.dataset.uid = it.uid;
+  modal.classList.add('show');
+}
+function closeEditCustomer() { document.getElementById('custEditModal').classList.remove('show'); }
+
+async function saveEditCustomer() {
+  if (state.role !== 'master' || state.uid) return;
+  const modal = document.getElementById('custEditModal');
+  const uid = modal.dataset.uid || '';
+  const err = document.getElementById('editErr');
+  const displayName = document.getElementById('editDisplayName').value.trim();
+  const phoneLast4 = document.getElementById('editPhoneLast4').value.trim();
+  const ibEmail = document.getElementById('editIbEmail').value.trim();
+  if (!displayName) { err.textContent = '고객 이름을 입력해 주세요.'; return; }
+  if (phoneLast4 && !/^\d{4}$/.test(phoneLast4)) { err.textContent = '전화번호 뒷 4자리는 숫자 4자리여야 합니다.'; return; }
+  const r = await fetch('api/master/customer/update', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Master-Pin': state.passcode },
+    body: JSON.stringify({ uid, displayName, phoneLast4, ibEmail, masterPin: state.passcode, staffId: state.staffId, passcode: state.passcode })
+  });
+  const d = await r.json().catch(() => ({ ok: false, error: '서버 응답 오류' }));
+  if (!d.ok) { err.textContent = d.error || '수정 실패'; return; }
+  closeEditCustomer();
+  loadCustomerList();
+}
+
+// 👑 관리자(마스터) 전용 — 고객 삭제 (confirm() 2중 확인)
+async function deleteCustomer(uid) {
+  if (state.role !== 'master' || state.uid) return;
+  const it = cachedCustomers.find(x => x.uid === uid) || { uid };
+  const label = custDisplayLabel(it);
+  if (!confirm(`'${label}' 고객을 삭제할까요?\n삭제하면 기존 접속 링크(/?uid=...)가 즉시 차단됩니다.`)) return;
+  if (!confirm(`마지막 확인!\n'${label}' (${uid}) 고객을 완전히 삭제합니다.\n이 작업은 되돌릴 수 없습니다.`)) return;
+  const r = await fetch('api/master/customer/delete', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Master-Pin': state.passcode },
+    body: JSON.stringify({ uid, masterPin: state.passcode, staffId: state.staffId, passcode: state.passcode })
+  });
+  const d = await r.json().catch(() => ({ ok: false, error: '서버 응답 오류' }));
+  if (!d.ok) { alert('삭제 실패: ' + (d.error || '')); return; }
+  loadCustomerList();
+}
+
 
 async function issueStaffPass() {
   const r = await fetch('api/master/staff/issue', {
