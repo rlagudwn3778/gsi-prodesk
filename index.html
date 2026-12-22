@@ -568,6 +568,68 @@
   .preview-banner { display: none; position: sticky; top: 0; z-index: 60; max-width: 520px; margin: 0 auto 8px; padding: 7px 12px; border-radius: 10px; background: linear-gradient(135deg, rgba(246,216,120,0.16), rgba(212,175,55,0.08)); border: 1px solid var(--gold-border); color: var(--gold-strong); font-size: 11px; font-weight: 800; letter-spacing: -0.1px; text-align: center; backdrop-filter: blur(6px); }
   .preview-mode .preview-banner { display: flex; align-items: center; justify-content: center; gap: 6px; }
   .preview-banner .pv-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold-strong); box-shadow: 0 0 6px rgba(246,216,120,0.8); flex-shrink: 0; }
+  /* ===== 고객 전용 상단 등급·월간 유지량 카드 (/?uid= 고객 화면 · 헤더 바로 아래) ===== */
+  .cust-grade-card {
+    position: relative; overflow: hidden; border-radius: 16px; padding: 14px 15px 15px;
+    background: linear-gradient(135deg, rgba(229,193,88,0.14), rgba(13,19,32,0.94) 46%, rgba(229,193,88,0.07));
+    border: 1px solid var(--gold-border);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.38), inset 0 1px 0 rgba(255,255,255,0.04);
+  }
+  .cust-grade-card[hidden] { display: none !important; }
+  .cust-grade-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .cust-grade-lbl { font-size: 12px; font-weight: 800; color: var(--gold-strong); letter-spacing: 0.2px; }
+  .cust-grade-vip-badge {
+    display: none; align-items: center; gap: 4px; padding: 4px 12px; border-radius: 999px;
+    font-size: 12.5px; font-weight: 900; letter-spacing: 0.5px; color: #2a1c00;
+    background: linear-gradient(135deg, #fff3b0 0%, #f6d878 30%, #d4af37 65%, #fff3b0 100%);
+    background-size: 220% 100%; border: 1px solid rgba(255,255,255,0.75);
+    box-shadow: 0 0 14px rgba(246,216,120,0.55), inset 0 1px 0 rgba(255,255,255,0.65);
+    animation: custVipShimmer 2.8s linear infinite;
+  }
+  .cust-grade-lots { display: flex; align-items: baseline; gap: 7px; margin-top: 9px; flex-wrap: wrap; }
+  .cust-grade-lots .k { font-size: 11.5px; color: var(--muted); font-weight: 700; }
+  .cust-grade-lots .v { font-family: 'JetBrains Mono', monospace; font-size: 19px; font-weight: 800; color: var(--gold-strong); line-height: 1.1; }
+  .cust-grade-track {
+    margin-top: 9px; height: 10px; border-radius: 999px; overflow: hidden;
+    background: rgba(0,0,0,0.45); border: 1px solid rgba(229,193,88,0.24);
+  }
+  .cust-grade-fill {
+    height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(90deg, rgba(229,193,88,0.55), var(--gold-strong));
+    transition: width 0.7s ease;
+  }
+  /* 👑 VIP 프리미엄 골드 카드 (cur_lots >= 100.0) */
+  .cust-grade-card.vip {
+    border: 2px solid transparent;
+    background:
+      linear-gradient(140deg, #1b1405 0%, #2d2208 42%, #151007 100%) padding-box,
+      linear-gradient(120deg, #8a6a1a 0%, #f6d878 22%, #fff6c2 38%, #d4af37 55%, #8a6a1a 78%, #f6d878 100%) border-box;
+    background-size: auto, 300% 100%;
+    box-shadow: 0 0 0 1px rgba(246,216,120,0.28), 0 6px 26px rgba(212,175,55,0.34), 0 0 24px rgba(246,216,120,0.22), inset 0 0 30px rgba(246,216,120,0.12);
+    animation: custVipBorder 4s linear infinite, custVipGlow 2.4s ease-in-out infinite;
+  }
+  .cust-grade-card.vip::before {
+    content: ''; position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(115deg, transparent 22%, rgba(255,246,194,0.24) 45%, rgba(255,255,255,0.07) 52%, transparent 72%);
+    transform: translateX(-120%); animation: custVipSheen 3.2s ease-in-out infinite;
+  }
+  .cust-grade-card.vip .cust-grade-vip-badge { display: inline-flex; }
+  .cust-grade-card.vip .cust-grade-lbl { color: #ffe9a3; font-size: 12.5px; text-shadow: 0 0 8px rgba(246,216,120,0.45); }
+  .cust-grade-card.vip .cust-grade-lots .k { color: #e8d28a; }
+  .cust-grade-card.vip .cust-grade-lots .v { font-size: 23px; color: #ffe9a3; text-shadow: 0 0 12px rgba(246,216,120,0.55); }
+  .cust-grade-card.vip .cust-grade-track { border-color: rgba(246,216,120,0.5); box-shadow: inset 0 0 8px rgba(246,216,120,0.28); }
+  .cust-grade-card.vip .cust-grade-fill {
+    background: linear-gradient(90deg, #d4af37 0%, #fff3b0 45%, #f6d878 70%, #ffe9a3 100%);
+    background-size: 200% 100%; animation: custVipShimmer 2.2s linear infinite;
+    box-shadow: 0 0 12px rgba(246,216,120,0.8);
+  }
+  @keyframes custVipShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+  @keyframes custVipBorder { 0% { background-position: 0 0, 0% 50%; } 100% { background-position: 0 0, 300% 50%; } }
+  @keyframes custVipSheen { 0% { transform: translateX(-120%); } 55%, 100% { transform: translateX(120%); } }
+  @keyframes custVipGlow {
+    0%, 100% { box-shadow: 0 0 0 1px rgba(246,216,120,0.28), 0 6px 26px rgba(212,175,55,0.34), 0 0 24px rgba(246,216,120,0.22), inset 0 0 30px rgba(246,216,120,0.12); }
+    50% { box-shadow: 0 0 0 1px rgba(255,246,194,0.5), 0 8px 32px rgba(212,175,55,0.5), 0 0 38px rgba(246,216,120,0.38), inset 0 0 36px rgba(246,216,120,0.2); }
+  }
 </style>
 </head>
 <body>
@@ -615,6 +677,19 @@
     </div>
   </div>
 
+  <!-- ===== 고객 전용 상단 등급·월간 유지량 카드 (/?uid= 고객 화면 · 헤더 바로 아래 · 탭 전환 위) ===== -->
+  <div class="cust-grade-card" id="custGradeCard" hidden>
+    <div class="cust-grade-top">
+      <span class="cust-grade-lbl" id="custGradeLabel">현재 회원 상태</span>
+      <span class="cust-grade-vip-badge" id="custGradeVipBadge">👑 VIP</span>
+    </div>
+    <div class="cust-grade-lots">
+      <span class="k">월간 유지량</span>
+      <span class="v" id="custGradeLotsVal">--</span>
+    </div>
+    <div class="cust-grade-track"><div class="cust-grade-fill" id="custGradeFill" style="width:0%;"></div></div>
+  </div>
+
   <!-- ===== MASTER-ONLY CATEGORY TABS & HIDDEN RADAR (로그인 role==='master' 일 때만 표시) ===== -->
   <div class="seg-row cat-tabs" id="masterCatTabs" hidden>
     <button class="seg-btn active" id="catFuturesBtn" onclick="switchCatTab('futures')">해외선물</button>
@@ -631,8 +706,8 @@
       </div>
       <div class="quest-bar" id="radarQuestBar">
         <button class="quest-btn" id="radarQuestLv1" onclick="setRadarLevel('Lv.1')"><span class="lv">회원</span><span class="nm">신청하면 열림</span></button>
-        <button class="quest-btn" id="radarQuestLv2" onclick="setRadarLevel('Lv.2')"><span class="lv">거래회원</span><span class="nm">$300 입금 · 14일</span></button>
-        <button class="quest-btn" id="radarQuestLv3" onclick="setRadarLevel('Lv.3')"><span class="lv">VIP</span><span class="nm">월 100랏 · 30일</span></button>
+        <button class="quest-btn" id="radarQuestLv2" onclick="setRadarLevel('Lv.2')"><span class="lv">거래회원</span><span class="nm">거래 시작 회원 · 담당자 문의</span></button>
+        <button class="quest-btn" id="radarQuestLv3" onclick="setRadarLevel('Lv.3')"><span class="lv">VIP</span><span class="nm">핵심 우수 회원 · 담당자 문의</span></button>
       </div>
       <div class="quest-info" id="radarQuestInfo"></div>
       <div class="quest-limit" id="radarQuestLimit"><span>📝 내 보유 종목 질문 한도 확인 중...</span></div>
@@ -888,7 +963,7 @@
     <div style="margin-top:7px; font-size:10.5px; color:var(--muted); line-height:1.4;">※ 위 수치는 설정된 손익비 기준 시뮬레이션 참고치이며, 실제 시장 변동성에 따라 손익 결과는 달라질 수 있습니다. 모든 매매 판단과 최종 투자 책임은 본인에게 있습니다.</div>
   </div>
 
-  <div class="card">
+  <div class="card" id="lotCardBottom">
     <div class="card-hd">
       <div class="card-title">🏆 월간 Pro-Desk 유지 거래량</div>
       <span class="badge gold" id="lotStatus">유지 확인 중</span>
@@ -2166,11 +2241,29 @@ function renderRsi(rArr, stepX) {
 }
 
 function updateLotsUI() {
-  const pct = Math.min(100, (state.curLots / Math.max(1, state.goalLots)) * 100);
-  document.getElementById('curLotsTxt').textContent = state.curLots.toFixed(1);
-  document.getElementById('goalLotsTxt').textContent = state.goalLots.toFixed(1);
+  const goal = Math.max(1, Number(state.goalLots) || 100);
+  const cur = Number(state.curLots) || 0;
+  const pct = Math.min(100, (cur / goal) * 100);
+  const isVip = cur >= 100.0;
+  document.getElementById('curLotsTxt').textContent = cur.toFixed(1);
+  document.getElementById('goalLotsTxt').textContent = goal.toFixed(1);
   document.getElementById('progFill').style.width = pct + '%';
-  document.getElementById('lotStatus').textContent = state.curLots >= state.goalLots ? '목표 달성 · VIP' : `목표까지 ${(state.goalLots - state.curLots).toFixed(1)} Lot`;
+  document.getElementById('lotStatus').textContent = isVip ? '목표 달성 · VIP' : `목표까지 ${(goal - cur).toFixed(1)} Lot`;
+  // 고객 화면(/?uid=) 전용: 헤더 바로 아래 상단 등급·월간 유지량 카드 (하단 중복 카드는 숨김)
+  const isCustomer = !!state.uid;
+  const gradeCard = document.getElementById('custGradeCard');
+  const bottomCard = document.getElementById('lotCardBottom');
+  if (bottomCard) bottomCard.style.display = isCustomer ? 'none' : '';
+  if (gradeCard) {
+    gradeCard.hidden = !isCustomer;
+    if (isCustomer) {
+      gradeCard.classList.toggle('vip', isVip);
+      const val = document.getElementById('custGradeLotsVal');
+      if (val) val.textContent = `${cur.toFixed(1)} / ${Math.round(goal)} Lot`;
+      const fill = document.getElementById('custGradeFill');
+      if (fill) fill.style.width = (isVip ? 100 : pct) + '%';
+    }
+  }
 }
 
 function openStaffModal() {
@@ -2979,11 +3072,11 @@ const RADAR_LEVEL_ORDER = ['Lv.1', 'Lv.2', 'Lv.3'];
 const RADAR_LEVELS = {
   'Lv.1': { name: '회원', when: '신청하면 열림', limit: 1, next: 'Lv.2',
     now: '오늘 TOP 3 중 1위 1종목 공개 (2·3위 잠금) · 질문 하루 1번', nextGuide: '첫 입금하면 핸드폰 실시간 알림 ON·질문 하루 2번 열림' },
-  'Lv.2': { name: '거래회원', when: '$300 입금 · 14일', limit: 2, next: 'Lv.3',
+  'Lv.2': { name: '거래회원', when: '거래 시작 회원 · 담당자 문의', limit: 2, next: 'Lv.3',
     now: '오늘 TOP 3 중 1위 1종목 공개 (2·3위 잠금) + 핸드폰 실시간 알림 ON · 질문 하루 2번', nextGuide: 'VIP 되면 TOP 3 전체 공개·이중 알림 + 해외선물 VIP 특혜 3종까지 열림' },
-  'Lv.3': { name: 'VIP', when: '월 100랏 · 30일', limit: 3, next: '',
+  'Lv.3': { name: 'VIP', when: '핵심 우수 회원 · 담당자 문의', limit: 3, next: '',
     now: '오늘 TOP 3 전체 공개 · 이중 알림 · 질문 하루 3번',
-    perks: ['해외선물 전 종목 · 전 분봉 30일 무제한', 'VIP 1:1 포지션 진단 최우선 회신', '대형 지표(CPI·고용·FOMC) 직전 사전 시나리오 경보'],
+    perks: ['해외선물 전 종목 · 전 분봉 무제한', 'VIP 1:1 포지션 진단 최우선 회신', '대형 지표(CPI·고용·FOMC) 직전 사전 시나리오 경보'],
     nextGuide: '최고 등급이에요 · 전부 열려 있어요' },
 };
 
