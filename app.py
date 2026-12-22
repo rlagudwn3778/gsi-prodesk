@@ -3359,7 +3359,13 @@ RADAR_QUEST = [
      "benefit": "오늘 TOP 3 중 1위 1종목 완전 공개 (2·3위 잠금) + 핸드폰 실시간 알림 ON · 방향성 브리핑 1일 2건",
      "next": "Lv.3", "nextCondition": "월 100랏 · 30일"},
     {"id": "Lv.3", "name": "VIP", "condition": "월 100랏 · 30일", "reportLimit": 3,
-     "benefit": "오늘 TOP 3 전체 종목 완전 공개 · 장전·장마감 이중 알림 · 방향성 브리핑 1일 3건",
+     "benefit": "오늘 TOP 3 전체 종목 완전 공개 · 장전·장마감 이중 알림 · 방향성 브리핑 1일 3건 · 해외선물 전 종목 · 전 분봉 30일 무제한 · VIP 1:1 포지션 진단 최우선 회신 · 대형 지표(CPI·고용·FOMC) 직전 사전 시나리오 경보",
+     "benefits": [
+         "주식·코인: 오늘 TOP 3 전체 종목 완전 공개 · 장전·장마감 이중 알림 · 방향성 브리핑 1일 3건",
+         "해외선물 전 종목 · 전 분봉 30일 무제한",
+         "VIP 1:1 포지션 진단 최우선 회신",
+         "대형 지표(CPI·고용·FOMC) 직전 사전 시나리오 경보",
+     ],
      "next": "", "nextCondition": ""},
 ]
 RADAR_QUEST_BY_ID = {q["id"]: q for q in RADAR_QUEST}

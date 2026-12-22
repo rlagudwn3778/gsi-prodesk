@@ -435,6 +435,8 @@
   .quest-info b { color: var(--gold-strong); font-weight: 800; }
   .quest-info .q-line { display: block; }
   .quest-info .q-next { color: var(--gold-strong); font-weight: 700; margin-top: 2px; display: block; }
+  .quest-info .q-perks { display: block; margin-top: 4px; padding-top: 4px; border-top: 1px dashed var(--border); color: var(--gold-strong); font-weight: 700; }
+  .quest-info .q-perks i { font-style: normal; display: block; font-weight: 600; color: var(--text); }
   .quest-limit { margin-top: 5px; padding: 5px 9px; border-radius: 10px; background: var(--gold-dim); border: 1px solid var(--gold-border); font-size: 11.5px; color: var(--text); display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; align-items: center; }
   .quest-limit b { color: var(--gold-strong); font-family: inherit; font-weight: 800; }
   .quest-limit b.used-up { color: var(--red); }
@@ -2767,9 +2769,11 @@ const RADAR_LEVELS = {
   'Lv.1': { name: '회원', when: '신청하면 열림', limit: 1, next: 'Lv.2',
     now: '오늘 TOP 3 중 1위 1종목 공개 (2·3위 잠금) · 질문 하루 1번', nextGuide: '첫 입금하면 핸드폰 실시간 알림 ON·질문 하루 2번 열림' },
   'Lv.2': { name: '거래회원', when: '$300 입금 · 14일', limit: 2, next: 'Lv.3',
-    now: '오늘 TOP 3 중 1위 1종목 공개 (2·3위 잠금) + 핸드폰 실시간 알림 ON · 질문 하루 2번', nextGuide: 'VIP 되면 TOP 3 전체 공개·이중 알림까지 열림' },
+    now: '오늘 TOP 3 중 1위 1종목 공개 (2·3위 잠금) + 핸드폰 실시간 알림 ON · 질문 하루 2번', nextGuide: 'VIP 되면 TOP 3 전체 공개·이중 알림 + 해외선물 VIP 특혜 3종까지 열림' },
   'Lv.3': { name: 'VIP', when: '월 100랏 · 30일', limit: 3, next: '',
-    now: '오늘 TOP 3 전체 공개 · 이중 알림 · 질문 하루 3번', nextGuide: '최고 등급이에요 · 전부 열려 있어요' },
+    now: '오늘 TOP 3 전체 공개 · 이중 알림 · 질문 하루 3번',
+    perks: ['해외선물 전 종목 · 전 분봉 30일 무제한', 'VIP 1:1 포지션 진단 최우선 회신', '대형 지표(CPI·고용·FOMC) 직전 사전 시나리오 경보'],
+    nextGuide: '최고 등급이에요 · 전부 열려 있어요' },
 };
 
 // 레벨 값 정규화: Lv.1(회원)~Lv.3(VIP), 0·잘못된 값은 회원(Lv.1)으로 클램프
@@ -3193,7 +3197,10 @@ function renderRadarQuest() {
     const nextHtml = nextLv
       ? `<span class="q-next">➡️ 다음 단계(${radarEsc(nextLv.name)}): ${radarEsc(lv.nextGuide)}</span>`
       : `<span class="q-next">🏆 ${radarEsc(lv.nextGuide)}</span>`;
-    info.innerHTML = `<span class="q-line">✅ 지금 열리는 것: <b>${radarEsc(lv.now)}</b></span>` + nextHtml;
+    const perksHtml = (lv.perks && lv.perks.length)
+      ? `<span class="q-perks">🎁 해외선물 VIP 특혜 (${lv.perks.length}종)${lv.perks.map(p => `<i>• ${radarEsc(p)}</i>`).join('')}</span>`
+      : '';
+    info.innerHTML = `<span class="q-line">✅ 지금 열리는 것: <b>${radarEsc(lv.now)}</b></span>` + perksHtml + nextHtml;
   }
   const used = Number((state.radarReports && state.radarReports.todayCount) || 0);
   const limitEl = document.getElementById('radarQuestLimit');
