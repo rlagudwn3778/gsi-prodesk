@@ -181,6 +181,7 @@ def get_db():
             enabled INTEGER NOT NULL DEFAULT 1,
             kr_enabled INTEGER NOT NULL DEFAULT 1,
             coin_enabled INTEGER NOT NULL DEFAULT 1,
+            futures_enabled INTEGER NOT NULL DEFAULT 1,
             created_at TEXT NOT NULL
         )
         """
@@ -190,6 +191,8 @@ def get_db():
         conn.execute("ALTER TABLE push_subscriptions ADD COLUMN kr_enabled INTEGER NOT NULL DEFAULT 1")
     if "coin_enabled" not in pscols:
         conn.execute("ALTER TABLE push_subscriptions ADD COLUMN coin_enabled INTEGER NOT NULL DEFAULT 1")
+    if "futures_enabled" not in pscols:
+        conn.execute("ALTER TABLE push_subscriptions ADD COLUMN futures_enabled INTEGER NOT NULL DEFAULT 1")
     # 마스터 레이더 일일 고정 픽 (하루 1회·시장별 스냅샷, 이후 재스캔 교체 없음)
     conn.execute(
         """
@@ -1193,15 +1196,16 @@ def push_subscribe():
     conn = get_db()
     conn.execute(
         """
-        INSERT INTO push_subscriptions (actor, endpoint, sub_json, sym, tf, preset, enabled, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, 1, ?)
+        INSERT INTO push_subscriptions (actor, endpoint, sub_json, sym, tf, preset, enabled, futures_enabled, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, 1, 1, ?)
         ON CONFLICT(endpoint) DO UPDATE SET
             actor=excluded.actor,
             sub_json=excluded.sub_json,
             sym=excluded.sym,
             tf=excluded.tf,
             preset=excluded.preset,
-            enabled=1
+            enabled=1,
+            futures_enabled=1
         """,
         (actor, endpoint, json.dumps(sub, ensure_ascii=False), sym, tf, preset, now_str),
     )
@@ -1212,19 +1216,53 @@ def push_subscribe():
 
 @app.post("/api/push/unsubscribe")
 def push_unsubscribe():
+    """기기 알림 해제. 마스터 기기에서 국내주식/코인 알림이 켜져 있으면
+    해외선물 알림(futures_enabled)만 끄고 구독(enabled)은 유지한다.
+    (scope='all' 명시 또는 일반 직원·고객은 기존처럼 enabled=0 전체 해제)
+    """
     actor = _resolve_push_actor()
     if not actor:
         return jsonify(ok=False, error="권한이 없습니다."), 403
     data = request.get_json(silent=True) or {}
     endpoint = (data.get("endpoint") or "").strip()
+    scope = str(data.get("scope") or "").strip().lower()
     conn = get_db()
-    if endpoint:
-        conn.execute("UPDATE push_subscriptions SET enabled=0 WHERE endpoint=?", (endpoint,))
-    else:
-        conn.execute("UPDATE push_subscriptions SET enabled=0 WHERE actor=?", (actor,))
-    conn.commit()
-    conn.close()
-    return jsonify(ok=True)
+    futures_only = False
+    try:
+        if scope == "all":
+            if endpoint:
+                conn.execute("UPDATE push_subscriptions SET enabled=0, futures_enabled=0 WHERE endpoint=?", (endpoint,))
+            else:
+                conn.execute("UPDATE push_subscriptions SET enabled=0, futures_enabled=0 WHERE actor=?", (actor,))
+        elif endpoint:
+            row = conn.execute(
+                "SELECT id, actor, COALESCE(kr_enabled,1) AS kr_enabled, COALESCE(coin_enabled,1) AS coin_enabled "
+                "FROM push_subscriptions WHERE endpoint=?",
+                (endpoint,),
+            ).fetchone()
+            if row is not None and row["actor"] == "MASTER" and (row["kr_enabled"] == 1 or row["coin_enabled"] == 1):
+                # 마스터 국내주식·코인 알림은 계속 발송되도록 구독은 살리고 해외선물만 끔
+                conn.execute("UPDATE push_subscriptions SET futures_enabled=0 WHERE id=?", (row["id"],))
+                futures_only = True
+            elif row is not None:
+                conn.execute("UPDATE push_subscriptions SET enabled=0 WHERE id=?", (row["id"],))
+        else:
+            if actor == "MASTER":
+                cur = conn.execute(
+                    "UPDATE push_subscriptions SET futures_enabled=0 WHERE actor='MASTER' AND enabled=1 "
+                    "AND (COALESCE(kr_enabled,1)=1 OR COALESCE(coin_enabled,1)=1)"
+                )
+                futures_only = cur.rowcount > 0
+                conn.execute(
+                    "UPDATE push_subscriptions SET enabled=0 WHERE actor='MASTER' AND enabled=1 "
+                    "AND COALESCE(kr_enabled,1)=0 AND COALESCE(coin_enabled,1)=0"
+                )
+            else:
+                conn.execute("UPDATE push_subscriptions SET enabled=0 WHERE actor=?", (actor,))
+        conn.commit()
+    finally:
+        conn.close()
+    return jsonify(ok=True, futuresOnly=futures_only, keptSubscription=futures_only)
 
 
 @app.post("/api/push/test")
@@ -1579,6 +1617,10 @@ def _detect_latest_signal(qdata, preset, custom_map=None):
     return None
 
 
+# 해외선물 타점 푸시 대상: enabled=1 이고 기기별 해외선물 알림(futures_enabled)이 켜진 구독만
+FUTURES_PUSH_SUBS_SQL = "SELECT * FROM push_subscriptions WHERE enabled=1 AND COALESCE(futures_enabled,1)=1"
+
+
 def _push_watcher_loop():
     time.sleep(15)
     port = int(os.environ.get("PORT", 8080))
@@ -1586,7 +1628,7 @@ def _push_watcher_loop():
     while True:
         try:
             conn = get_db()
-            subs = conn.execute("SELECT * FROM push_subscriptions WHERE enabled=1").fetchall()
+            subs = conn.execute(FUTURES_PUSH_SUBS_SQL).fetchall()
             preset_rows = conn.execute("SELECT * FROM presets").fetchall()
             conn.close()
             custom_map = {}
@@ -3503,16 +3545,31 @@ def master_push_prefs_post():
         if row is not None:
             if row["actor"] != "MASTER":
                 return jsonify(ok=False, error="마스터 계정의 알림 기기만 설정할 수 있습니다."), 403
+            # 국내주식/코인 중 하나라도 켜는 저장이면, 이전에 전체 해제(enabled=0)된 기기도 되살림.
+            # 해외선물 설정(futures_enabled)은 건드리지 않는다.
+            revive = bool(kr_new or coin_new)
             if sub.get("endpoint"):
-                conn.execute(
-                    "UPDATE push_subscriptions SET sub_json=?, kr_enabled=?, coin_enabled=?, enabled=1 WHERE id=?",
-                    (json.dumps(sub, ensure_ascii=False), kr_new, coin_new, row["id"]),
-                )
+                if revive:
+                    conn.execute(
+                        "UPDATE push_subscriptions SET sub_json=?, kr_enabled=?, coin_enabled=?, enabled=1 WHERE id=?",
+                        (json.dumps(sub, ensure_ascii=False), kr_new, coin_new, row["id"]),
+                    )
+                else:
+                    conn.execute(
+                        "UPDATE push_subscriptions SET sub_json=?, kr_enabled=?, coin_enabled=? WHERE id=?",
+                        (json.dumps(sub, ensure_ascii=False), kr_new, coin_new, row["id"]),
+                    )
             else:
-                conn.execute(
-                    "UPDATE push_subscriptions SET kr_enabled=?, coin_enabled=?, enabled=1 WHERE id=?",
-                    (kr_new, coin_new, row["id"]),
-                )
+                if revive:
+                    conn.execute(
+                        "UPDATE push_subscriptions SET kr_enabled=?, coin_enabled=?, enabled=1 WHERE id=?",
+                        (kr_new, coin_new, row["id"]),
+                    )
+                else:
+                    conn.execute(
+                        "UPDATE push_subscriptions SET kr_enabled=?, coin_enabled=? WHERE id=?",
+                        (kr_new, coin_new, row["id"]),
+                    )
         else:
             if not sub.get("endpoint"):
                 return jsonify(ok=False, error="먼저 이 기기를 알림 기기로 등록해 주세요. (구독 정보 없음)"), 400
