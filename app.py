@@ -2912,6 +2912,81 @@ def master_radar_notify_test():
     )
 
 
+@app.post("/api/master/radar/alert/push")
+def master_radar_alert_push():
+    """마스터 전용 동시 알림: 웹푸시(actor='MASTER' 기기 전체) + 캡틴 텔레그램.
+    요청 하나로 두 알림을 함께 발송한다. (기존 UI·기능 변경 없음, 순수 추가)
+    body: title(필수), body(필수), url, tag, sendTelegram, telegramText
+    """
+    denied = _radar_guard()
+    if denied:
+        return denied
+    data = request.get_json(silent=True) or {}
+    title = str(data.get("title") or "").strip()[:120]
+    body = str(data.get("body") or "").strip()
+    if not title or not body:
+        return jsonify(ok=False, error="title과 body는 필수입니다."), 400
+    url = str(data.get("url") or "/").strip() or "/"
+    tag = str(data.get("tag") or "gsi-radar-top3").strip()[:120] or "gsi-radar-top3"
+    push_body = body[:160]
+    tg_body = body[:1000]
+    send_tg_raw = data.get("sendTelegram", True)
+    if isinstance(send_tg_raw, str):
+        send_tg = send_tg_raw.strip().lower() not in ("0", "false", "no", "off", "")
+    else:
+        send_tg = bool(send_tg_raw)
+    tg_text_raw = data.get("telegramText")
+    if isinstance(tg_text_raw, str) and tg_text_raw.strip():
+        tg_text = tg_text_raw.strip()[:4000]
+    else:
+        tg_text = f"{title}\n\n{tg_body}"
+
+    out = {"pushAttempted": 0, "pushSent": 0, "pushFailed": 0, "pushReason": ""}
+    conn = get_db()
+    try:
+        subs = conn.execute("SELECT * FROM push_subscriptions WHERE actor='MASTER' AND enabled=1").fetchall()
+    finally:
+        conn.close()
+    if not subs:
+        out["pushReason"] = "구독된 마스터 기기 없음"
+    for sub in subs:
+        out["pushAttempted"] += 1
+        try:
+            ok_push, err = send_web_push(sub["sub_json"], title, push_body, url=url, tag=tag)
+        except Exception:
+            ok_push, err = False, (None, "exception")
+        if ok_push:
+            out["pushSent"] += 1
+        else:
+            out["pushFailed"] += 1
+            if err and err[0] in (404, 410):
+                c2 = get_db()
+                c2.execute("DELETE FROM push_subscriptions WHERE id=?", (sub["id"],))
+                c2.commit()
+                c2.close()
+    if out["pushSent"] == 0 and out["pushFailed"] > 0:
+        out["pushReason"] = "마스터 기기 웹푸시 전송 실패"
+
+    telegram_notified = False
+    telegram_reason = "sendTelegram=false"
+    if send_tg:
+        try:
+            telegram_notified, telegram_reason = _master_telegram_send(tg_text)
+        except Exception:
+            telegram_notified, telegram_reason = False, "telegram exception"
+
+    return jsonify(
+        ok=True,
+        pushAttempted=out["pushAttempted"],
+        pushSent=out["pushSent"],
+        pushFailed=out["pushFailed"],
+        pushReason=out["pushReason"],
+        telegramNotified=telegram_notified,
+        telegramReason=telegram_reason,
+        masterPushDevices=_master_push_devices_count(),
+    )
+
+
 @app.post("/api/master/radar/report")
 def master_radar_report_create():
     denied = _radar_guard()
