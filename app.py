@@ -13,7 +13,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from html import escape as html_escape
 from urllib.parse import quote as url_quote, unquote
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, abort, jsonify, request, send_from_directory
 import requests
 
 app = Flask(__name__, static_folder=".")
@@ -385,6 +385,20 @@ def short_apply_tg():
     return _short_apply_redirect("tg")
 
 
+# 동적 단축 유입 링크: /<channel>/<tag> (예: /yt/sm · /yt/sm-01 · /ig/ch-02 · /blog/sy-03)
+# channel 이 yt·ig·blog·tg 이고 tag 가 [A-Za-z0-9_-]{1,24} 일 때만 /apply?src=<channel>-<tag> 로 302.
+# 그 외는 404 (기존 /yt·/ig·/blog·/tg 및 다른 모든 라우트 무충돌).
+SHORT_APPLY_TAG_RE = re.compile(r"^[a-zA-Z0-9_-]{1,24}$")
+
+
+@app.get("/<channel>/<tag>")
+def short_apply_dynamic(channel, tag):
+    ch = (channel or "").lower()
+    if ch in SHORT_APPLY_CODES and SHORT_APPLY_TAG_RE.fullmatch(tag or ""):
+        return _short_apply_redirect(ch + "-" + tag.lower())
+    abort(404)
+
+
 # /api/apply source 정규화: 영문 별칭 → 기존 한글 유입 채널명 (미매핑 값은 그대로 유지)
 APPLY_SOURCE_ALIASES = {
     "yt": "유튜브",
@@ -400,9 +414,31 @@ APPLY_SOURCE_ALIASES = {
 }
 
 
+# 직원 코드 → 한글명 (영상 제작 직원 3명: 승민 · 치현 · 소영)
+APPLY_SOURCE_STAFF = {
+    "sm": "승민",
+    "ch": "치현",
+    "sy": "소영",
+}
+
+
 def normalize_apply_source(raw):
     s = (raw or "").strip()[:60]
-    return APPLY_SOURCE_ALIASES.get(s.lower(), s)
+    low = s.lower()
+    if low in APPLY_SOURCE_ALIASES:
+        return APPLY_SOURCE_ALIASES[low]
+    # <channel>-<rest> · <channel>_<rest> 동적 태그: yt-sm-01 → 유튜브-승민-01, yt-new1-05 → 유튜브-new1-05
+    m = re.match(r"^([A-Za-z0-9]+)[-_](.+)$", s)
+    if m:
+        ch = APPLY_SOURCE_ALIASES.get(m.group(1).lower())
+        if ch:
+            rest = m.group(2)
+            rm = re.match(r"^([A-Za-z0-9]+)(.*)$", rest)
+            staff = APPLY_SOURCE_STAFF.get(rm.group(1).lower()) if rm else None
+            if staff:
+                return ch + "-" + staff + rm.group(2)
+            return ch + "-" + rest
+    return s
 
 
 def get_client_ip():
