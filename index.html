@@ -488,10 +488,50 @@
   .rep-alert-msg { margin-top: 7px; padding: 8px 10px; border-radius: 9px; font-size: 11px; font-weight: 700; line-height: 1.5; background: rgba(255,255,255,0.04); border: 1px solid var(--border); color: var(--muted); }
   .rep-alert-msg.ok { background: var(--green-dim); border-color: rgba(16,185,129,0.35); color: #6ee7b7; }
   .rep-alert-msg.err { background: var(--red-dim); border-color: rgba(244,63,94,0.35); color: #fda4af; }
+  /* ===== 마스터 전용 알림함(📬) + 빨간 ! 미확인 배지 ===== */
+  #masterInboxBtn { position: relative; }
+  .mi-badge {
+    position: absolute; top: -8px; right: -8px; min-width: 19px; height: 19px; padding: 0 4px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: linear-gradient(180deg, #ff5252 0%, #dc1c1c 100%);
+    color: #fff; font-size: 13px; font-weight: 900; line-height: 1; font-style: normal;
+    border-radius: 8px 8px 8px 2px; border: 1.5px solid #140a0a;
+    box-shadow: 0 1px 5px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.35);
+    pointer-events: none; z-index: 3;
+  }
+  .mi-badge[hidden] { display: none !important; }
+  @media (max-width: 470px) {
+    #masterInboxBtn { padding: 5px 6px !important; }
+    #masterInboxBtn .mi-btn-label { display: none; }
+  }
+  .mi-tabs { display: flex; gap: 5px; }
+  .mi-tab { position: relative; flex: 1; padding: 7px 4px; border-radius: 9px; border: 1px solid var(--border); background: rgba(255,255,255,0.03); color: var(--muted); font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+  .mi-tab.active { background: var(--gold-dim); color: var(--gold-strong); border-color: var(--gold-border); }
+  .mi-tab-dot {
+    position: absolute; top: -6px; right: -4px; min-width: 15px; height: 15px; padding: 0 3px;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: linear-gradient(180deg, #ff5252 0%, #dc1c1c 100%); color: #fff; font-size: 11px; font-weight: 900; line-height: 1; font-style: normal;
+    border-radius: 6px 6px 6px 1px; border: 1.2px solid #140a0a; box-shadow: 0 1px 3px rgba(0,0,0,0.6); pointer-events: none;
+  }
+  .mi-tab-dot[hidden] { display: none !important; }
+  .mi-list { display: flex; flex-direction: column; gap: 7px; }
+  .mi-card { padding: 10px 11px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--border); cursor: pointer; display: flex; flex-direction: column; gap: 5px; }
+  .mi-card.unread { border-color: rgba(244,63,94,0.55); background: rgba(244,63,94,0.07); }
+  .mi-card-hd { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .mi-market-badge { font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--border); white-space: nowrap; }
+  .mi-market-badge.kr { background: rgba(56,189,248,0.14); color: #7dd3fc; border-color: rgba(56,189,248,0.4); }
+  .mi-market-badge.coin { background: var(--gold-dim); color: var(--gold-strong); border-color: var(--gold-border); }
+  .mi-market-badge.futures { background: var(--green-dim); color: var(--green); border-color: rgba(16,185,129,0.35); }
+  .mi-market-badge.system { background: rgba(255,255,255,0.06); color: var(--text); border-color: var(--border); }
+  .mi-time { font-size: 10px; color: var(--muted); font-family: 'JetBrains Mono', monospace; white-space: nowrap; }
+  .mi-title-row { display: flex; align-items: flex-start; gap: 6px; }
+  .mi-unread-mark { flex: 0 0 auto; width: 17px; height: 17px; margin-top: 1px; display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(180deg, #ff5252 0%, #dc1c1c 100%); color: #fff; font-size: 12px; font-weight: 900; line-height: 1; border-radius: 6px; border: 1.2px solid #140a0a; box-shadow: 0 1px 3px rgba(0,0,0,0.6); }
+  .mi-title { font-size: 12.5px; font-weight: 800; color: var(--text); line-height: 1.45; word-break: break-word; }
+  .mi-body { margin-top: 2px; padding: 9px 10px; border-radius: 9px; background: rgba(0,0,0,0.28); border: 1px solid var(--border); font-size: 12px; color: var(--text); line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
   /* ===== 회의용 읽기 전용 미리보기 (?preview=토큰) ===== */
   .preview-mode #staffGateOverlay, .preview-mode #lockOverlay { display: none !important; }
   .preview-mode #radarReportCard { display: none !important; }
-  .preview-mode #pushBtn, .preview-mode #gearBtn, .preview-mode #installBtn { display: none !important; }
+  .preview-mode #pushBtn, .preview-mode #gearBtn, .preview-mode #installBtn, .preview-mode #masterInboxBtn { display: none !important; }
   .preview-banner { display: none; position: sticky; top: 0; z-index: 60; max-width: 520px; margin: 0 auto 8px; padding: 7px 12px; border-radius: 10px; background: linear-gradient(135deg, rgba(246,216,120,0.16), rgba(212,175,55,0.08)); border: 1px solid var(--gold-border); color: var(--gold-strong); font-size: 11px; font-weight: 800; letter-spacing: -0.1px; text-align: center; backdrop-filter: blur(6px); }
   .preview-mode .preview-banner { display: flex; align-items: center; justify-content: center; gap: 6px; }
   .preview-banner .pv-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold-strong); box-shadow: 0 0 6px rgba(246,216,120,0.8); flex-shrink: 0; }
@@ -534,6 +574,7 @@
     </div>
     <div class="top-actions">
       <button class="gear-btn" id="pushBtn" onclick="openPushModal()" title="백그라운드 타점 알림" style="font-size:11px; padding:5px 8px; width:auto; display:none; border-color:var(--gold-border); color:var(--gold-strong);">🔔 알림</button>
+      <button class="gear-btn" id="masterInboxBtn" onclick="openMasterInbox()" title="마스터 전용 알림함" style="position:relative; font-size:11px; padding:5px 8px; width:auto; display:none; border-color:var(--gold-border); color:var(--gold-strong);">📬<span class="mi-btn-label"> 알림함</span><i class="mi-badge" id="masterInboxBadge" hidden>!</i></button>
       <button class="gear-btn" id="installBtn" onclick="openInstallModal()" title="바탕화면 앱 추가" style="font-size:11px; padding:5px 8px; width:auto; display:none;">📲 앱 추가</button>
       <span class="pill-uid" id="uidPill">STAFF</span>
       <button class="gear-btn" id="gearBtn" onclick="openStaffModal()" title="팀장 관리자" style="display:none;">⚙️</button>
@@ -1014,6 +1055,26 @@
       </div>
       <div id="masterMarketPushMsg" hidden style="font-size:11px; padding:7px 9px; border-radius:9px; background:rgba(255,255,255,0.04); border:1px solid var(--border); color:var(--muted); line-height:1.5;"></div>
     </div>
+  </div>
+</div>
+
+<!-- ===== 마스터 전용 알림함 모달 (role master && 고객링크 아닐 때만 접근) ===== -->
+<div class="modal-bg" id="masterInboxModal" onclick="if(event.target===this)closeMasterInbox()">
+  <div class="modal" style="max-width:420px; max-height:92vh; overflow-y:auto;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+      <div style="flex:1; min-width:0; font-size:15px; font-weight:800; color:var(--gold-strong);">📬 알림함 <span id="miTotalUnread" style="font-size:10.5px; font-weight:800; color:var(--muted);"></span></div>
+      <div style="display:flex; gap:5px; flex:0 0 auto;">
+        <button class="btn-soft" id="miReadAllBtn" onclick="readAllMasterAlerts()" style="width:auto; white-space:nowrap; padding:6px 10px; font-size:11px;">모두 읽음</button>
+        <button class="btn-soft" onclick="closeMasterInbox()" style="width:auto; white-space:nowrap; padding:6px 12px; font-size:11px;">뒤로가기</button>
+      </div>
+    </div>
+    <div class="mi-tabs" id="miTabs">
+      <button class="mi-tab active" id="miTab-all" onclick="switchMasterInboxTab('all')">전체<i class="mi-tab-dot" id="miTabDot-all" hidden>!</i></button>
+      <button class="mi-tab" id="miTab-kr" onclick="switchMasterInboxTab('kr')">국내주식<i class="mi-tab-dot" id="miTabDot-kr" hidden>!</i></button>
+      <button class="mi-tab" id="miTab-coin" onclick="switchMasterInboxTab('coin')">코인<i class="mi-tab-dot" id="miTabDot-coin" hidden>!</i></button>
+      <button class="mi-tab" id="miTab-futures" onclick="switchMasterInboxTab('futures')">해외선물<i class="mi-tab-dot" id="miTabDot-futures" hidden>!</i></button>
+    </div>
+    <div id="miList" class="mi-list"><div class="radar-empty">알림함을 불러오는 중...</div></div>
   </div>
 </div>
 
@@ -2371,7 +2432,7 @@ async function enableWebPush() {
     localStorage.setItem('gsi_push_endpoint', sub.endpoint);
     const tfTxt = tf === 'ALL' ? '전체 분봉(1·5·15·60분)' : tf;
     box.textContent = `✅ 등록 완료! (${sym} · ${tfTxt}) 이제 [🧪 테스트 알림]을 눌러 보세요.`;
-    if (isMasterRadarAllowed()) await loadMasterMarketPushPrefs();
+    if (isMasterRadarAllowed()) { await loadMasterMarketPushPrefs(); refreshMasterAlerts(); }
   } catch (e) {
     box.textContent = `❌ [${step}] ` + (e.message || e);
   }
@@ -2389,6 +2450,7 @@ async function sendTestPush() {
     const d = await safeJson(r);
     if (!d.ok) throw new Error(d.error || '전송 실패');
     box.textContent = `🔔 테스트 알림 전송 완료! (${d.sent}대 기기) 화면 상단/잠금화면을 확인해 주세요.`;
+    if (isMasterRadarAllowed()) refreshMasterAlerts();
   } catch (e) {
     box.textContent = '❌ ' + (e.message || e);
   }
@@ -2408,7 +2470,7 @@ async function disableWebPush() {
     if (ud && ud.keptSubscription) {
       // 마스터 기기: 국내주식·코인 알림이 켜져 있어 구독은 유지하고 해외선물만 껐음
       box.textContent = '🔕 해외선물 알림만 꺼졌습니다. 국내주식·코인 알림은 아래 설정대로 계속 받습니다.';
-      if (isMasterRadarAllowed()) await loadMasterMarketPushPrefs();
+      if (isMasterRadarAllowed()) { await loadMasterMarketPushPrefs(); refreshMasterAlerts(); }
       return;
     }
     if ('serviceWorker' in navigator) {
@@ -2420,7 +2482,7 @@ async function disableWebPush() {
     }
     localStorage.removeItem('gsi_push_endpoint');
     box.textContent = '🔕 이 기기의 백그라운드 알림이 꺼졌습니다.';
-    if (isMasterRadarAllowed()) await loadMasterMarketPushPrefs();
+    if (isMasterRadarAllowed()) { await loadMasterMarketPushPrefs(); refreshMasterAlerts(); }
   } catch (e) {
     box.textContent = '❌ ' + (e.message || e);
   }
@@ -2613,6 +2675,7 @@ async function toggleMasterMarketPush(market) {
     renderMasterMarketPushUI();
     const label = market === 'coin' ? '🪙 코인' : '🇰🇷 국내주식';
     masterMarketPushShow(`${label} 종목추천 및 시황 알림을 ${next ? '켰습니다' : '껐습니다'}. (마스터 알림 기기 ${masterPushPrefs.totalMasterDevices}대)`, 'ok');
+    refreshMasterAlerts();
   } catch (e) {
     masterMarketPushShow('❌ ' + (e.message || e), 'err');
   }
@@ -2697,6 +2760,23 @@ function updateCatTabBtns() {
 }
 
 function syncMasterRadarLock() {
+  const miOn = isMasterRadarAllowed();
+  const miBtn0 = document.getElementById('masterInboxBtn');
+  if (miBtn0) {
+    miBtn0.style.display = miOn ? 'inline-flex' : 'none';
+    if (!miOn) {
+      closeMasterInbox();
+      const mb0 = document.getElementById('masterInboxBadge');
+      if (mb0) mb0.hidden = true;
+      masterAlertsState.unreadCount = 0;
+      masterAlertsState.unreadByMarket = { kr: 0, coin: 0, futures: 0 };
+      masterAlertsState.items = [];
+      masterAlertsState.expanded = {};
+    } else {
+      updateMasterInboxBtn();
+      refreshMasterAlerts();
+    }
+  }
   const tabs = document.getElementById('masterCatTabs');
   const view = document.getElementById('masterRadarView');
   const fut = document.getElementById('futuresView');
@@ -3448,6 +3528,7 @@ async function registerMasterPush() {
     localStorage.setItem('gsi_push_endpoint', sub.endpoint);
     show('✅ 이 기기가 마스터 알림 기기로 등록되었습니다.', 'ok');
     await loadRadarReports(true);
+    refreshMasterAlerts();
   } catch (e) {
     show('❌ ' + (e.message || e), 'err');
   }
@@ -3479,6 +3560,7 @@ async function updateRadarReportStatus(id, status) {
       }
       repShowMsg('ok', `✅ #${d.item.id} ${d.item.symbolName} → ${d.item.status} 로 변경되었습니다.${extra}`);
       loadRadarReports(true);
+      if (isMasterRadarAllowed()) refreshMasterAlerts();
     } else {
       repShowMsg('err', '⚠️ ' + ((d && d.error) || '상태를 변경하지 못했습니다.'));
     }
@@ -3567,6 +3649,202 @@ async function submitRadarReport() {
     btn.textContent = '방향성 브리핑 요청하기';
   }
 }
+
+/* ======================================================================
+   MASTER-ONLY 알림함(📬) + 빨간 ! 미확인 배지
+   - isMasterRadarAllowed() (role master && !uid && passcode) 일 때만 표시/조회
+   - GET  api/master/alerts?market=all|kr|coin|futures&limit=50 (X-Master-Pin)
+   - POST api/master/alerts/read {id} 또는 {all:true, market?}
+   ====================================================================== */
+let masterAlertsState = { market: 'all', unreadCount: 0, unreadByMarket: { kr: 0, coin: 0, futures: 0 }, items: [], expanded: {}, loaded: false, loading: false };
+const MI_MARKET_LABEL = { kr: '국내주식', coin: '코인', futures: '해외선물', system: '국내주식·코인' };
+
+function miFmtTimeKst(s) {
+  if (!s) return '';
+  const d = new Date(s);
+  if (isNaN(d.getTime())) return String(s).slice(0, 16).replace('T', ' ');
+  try {
+    return d.toLocaleString('ko-KR', { timeZone: 'Asia/Seoul', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false });
+  } catch (e) { return String(s).slice(5, 16).replace('T', ' '); }
+}
+
+function updateMasterInboxBtn(count) {
+  const btn = document.getElementById('masterInboxBtn');
+  if (!btn) return;
+  const on = isMasterRadarAllowed();
+  btn.style.display = on ? 'inline-flex' : 'none';
+  const cnt = (typeof count === 'number') ? count : Number(masterAlertsState.unreadCount || 0);
+  const badge = document.getElementById('masterInboxBadge');
+  if (badge) badge.hidden = !(on && cnt > 0);
+  const total = document.getElementById('miTotalUnread');
+  if (total) total.textContent = cnt > 0 ? `안 읽음 ${cnt}건` : '모두 읽음';
+}
+
+function renderMasterInboxTabs() {
+  const by = masterAlertsState.unreadByMarket || {};
+  const dotMap = {
+    all: Number(masterAlertsState.unreadCount || 0) > 0,
+    kr: Number(by.kr || 0) > 0,
+    coin: Number(by.coin || 0) > 0,
+    futures: Number(by.futures || 0) > 0
+  };
+  Object.keys(dotMap).forEach(k => {
+    const b = document.getElementById('miTab-' + k);
+    if (b) b.classList.toggle('active', k === masterAlertsState.market);
+    const dot = document.getElementById('miTabDot-' + k);
+    if (dot) dot.hidden = !dotMap[k];
+  });
+  updateMasterInboxBtn();
+}
+
+function renderMasterInboxList() {
+  const box = document.getElementById('miList');
+  if (!box) return;
+  if (masterAlertsState.loading) {
+    box.innerHTML = '<div class="radar-empty">알림함을 불러오는 중...</div>';
+    return;
+  }
+  const items = masterAlertsState.items || [];
+  if (!items.length) {
+    box.innerHTML = '<div class="radar-empty">표시할 알림이 없습니다.</div>';
+    return;
+  }
+  box.innerHTML = items.map(it => {
+    const open = !!masterAlertsState.expanded[it.id];
+    const unread = !it.isRead;
+    const label = MI_MARKET_LABEL[it.market] || it.market;
+    const when = miFmtTimeKst(it.createdAt);
+    const linkHtml = (open && it.url && it.url !== '/')
+      ? `<div style="margin-top:4px;"><a class="mini-btn" href="${radarEsc(it.url)}" onclick="event.stopPropagation()" style="display:inline-block; text-decoration:none;">바로가기 →</a></div>`
+      : '';
+    return `<div class="mi-card ${unread ? 'unread' : ''}" data-id="${it.id}" onclick="toggleMasterAlert(${it.id})">
+      <div class="mi-card-hd">
+        <span class="mi-market-badge ${radarEsc(it.market)}">${radarEsc(label)}</span>
+        <span class="mi-time">${radarEsc(when)}</span>
+      </div>
+      <div class="mi-title-row">
+        ${unread ? '<span class="mi-unread-mark">!</span>' : ''}
+        <span class="mi-title">${radarEsc(it.title)}</span>
+      </div>
+      ${open ? `<div class="mi-body">${radarEsc(it.body)}</div>${linkHtml}` : ''}
+    </div>`;
+  }).join('');
+}
+
+async function refreshMasterAlerts() {
+  if (!isMasterRadarAllowed()) { updateMasterInboxBtn(0); return; }
+  try {
+    const r = await fetch('api/master/alerts?market=all&limit=1', { headers: { 'X-Master-Pin': state.passcode } });
+    if (r.status === 401) return;
+    const d = await r.json();
+    if (d && d.ok) {
+      const changed = Number(masterAlertsState.unreadCount || 0) !== Number(d.unreadCount || 0);
+      masterAlertsState.unreadCount = Number(d.unreadCount || 0);
+      masterAlertsState.unreadByMarket = d.unreadByMarket || { kr: 0, coin: 0, futures: 0 };
+      renderMasterInboxTabs();
+      const modal = document.getElementById('masterInboxModal');
+      if (changed && modal && modal.classList.contains('show')) loadMasterAlerts(false);
+    }
+  } catch (e) {}
+}
+
+async function loadMasterAlerts(showLoading) {
+  if (!isMasterRadarAllowed()) return;
+  masterAlertsState.loading = !!showLoading;
+  if (showLoading) renderMasterInboxList();
+  try {
+    const r = await fetch(`api/master/alerts?market=${encodeURIComponent(masterAlertsState.market)}&limit=50`, { headers: { 'X-Master-Pin': state.passcode } });
+    if (r.status === 401) { closeMasterInbox(); syncMasterRadarLock(); return; }
+    const d = await r.json();
+    if (d && d.ok) {
+      masterAlertsState.unreadCount = Number(d.unreadCount || 0);
+      masterAlertsState.unreadByMarket = d.unreadByMarket || { kr: 0, coin: 0, futures: 0 };
+      masterAlertsState.items = d.items || [];
+      masterAlertsState.loaded = true;
+      masterAlertsState.loading = false;
+      renderMasterInboxTabs();
+      renderMasterInboxList();
+    } else {
+      masterAlertsState.loading = false;
+      renderMasterInboxList();
+    }
+  } catch (e) {
+    masterAlertsState.loading = false;
+    masterAlertsState.items = [];
+    renderMasterInboxList();
+  }
+}
+
+function openMasterInbox() {
+  if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
+  masterAlertsState.market = 'all';
+  masterAlertsState.expanded = {};
+  const m = document.getElementById('masterInboxModal');
+  if (m) m.classList.add('show');
+  renderMasterInboxTabs();
+  loadMasterAlerts(true);
+}
+
+function closeMasterInbox() {
+  const m = document.getElementById('masterInboxModal');
+  if (m) m.classList.remove('show');
+}
+
+function switchMasterInboxTab(market) {
+  if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
+  masterAlertsState.market = ['all', 'kr', 'coin', 'futures'].includes(market) ? market : 'all';
+  renderMasterInboxTabs();
+  loadMasterAlerts(true);
+}
+
+async function markMasterAlertsRead(payload) {
+  if (!isMasterRadarAllowed()) return;
+  try {
+    const r = await fetch('api/master/alerts/read', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Master-Pin': state.passcode },
+      body: JSON.stringify(payload)
+    });
+    if (r.status === 401) return;
+    const d = await r.json();
+    if (d && d.ok) {
+      masterAlertsState.unreadCount = Number(d.unreadCount || 0);
+      masterAlertsState.unreadByMarket = d.unreadByMarket || masterAlertsState.unreadByMarket;
+      renderMasterInboxTabs();
+    }
+  } catch (e) {}
+}
+
+async function toggleMasterAlert(id) {
+  if (!isMasterRadarAllowed()) return;
+  const it = (masterAlertsState.items || []).find(x => x.id === id);
+  if (!it) return;
+  const wasOpen = !!masterAlertsState.expanded[id];
+  masterAlertsState.expanded[id] = !wasOpen;
+  if (!wasOpen && !it.isRead) {
+    it.isRead = true;
+    renderMasterInboxList();
+    await markMasterAlertsRead({ id: id });
+  } else {
+    renderMasterInboxList();
+  }
+}
+
+async function readAllMasterAlerts() {
+  if (!isMasterRadarAllowed()) return;
+  const payload = { all: true };
+  if (masterAlertsState.market !== 'all') payload.market = masterAlertsState.market;
+  await markMasterAlertsRead(payload);
+  (masterAlertsState.items || []).forEach(it => {
+    if (masterAlertsState.market === 'all' || it.market === masterAlertsState.market) it.isRead = true;
+  });
+  renderMasterInboxList();
+}
+
+setInterval(() => { if (isMasterRadarAllowed()) refreshMasterAlerts(); }, 60000);
+document.addEventListener('visibilitychange', function() {
+  if (!document.hidden && isMasterRadarAllowed()) refreshMasterAlerts();
+});
 
 window.addEventListener('storage', function(e) {
   if (isPreviewMode()) return;

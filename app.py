@@ -206,8 +206,32 @@ def get_db():
         )
         """
     )
+    # 마스터 전용 알림함 (마스터 로그인 화면 전용 · 직원·회원 비노출)
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS master_alert_inbox (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            market TEXT NOT NULL,
+            title TEXT NOT NULL,
+            body TEXT NOT NULL,
+            url TEXT DEFAULT '/',
+            tag TEXT DEFAULT '',
+            is_read INTEGER NOT NULL DEFAULT 0,
+            created_at TEXT NOT NULL
+        )
+        """
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_master_alert_inbox_read_created ON master_alert_inbox (is_read, id DESC)"
+    )
     conn.commit()
     return conn
+
+
+def init_db():
+    """DB 스키마 안전 초기화(하위 호환 별칭). master_alert_inbox 포함 모든 테이블을 CREATE IF NOT EXISTS로 생성한다."""
+    conn = get_db()
+    conn.close()
 
 
 def log_activity(staff_id, staff_name, action, detail):
@@ -1645,6 +1669,8 @@ def _push_watcher_loop():
                     "config": p_cfg,
                 }
             if subs:
+                # 이번 순회에서 마스터 알림함에 적재한 해외선물 타점(같은 타점/메시지당 1건만 적재)
+                master_inbox_sent = set()
                 pairs = set()
                 for r in subs:
                     tfs = all_tfs if r["tf"] == "ALL" else [r["tf"]]
@@ -1695,6 +1721,11 @@ def _push_watcher_loop():
                             if ok:
                                 sig_map[tf_item] = sig_key
                                 changed = True
+                                # 마스터(actor='MASTER')에게 발송된 해외선물 타점만 알림함에 1건 적재
+                                if r["actor"] == "MASTER":
+                                    _push_watcher_record_futures_inbox(
+                                        r["actor"], r["sym"], tf_item, sig_key, title, body, target_url, master_inbox_sent
+                                    )
                             elif err and err[0] in (404, 410):
                                 c2 = get_db()
                                 c2.execute("DELETE FROM push_subscriptions WHERE id=?", (r["id"],))
@@ -1754,6 +1785,67 @@ def _radar_guard():
     if not pin or pin != MASTER_PIN:
         return jsonify(ok=False, error="캡틴 마스터 비밀번호가 필요합니다."), 401
     return None
+
+
+# ===========================================================================
+# MASTER-ONLY 알림함 (master_alert_inbox)
+# - 마스터 로그인 화면 전용. 직원·회원·프리뷰 접근 불가.
+# - 자동 적재 지점: POST /api/master/radar/alert/push, _push_watcher_loop(actor='MASTER' 한정)
+# ===========================================================================
+MASTER_ALERT_MARKETS = ("kr", "coin", "futures", "system")
+MASTER_ALERT_BOTH_LABEL = "both"
+
+
+def _master_alert_inbox_add(market, title, body, url="/", tag=""):
+    """마스터 알림함에 1건 적재. 실패해도 원래 알림 발송을 막지 않는다."""
+    m = str(market or "system").strip().lower()
+    if m == "both":
+        m = "system"
+    if m not in MASTER_ALERT_MARKETS:
+        m = "system"
+    t = str(title or "").strip()[:200]
+    b = str(body or "").strip()[:1000]
+    if not t:
+        return None
+    u = str(url or "/").strip()[:300] or "/"
+    tg = str(tag or "").strip()[:120]
+    try:
+        conn = get_db()
+        try:
+            cur = conn.execute(
+                "INSERT INTO master_alert_inbox (market, title, body, url, tag, is_read, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)",
+                (m, t, b, u, tg, datetime.now(KST).isoformat(timespec="seconds")),
+            )
+            conn.commit()
+            return cur.lastrowid
+        finally:
+            conn.close()
+    except Exception:
+        return None
+
+
+def _push_watcher_record_futures_inbox(actor, sym, tf_item, sig_key, title, body, url, sent_keys):
+    """_push_watcher_loop 해외선물 타점 푸시 성공 시 알림함 적재.
+    - actor == 'MASTER'에게 발송된 경우에만 1건 INSERT (직원·고객 구독자는 절대 적재 안 함)
+    - sent_keys(이번 순회 set)로 같은 타점/메시지 중복 폭주 방지
+    """
+    if actor != "MASTER":
+        return None
+    key = f"{sym}|{tf_item}|{sig_key}"
+    if key in sent_keys:
+        return None
+    sent_keys.add(key)
+    return _master_alert_inbox_add("futures", title, body, url=url, tag=f"gsi-{sym}-{tf_item}")
+
+
+def _master_alert_counts(conn):
+    """알림함 안 읽은 수: 전체 + 시장별(kr/coin/futures)."""
+    total = conn.execute("SELECT COUNT(*) FROM master_alert_inbox WHERE is_read=0").fetchone()[0]
+    by = {"kr": 0, "coin": 0, "futures": 0}
+    for row in conn.execute("SELECT market, COUNT(*) AS c FROM master_alert_inbox WHERE is_read=0 GROUP BY market").fetchall():
+        if row["market"] in by:
+            by[row["market"]] = row["c"]
+    return total, by
 
 
 # ===========================================================================
@@ -3429,6 +3521,8 @@ def master_radar_alert_push():
         tg_text = f"{title}\n\n{tg_body}"
 
     out = {"pushAttempted": 0, "pushSent": 0, "pushFailed": 0, "pushReason": ""}
+    # 마스터 전용 알림함에 호출 1회당 1건 자동 적재 (kr→kr, coin→coin, both→system, 본문은 tg_body=body[:1000])
+    _master_alert_inbox_add(market, title, tg_body, url=url, tag=tag)
     if market == "kr":
         sub_where = "actor='MASTER' AND enabled=1 AND COALESCE(kr_enabled,1)=1"
     elif market == "coin":
@@ -3480,6 +3574,91 @@ def master_radar_alert_push():
         telegramReason=telegram_reason,
         masterPushDevices=_master_push_devices_count(),
     )
+
+
+# ---------------------------------------------------------------------------
+# 마스터 전용 알림함 API (모두 _radar_guard() 401 전용)
+# - GET  /api/master/alerts?market=all|kr|coin|futures&limit=50
+# - POST /api/master/alerts/read  {id} 또는 {all:true, market?:kr|coin|futures}
+# ---------------------------------------------------------------------------
+@app.get("/api/master/alerts")
+def master_alerts_list():
+    denied = _radar_guard()
+    if denied:
+        return denied
+    market = (request.args.get("market") or "all").strip().lower()
+    if market not in ("all", "kr", "coin", "futures", "system"):
+        return jsonify(ok=False, error="market은 all, kr, coin, futures 중 하나여야 합니다."), 400
+    try:
+        limit = int(request.args.get("limit") or 50)
+    except Exception:
+        limit = 50
+    limit = max(1, min(limit, 200))
+    conn = get_db()
+    try:
+        unread_total, by_market = _master_alert_counts(conn)
+        if market == "all":
+            rows = conn.execute(
+                "SELECT * FROM master_alert_inbox ORDER BY id DESC LIMIT ?", (limit,)
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT * FROM master_alert_inbox WHERE market=? ORDER BY id DESC LIMIT ?", (market, limit)
+            ).fetchall()
+    finally:
+        conn.close()
+    items = [
+        {
+            "id": r["id"],
+            "market": r["market"],
+            "title": r["title"],
+            "body": r["body"],
+            "url": r["url"] or "/",
+            "tag": r["tag"] or "",
+            "isRead": bool(r["is_read"]),
+            "createdAt": r["created_at"],
+        }
+        for r in rows
+    ]
+    return jsonify(ok=True, unreadCount=unread_total, unreadByMarket=by_market, items=items)
+
+
+@app.post("/api/master/alerts/read")
+def master_alerts_read():
+    denied = _radar_guard()
+    if denied:
+        return denied
+    data = request.get_json(silent=True) or {}
+    read_all = bool(data.get("all"))
+    read_market = str(data.get("market") or "").strip().lower()
+    if read_all:
+        if read_market and read_market not in ("all", "kr", "coin", "futures", "system"):
+            return jsonify(ok=False, error="market은 all, kr, coin, futures 중 하나여야 합니다."), 400
+    elif data.get("id") is None:
+        return jsonify(ok=False, error="id 또는 all:true 가 필요합니다."), 400
+    else:
+        try:
+            alert_id = int(data.get("id"))
+        except Exception:
+            return jsonify(ok=False, error="id가 올바르지 않습니다."), 400
+    conn = get_db()
+    try:
+        if read_all:
+            if read_market and read_market != "all":
+                conn.execute("UPDATE master_alert_inbox SET is_read=1 WHERE is_read=0 AND market=?", (read_market,))
+            else:
+                conn.execute("UPDATE master_alert_inbox SET is_read=1 WHERE is_read=0")
+            conn.commit()
+        else:
+            row = conn.execute("SELECT id FROM master_alert_inbox WHERE id=?", (alert_id,)).fetchone()
+            if not row:
+                return jsonify(ok=False, error="해당 알림을 찾을 수 없습니다."), 404
+            conn.execute("UPDATE master_alert_inbox SET is_read=1 WHERE id=?", (alert_id,))
+            conn.commit()
+        unread_total, by_market = _master_alert_counts(conn)
+    finally:
+        conn.close()
+    return jsonify(ok=True, unreadCount=unread_total, unreadByMarket=by_market)
 
 
 # ---------------------------------------------------------------------------
