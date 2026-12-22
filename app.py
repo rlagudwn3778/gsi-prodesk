@@ -190,6 +190,19 @@ def get_db():
         conn.execute("ALTER TABLE push_subscriptions ADD COLUMN kr_enabled INTEGER NOT NULL DEFAULT 1")
     if "coin_enabled" not in pscols:
         conn.execute("ALTER TABLE push_subscriptions ADD COLUMN coin_enabled INTEGER NOT NULL DEFAULT 1")
+    # 마스터 레이더 일일 고정 픽 (하루 1회·시장별 스냅샷, 이후 재스캔 교체 없음)
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS radar_daily_picks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            pick_date TEXT NOT NULL,
+            market TEXT NOT NULL,
+            picked_at_kst TEXT NOT NULL,
+            items_json TEXT NOT NULL,
+            UNIQUE(pick_date, market)
+        )
+        """
+    )
     conn.commit()
     return conn
 
@@ -1678,6 +1691,20 @@ RADAR_PLAN = {
     "coin": {"targetPct": 10.0, "lowerPct": -5.0, "rrRatio": 2.0},
     "kr": {"targetPct": 7.0, "lowerPct": -3.5, "rrRatio": 2.0},
 }
+# 매수 가능 종목 필터 (당일 포착 live 모드) — 실제로 매수 가능한 종목만 남긴다
+# - KR: 상승제한(+29% 이상)·거래정지·당일 시가 갭 +10% 이상·무효 시세 제외
+# - 코인: 09:00 시가 대비 +30% 이상 수직 추격 제외 (거래대금 하한 필터 없음 — 캡틴 지시 2026-12-22)
+RADAR_BUY_FILTER = {
+    "kr": {"limitUpChgPct": 29.0, "gapUpPct": 10.0},
+    "coin": {"chaseOpenChgPct": 30.0},
+}
+RADAR_FILTER_LABEL = {
+    "limitUp": "상승제한",
+    "gapUp": "시가갭",
+    "halted": "거래정지",
+    "invalid": "무효시세",
+    "chase": "수직추격",
+}
 
 
 def _radar_guard():
@@ -1884,6 +1911,8 @@ def _radar_fail_payload(kind, mode, notice, now=None):
         "notice": notice,
         "universe": 0,
         "items": [],
+        "filteredCounts": {},
+        "buyableFilter": {"applied": False, "mode": mode, "filteredCounts": {}, "note": "실시간 시세를 불러오지 못해 매수 가능 필터를 적용하지 않았습니다."},
         "disclaimer": RADAR_DISCLAIMER,
     }
 
@@ -1899,10 +1928,86 @@ def _radar_score(kind, mode, r, sorted_vals):
     return 0.30 * vp + 0.25 * min(r["rng"], 15) / 15.0 + 0.25 * min(r["chg"], 20) / 20.0 + 0.20 * (r["pos"] / 100.0)
 
 
+def _radar_filter_rows(kind, mode, rows):
+    """매수 가능 종목 필터. (통과 rows, 사유별 제외 수 dict) 반환.
+    close(장마감 회고) 모드는 필터 미적용 — 당일 실제 마감 상위 구간 그대로 노출.
+    """
+    counts = {}
+    if mode == "close":
+        return list(rows), counts
+
+    def bump(key):
+        counts[key] = counts.get(key, 0) + 1
+
+    out = []
+    for r in rows:
+        price = r.get("price")
+        val = r.get("value")
+        if not price or price <= 0 or not val or val <= 0:
+            bump("invalid")
+            continue
+        if r.get("halted"):
+            bump("halted")
+            continue
+        if kind == "kr":
+            if (r.get("chg") or 0.0) >= RADAR_BUY_FILTER["kr"]["limitUpChgPct"]:
+                bump("limitUp")
+                continue
+            gap = r.get("gap")
+            if gap is None:
+                op, pc = r.get("open"), r.get("prevClose")
+                if op and op > 0 and pc and pc > 0:
+                    gap = (op / pc - 1.0) * 100.0
+            if gap is not None and gap >= RADAR_BUY_FILTER["kr"]["gapUpPct"]:
+                bump("gapUp")
+                continue
+        else:
+            ochg = r.get("ochg")
+            if ochg is None and r.get("open") and r.get("open") > 0:
+                ochg = (r.get("price") - r.get("open")) / r.get("open") * 100.0
+            if ochg is not None and ochg >= RADAR_BUY_FILTER["coin"]["chaseOpenChgPct"]:
+                bump("chase")
+                continue
+        out.append(r)
+    return out, counts
+
+
+def _radar_buyable_filter_meta(kind, mode, counts):
+    counts = dict(counts or {})
+    if mode == "close":
+        return {
+            "applied": False,
+            "mode": "close",
+            "filteredCounts": counts,
+            "note": "장마감 회고 모드 — 당일 마감 상위 구간을 필터 없이 그대로 표시합니다.",
+        }
+    if kind == "kr":
+        rules = {
+            "limitUpChgPct": RADAR_BUY_FILTER["kr"]["limitUpChgPct"],
+            "gapUpPct": RADAR_BUY_FILTER["kr"]["gapUpPct"],
+            "excludeHalted": True,
+        }
+        note = "상승제한(+29% 이상)·거래정지·당일 시가 갭 +10% 이상·무효 시세 종목은 매수 불가/추격 리스크로 제외합니다."
+    else:
+        rules = {"chaseOpenChgPct": RADAR_BUY_FILTER["coin"]["chaseOpenChgPct"], "minValue": None}
+        note = "09:00 시가 대비 +30% 이상 이미 수직 상승한 종목은 추격 매수 방지로 제외합니다. (거래대금 하한 필터 없음)"
+    return {
+        "applied": True,
+        "mode": "day",
+        "filteredCounts": counts,
+        "rules": rules,
+        "note": note,
+    }
+
+
 def _radar_pick_items(kind, mode, rows, universe_label, market_name):
     if not rows:
         return []
-    sorted_vals = sorted(r["value"] for r in rows)
+    all_rows = rows
+    sorted_vals = sorted(r["value"] for r in all_rows)
+    rows, _filter_counts = _radar_filter_rows(kind, mode, all_rows)
+    if not rows:
+        return []
     if kind == "coin":
         if mode == "close":
             steps = [(1e9, 88), (3e8, 82), (1e8, 70), (0, 0)]
@@ -1926,8 +2031,8 @@ def _radar_pick_items(kind, mode, rows, universe_label, market_name):
     picked = sorted(cand, key=lambda r: _radar_score(kind, mode, r, sorted_vals), reverse=True)[:3]
     items = []
     for i, r in enumerate(picked, 1):
-        vol_rank = 1 + sum(1 for x in rows if x["value"] > r["value"])
-        vol_pct = max(1, min(100, int(round(vol_rank / float(len(rows)) * 100))))
+        vol_rank = 1 + sum(1 for x in all_rows if x["value"] > r["value"])
+        vol_pct = max(1, min(100, int(round(vol_rank / float(len(all_rows)) * 100))))
         # 포착 기준가 → 최고/현재 상승률: 실제 당일 시가(코인은 09:00 KST 기준) 사용, 없으면 전일종가 폴백
         base = r.get("open") if (r.get("open") and r.get("open") > 0) else None
         base_label = "09:00 기준" if kind == "coin" else "시가 기준"
@@ -2002,6 +2107,7 @@ def _build_coin_radar(mode):
     tr.raise_for_status()
     raw = tr.json()
     rows = []
+    pre_counts = {}
     for t in raw:
         mkt = str(t.get("market") or "")
         if not mkt.startswith("KRW-") or mkt not in name_map:
@@ -2014,7 +2120,8 @@ def _build_coin_radar(mode):
         op = _radar_num(t.get("opening_price"))
         prev_close = _radar_num(t.get("prev_closing_price"))
         val = _radar_num(t.get("acc_trade_price_24h"))
-        if not price or not high or not low or not val:
+        if not price or price <= 0 or not high or not low or not val or val <= 0:
+            pre_counts["invalid"] = pre_counts.get("invalid", 0) + 1
             continue
         chg = (_radar_num(t.get("signed_change_rate")) or 0.0) * 100.0
         rng = ((high - low) / low * 100.0) if (low > 0 and high > low) else 0.0
@@ -2034,10 +2141,15 @@ def _build_coin_radar(mode):
             "ochg": ochg,
             "open": op,
             "prevClose": prev_close,
+            "halted": False,
             "ts": _radar_num(t.get("timestamp")) or 0,
         })
     if not rows:
         raise ValueError("upbit ticker empty")
+    _filtered_rows, _pick_counts = _radar_filter_rows("coin", mode, rows)
+    filter_counts = dict(pre_counts)
+    for _k, _v in _pick_counts.items():
+        filter_counts[_k] = filter_counts.get(_k, 0) + _v
     items = _radar_pick_items("coin", mode, rows, f"KRW 마켓 {len(rows)}종목", "업비트 KRW")
     latest_ms = max(r["ts"] for r in rows)
     data_time = _radar_kst_str(datetime.fromtimestamp(latest_ms / 1000.0, KST)) if latest_ms else _radar_kst_str(now)
@@ -2058,6 +2170,8 @@ def _build_coin_radar(mode):
         "notice": "",
         "universe": len(rows),
         "items": items,
+        "filteredCounts": filter_counts,
+        "buyableFilter": _radar_buyable_filter_meta("coin", mode, filter_counts),
         "disclaimer": RADAR_DISCLAIMER,
     }
 
@@ -2147,6 +2261,7 @@ def _build_kr_radar(mode):
         raise RuntimeError("naver polling unavailable")
     rows = []
     open_seen = False
+    pre_counts = {}
     for d in datas:
         code = str(d.get("itemCode") or "")
         name = str(d.get("stockName") or (codes.get(code) or {}).get("name") or code)
@@ -2160,9 +2275,11 @@ def _build_kr_radar(mode):
         prev_close = (price - cpr) if (price is not None and cpr is not None) else None
         stop_type = d.get("tradeStopType") if isinstance(d.get("tradeStopType"), dict) else {}
         stop = stop_type.get("name")
-        if not price or not high or not low or not val or chg is None:
+        if not price or price <= 0 or not high or not low or not val or val <= 0 or chg is None:
+            pre_counts["invalid"] = pre_counts.get("invalid", 0) + 1
             continue
         if stop and stop != "TRADING":
+            pre_counts["halted"] = pre_counts.get("halted", 0) + 1
             continue
         if str(d.get("marketStatus") or "") == "OPEN":
             open_seen = True
@@ -2171,6 +2288,7 @@ def _build_kr_radar(mode):
         rng = ((high - low) / low * 100.0) if (low > 0 and high > low) else 0.0
         pos = (price / high * 100.0) if high > 0 else 0.0
         ochg = ((price - op) / op * 100.0) if (op and op > 0) else chg
+        gap = ((op - prev_close) / prev_close * 100.0) if (op and op > 0 and prev_close and prev_close > 0) else None
         rows.append({
             "code": code,
             "name": name,
@@ -2185,6 +2303,8 @@ def _build_kr_radar(mode):
             "ochg": ochg,
             "open": op if (op and op > 0) else None,
             "prevClose": prev_close if (prev_close and prev_close > 0) else None,
+            "gap": gap,
+            "halted": False,
         })
     if not rows:
         raise RuntimeError("naver polling rows empty")
@@ -2194,6 +2314,10 @@ def _build_kr_radar(mode):
         market_status = "장전"
     else:
         market_status = "장마감"
+    _filtered_rows, _pick_counts = _radar_filter_rows("kr", mode, rows)
+    filter_counts = dict(pre_counts)
+    for _k, _v in _pick_counts.items():
+        filter_counts[_k] = filter_counts.get(_k, 0) + _v
     items = _radar_pick_items("kr", mode, rows, f"KOSPI·KOSDAQ {len(rows)}종목", "KRX")
     return {
         "ok": True,
@@ -2212,11 +2336,56 @@ def _build_kr_radar(mode):
         "notice": "",
         "universe": len(rows),
         "items": items,
+        "filteredCounts": filter_counts,
+        "buyableFilter": _radar_buyable_filter_meta("kr", mode, filter_counts),
         "disclaimer": RADAR_DISCLAIMER,
     }
 
 
-def _radar_respond(kind):
+def _radar_pick_date(dt=None):
+    return (dt or datetime.now(KST)).strftime("%Y-%m-%d")
+
+
+def _radar_valid_date(v):
+    v = str(v or "").strip()
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", v):
+        return None
+    try:
+        datetime.strptime(v, "%Y-%m-%d")
+        return v
+    except Exception:
+        return None
+
+
+def _radar_locked_picks_row(kind, pick_date=None):
+    conn = get_db()
+    try:
+        return conn.execute(
+            "SELECT * FROM radar_daily_picks WHERE pick_date=? AND market=?",
+            (pick_date or _radar_pick_date(), kind),
+        ).fetchone()
+    finally:
+        conn.close()
+
+
+def _radar_attach_locked(payload, kind):
+    """마스터 레이더 응답(live day)에 오늘 고정 픽 메타데이터를 붙인다. 프리뷰에는 미적용."""
+    try:
+        if not payload or not payload.get("liveAvailable") or payload.get("mode") != "day":
+            return payload
+        row = _radar_locked_picks_row(kind)
+        if not row:
+            payload["lockedToday"] = False
+            return payload
+        payload["lockedToday"] = True
+        payload["lockedAtKst"] = row["picked_at_kst"]
+        payload["lockedItems"] = json.loads(row["items_json"] or "[]")
+    except Exception:
+        pass
+    return payload
+
+
+def _radar_respond(kind, master=False):
     mode = request.args.get("mode", "day")
     if mode not in ("day", "close"):
         mode = "day"
@@ -2231,6 +2400,8 @@ def _radar_respond(kind):
         if age < ttl and not (force and age >= RADAR_FORCE_MIN_GAP):
             payload = dict(cached["payload"])
             payload["cached"] = True
+            if master:
+                payload = _radar_attach_locked(payload, kind)
             return jsonify(payload)
     now = datetime.now(KST)
     try:
@@ -2242,6 +2413,8 @@ def _radar_respond(kind):
             payload["cached"] = True
             payload["stale"] = True
             payload["notice"] = "일시적으로 새 시세를 받지 못해 직전 조회 데이터를 표시합니다. (" + str(payload.get("fetchedAtKst", "")) + " 조회)"
+            if master:
+                payload = _radar_attach_locked(payload, kind)
             return jsonify(payload)
         notice = (
             "국내주식 실시간 시세를 현재 서버에서 불러오지 못했습니다. KIS API 키 연동 시 실시간 전환됩니다. (가짜 예시 데이터로 표시하지 않습니다)"
@@ -2251,6 +2424,8 @@ def _radar_respond(kind):
         payload = _radar_fail_payload(kind, mode, notice, now)
     with RADAR_CACHE_LOCK:
         RADAR_CACHE[key] = {"ts": time.time(), "payload": payload}
+    if master:
+        payload = _radar_attach_locked(dict(payload), kind)
     return jsonify(payload)
 
 
@@ -2259,7 +2434,7 @@ def master_radar_coin():
     denied = _radar_guard()
     if denied:
         return denied
-    return _radar_respond("coin")
+    return _radar_respond("coin", master=True)
 
 
 @app.get("/api/master/radar/kr")
@@ -2267,7 +2442,261 @@ def master_radar_kr():
     denied = _radar_guard()
     if denied:
         return denied
-    return _radar_respond("kr")
+    return _radar_respond("kr", master=True)
+
+
+# ===========================================================================
+# MASTER-ONLY DAILY FROZEN PICKS (하루 1회 고정 스냅샷 — 이후 재스캔 교체 없음)
+# - _radar_guard() 401 전용. 직원·고객·프리뷰 비노출.
+# - radar_daily_picks 테이블: (pick_date, market) UNIQUE
+# - POST /api/master/radar/picks/lock : 지금 이 시점 현재가를 포착 기준가(refPrice)로 고정
+# - GET  /api/master/radar/picks/today: 오늘 고정 픽 + 현재가·수익률·상태 배지
+# ===========================================================================
+def _radar_build_locked_items(kind, payload, picked_at_kst):
+    plan = RADAR_PLAN.get(kind) or RADAR_PLAN["coin"]
+    hm = picked_at_kst[11:16] if len(picked_at_kst) >= 16 else ""
+    ref_label = (hm + " 고정") if hm else "고정"
+    out = []
+    for it in (payload.get("items") or [])[:3]:
+        ref = _radar_num(it.get("price"))
+        if not ref or ref <= 0:
+            continue
+        t_price = ref * (1.0 + plan["targetPct"] / 100.0)
+        l_price = ref * (1.0 + plan["lowerPct"] / 100.0)
+        out.append({
+            "rank": it.get("rank"),
+            "code": it.get("code"),
+            "name": it.get("name"),
+            "market": it.get("market"),
+            "refPrice": round(ref, 4),
+            "refPriceText": _radar_price_text(ref),
+            "refLabel": ref_label,
+            "pickedAtKst": picked_at_kst,
+            "targetPct": plan["targetPct"],
+            "lowerPct": plan["lowerPct"],
+            "rrRatio": plan["rrRatio"],
+            "targetPrice": round(t_price, 4),
+            "targetPriceText": _radar_price_text(t_price),
+            "lowerPrice": round(l_price, 4),
+            "lowerPriceText": _radar_price_text(l_price),
+            "chgPct": it.get("chgPct"),
+            "openChgPct": it.get("openChgPct"),
+            "valueText": it.get("valueText"),
+        })
+    return out
+
+
+def _radar_live_prices(kind, codes):
+    """고정 종목 코드들의 현재 실시간 가격 조회 (Naver/Upbit). {code: price} 반환."""
+    codes = [str(c) for c in (codes or []) if c]
+    if not codes:
+        return {}
+    key = f"prices:{kind}:{','.join(codes)}"
+    with RADAR_CACHE_LOCK:
+        cached = RADAR_CACHE.get(key)
+    if cached and (time.time() - cached["ts"] < 10):
+        return dict(cached["map"])
+    out = {}
+    try:
+        if kind == "coin":
+            r = requests.get(
+                "https://api.upbit.com/v1/ticker?markets=" + ",".join(codes),
+                headers={"User-Agent": "Mozilla/5.0 (GSI-ProDesk master radar)", "Accept": "application/json"},
+                timeout=(2.5, 5.0),
+            )
+            r.raise_for_status()
+            for t in r.json() or []:
+                m = str(t.get("market") or "")
+                p = _radar_num(t.get("trade_price"))
+                if m and p and p > 0:
+                    out[m] = p
+        else:
+            r = requests.get(
+                "https://polling.finance.naver.com/api/realtime/domestic/stock/" + ",".join(codes),
+                headers={
+                    "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+                    "Referer": "https://m.stock.naver.com/",
+                    "Accept": "application/json",
+                },
+                timeout=(2.5, 5.0),
+            )
+            r.raise_for_status()
+            for d in r.json().get("datas") or []:
+                c = str(d.get("itemCode") or "")
+                p = _radar_num(d.get("closePriceRaw"))
+                if c and p and p > 0:
+                    out[c] = p
+    except Exception as e:
+        app.logger.warning("radar live price fetch %s failed: %s", kind, str(e)[:200])
+    if out:
+        with RADAR_CACHE_LOCK:
+            RADAR_CACHE[key] = {"ts": time.time(), "map": dict(out)}
+    return out
+
+
+def _radar_live_price_map(kind, codes):
+    prices = _radar_live_prices(kind, codes)
+    missing = [c for c in codes if c not in prices]
+    if missing:
+        with RADAR_CACHE_LOCK:
+            cached = RADAR_CACHE.get(f"{kind}:day")
+        if cached and cached["payload"].get("liveAvailable"):
+            by_code = {str(it.get("code")): it.get("price") for it in (cached["payload"].get("items") or [])}
+            for c in missing:
+                p = _radar_num(by_code.get(c))
+                if p and p > 0:
+                    prices[c] = p
+    return prices
+
+
+def _radar_picks_with_live(kind, row):
+    items = json.loads(row["items_json"] or "[]")
+    codes = [str(it.get("code")) for it in items if it.get("code")]
+    prices = _radar_live_price_map(kind, codes)
+    out = []
+    live_any = False
+    for it in items:
+        it = dict(it)
+        code = str(it.get("code") or "")
+        ref = _radar_num(it.get("refPrice"))
+        live = _radar_num(prices.get(code))
+        if live is not None and live > 0:
+            live_any = True
+            it["liveAvailable"] = True
+            it["livePrice"] = round(live, 4)
+            it["livePriceText"] = _radar_price_text(live)
+            ret = ((live / ref) - 1.0) * 100.0 if ref else None
+            it["returnPct"] = round(ret, 2) if ret is not None else None
+            tgt = _radar_num(it.get("targetPrice"))
+            low = _radar_num(it.get("lowerPrice"))
+            if tgt and live >= tgt:
+                it["status"] = "목표 도달"
+                it["statusCode"] = "target"
+            elif low and live <= low:
+                it["status"] = "관리선 이탈"
+                it["statusCode"] = "lower"
+            else:
+                it["status"] = "진행중"
+                it["statusCode"] = "active"
+        else:
+            it["liveAvailable"] = False
+            it["livePrice"] = None
+            it["livePriceText"] = "-"
+            it["returnPct"] = None
+            it["status"] = "진행중"
+            it["statusCode"] = "active"
+        rp = it.get("returnPct")
+        it["returnPctText"] = (("{:+.2f}%".format(rp)) if isinstance(rp, (int, float)) else "-")
+        out.append(it)
+    return out, live_any
+
+
+@app.post("/api/master/radar/picks/lock")
+def master_radar_picks_lock():
+    denied = _radar_guard()
+    if denied:
+        return denied
+    data = request.get_json(silent=True) or {}
+    kind = str(data.get("market") or "").strip().lower()
+    if kind not in ("kr", "coin"):
+        return jsonify(ok=False, error="market은 kr 또는 coin이어야 합니다."), 400
+    force_raw = data.get("force")
+    if isinstance(force_raw, str):
+        force = force_raw.strip().lower() in ("1", "true", "yes", "on")
+    else:
+        force = bool(force_raw)
+    now = datetime.now(KST)
+    raw_date = data.get("date")
+    if raw_date:
+        pick_date = _radar_valid_date(raw_date)
+        if not pick_date:
+            return jsonify(ok=False, error="date는 YYYY-MM-DD 형식이어야 합니다."), 400
+    else:
+        pick_date = _radar_pick_date(now)
+
+    conn = get_db()
+    try:
+        row = conn.execute(
+            "SELECT * FROM radar_daily_picks WHERE pick_date=? AND market=?", (pick_date, kind)
+        ).fetchone()
+    finally:
+        conn.close()
+    if row and not force:
+        items = json.loads(row["items_json"] or "[]")
+        return jsonify(
+            ok=True, locked=True, alreadyLocked=True, date=pick_date, market=kind,
+            pickedAtKst=row["picked_at_kst"], items=items, count=len(items),
+        )
+
+    # 지금 이 시점의 실시간 매수 가능 TOP 3를 현재가 그대로 고정
+    try:
+        payload = _build_coin_radar("day") if kind == "coin" else _build_kr_radar("day")
+    except Exception as e:
+        app.logger.warning("radar picks lock %s fetch failed: %s", kind, str(e)[:200])
+        with RADAR_CACHE_LOCK:
+            cached = RADAR_CACHE.get(f"{kind}:day")
+        if cached and cached["payload"].get("liveAvailable") and (cached["payload"].get("items") or []):
+            payload = dict(cached["payload"])
+            payload["stale"] = True
+        else:
+            return jsonify(ok=False, error="실시간 시세를 불러오지 못해 기준가를 고정하지 못했습니다."), 502
+    if not payload.get("liveAvailable") or not (payload.get("items") or []):
+        return jsonify(
+            ok=False, locked=False, date=pick_date, market=kind, items=[],
+            error="지금 조건에 잡히는 매수 가능 종목이 없어 기준가를 고정하지 않았습니다.",
+        ), 200
+    picked_at = _radar_kst_str(now)
+    items = _radar_build_locked_items(kind, payload, picked_at)
+    if not items:
+        return jsonify(ok=False, locked=False, date=pick_date, market=kind, items=[], error="고정 가능한 종목이 없습니다."), 200
+    items_json = json.dumps(items, ensure_ascii=False)
+    conn = get_db()
+    try:
+        if row:
+            conn.execute(
+                "UPDATE radar_daily_picks SET picked_at_kst=?, items_json=? WHERE pick_date=? AND market=?",
+                (picked_at, items_json, pick_date, kind),
+            )
+        else:
+            conn.execute(
+                "INSERT INTO radar_daily_picks (pick_date, market, picked_at_kst, items_json) VALUES (?,?,?,?)",
+                (pick_date, kind, picked_at, items_json),
+            )
+        conn.commit()
+    finally:
+        conn.close()
+    return jsonify(
+        ok=True, locked=True, alreadyLocked=False, date=pick_date, market=kind,
+        pickedAtKst=picked_at, items=items, count=len(items),
+        filteredCounts=payload.get("filteredCounts") or {},
+        buyableFilter=payload.get("buyableFilter") or {},
+    )
+
+
+@app.get("/api/master/radar/picks/today")
+def master_radar_picks_today():
+    denied = _radar_guard()
+    if denied:
+        return denied
+    kind = str(request.args.get("market") or "").strip().lower()
+    if kind not in ("kr", "coin"):
+        return jsonify(ok=False, error="market은 kr 또는 coin이어야 합니다."), 400
+    raw_date = request.args.get("date")
+    if raw_date:
+        pick_date = _radar_valid_date(raw_date)
+        if not pick_date:
+            return jsonify(ok=False, error="date는 YYYY-MM-DD 형식이어야 합니다."), 400
+    else:
+        pick_date = _radar_pick_date()
+    row = _radar_locked_picks_row(kind, pick_date)
+    if not row:
+        return jsonify(ok=True, locked=False, date=pick_date, market=kind, items=[], count=0)
+    items, live_any = _radar_picks_with_live(kind, row)
+    return jsonify(
+        ok=True, locked=True, date=pick_date, market=kind,
+        pickedAtKst=row["picked_at_kst"], items=items, count=len(items),
+        liveAvailable=bool(live_any),
+    )
 
 
 # 회의용 읽기 전용 미리보기 전용 GET (프리뷰 토큰만 허용 · X-Master-Pin 불필요/불허)

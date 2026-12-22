@@ -3121,6 +3121,13 @@ function renderRadar(kind) {
   } else if (d.notice) {
     html += `<div class="radar-notice">ℹ️ ${radarEsc(d.notice)}</div>`;
   }
+  const lockMatch = String(d.lockedAtKst || '').match(/(\d{2}:\d{2})/);
+  const lockHM = lockMatch ? lockMatch[1] : '09:05';
+  const lockedToday = !!d.lockedToday;
+  if (lockedToday) {
+    const lockedRows = (d.lockedItems || []).map(it => `<span class="radar-badge">${Number(it.rank) || '?'}. ${radarEsc(it.name)} <b>${radarEsc(it.refPriceText || '-')}</b></span>`).join(' ');
+    html += `<div style="margin:8px 0 2px; display:flex; gap:5px; flex-wrap:wrap; align-items:center;"><span class="radar-badge gold">🔒 포착 기준가 (${radarEsc(lockHM)} 고정)</span>${lockedRows}</div>`;
+  }
   const topItems = (d.items || []).slice(0, 3);
   if (d.liveAvailable && topItems.length) {
     let reveal = radarRevealRanks(state.radarLevel, slot.mode);
@@ -3137,7 +3144,7 @@ function renderRadar(kind) {
       const sgn = v => (v >= 0 ? '+' : '');
       html += `<div class="radar-gain-summary">
         <div class="radar-gain-summary-main">오늘 핵심 ${peakVals.length}종목 · ${radarEsc(topBaseLabel)} 대비 평균 최고 <b>${sgn(avgPeak)}${avgPeak.toFixed(1)}%</b><span class="top">· 상위 1위 <b>${sgn(topPeak)}${topPeak.toFixed(1)}%</b></span></div>
-        <div class="radar-gain-summary-note">※ 현재는 당일 시가(09:00) 기준 계산치이며, 매일 장전(08:30) 실제 추천 종목 고정 기록을 붙일 수 있습니다.</div>
+        <div class="radar-gain-summary-note">${lockedToday ? ('※ 오늘 ' + radarEsc(lockHM) + ' 고정된 포착 기준가(당시 현재가) 기준입니다. 이후 재스캔으로 종목이 바뀌지 않습니다.') : '※ 현재는 당일 시가(09:00) 기준 계산치이며, 매일 장전(08:30) 실제 추천 종목 고정 기록을 붙일 수 있습니다.'}</div>
       </div>`;
     }
     // 3종목 분산 예시 (참고용 · 잠긴 종목은 종목명만 모자이크, 비중·수치는 그대로)
