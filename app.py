@@ -3354,11 +3354,11 @@ def _scorecard_respond():
 RADAR_QUEST = [
     {"id": "Lv.1", "name": "회원", "condition": "신청하면 열림", "reportLimit": 1,
      "benefit": "오늘 TOP 3 중 1위 1종목 완전 공개 (2·3위 잠금) · 방향성 브리핑 1일 1건",
-     "next": "Lv.2", "nextCondition": "첫 입금 후"},
-    {"id": "Lv.2", "name": "거래회원", "condition": "첫 입금 후", "reportLimit": 2,
+     "next": "Lv.2", "nextCondition": "$300 입금 · 14일"},
+    {"id": "Lv.2", "name": "거래회원", "condition": "$300 입금 · 14일", "reportLimit": 2,
      "benefit": "오늘 TOP 3 중 1위 1종목 완전 공개 (2·3위 잠금) + 핸드폰 실시간 알림 ON · 방향성 브리핑 1일 2건",
-     "next": "Lv.3", "nextCondition": "전체 열림"},
-    {"id": "Lv.3", "name": "VIP", "condition": "전체 열림", "reportLimit": 3,
+     "next": "Lv.3", "nextCondition": "월 100랏 · 30일"},
+    {"id": "Lv.3", "name": "VIP", "condition": "월 100랏 · 30일", "reportLimit": 3,
      "benefit": "오늘 TOP 3 전체 종목 완전 공개 · 장전·장마감 이중 알림 · 방향성 브리핑 1일 3건",
      "next": "", "nextCondition": ""},
 ]

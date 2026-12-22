@@ -629,8 +629,8 @@
       </div>
       <div class="quest-bar" id="radarQuestBar">
         <button class="quest-btn" id="radarQuestLv1" onclick="setRadarLevel('Lv.1')"><span class="lv">회원</span><span class="nm">신청하면 열림</span></button>
-        <button class="quest-btn" id="radarQuestLv2" onclick="setRadarLevel('Lv.2')"><span class="lv">거래회원</span><span class="nm">첫 입금 후</span></button>
-        <button class="quest-btn" id="radarQuestLv3" onclick="setRadarLevel('Lv.3')"><span class="lv">VIP</span><span class="nm">전체 열림</span></button>
+        <button class="quest-btn" id="radarQuestLv2" onclick="setRadarLevel('Lv.2')"><span class="lv">거래회원</span><span class="nm">$300 입금 · 14일</span></button>
+        <button class="quest-btn" id="radarQuestLv3" onclick="setRadarLevel('Lv.3')"><span class="lv">VIP</span><span class="nm">월 100랏 · 30일</span></button>
       </div>
       <div class="quest-info" id="radarQuestInfo"></div>
       <div class="quest-limit" id="radarQuestLimit"><span>📝 내 보유 종목 질문 한도 확인 중...</span></div>
@@ -2766,9 +2766,9 @@ const RADAR_LEVEL_ORDER = ['Lv.1', 'Lv.2', 'Lv.3'];
 const RADAR_LEVELS = {
   'Lv.1': { name: '회원', when: '신청하면 열림', limit: 1, next: 'Lv.2',
     now: '오늘 TOP 3 중 1위 1종목 공개 (2·3위 잠금) · 질문 하루 1번', nextGuide: '첫 입금하면 핸드폰 실시간 알림 ON·질문 하루 2번 열림' },
-  'Lv.2': { name: '거래회원', when: '첫 입금 후', limit: 2, next: 'Lv.3',
+  'Lv.2': { name: '거래회원', when: '$300 입금 · 14일', limit: 2, next: 'Lv.3',
     now: '오늘 TOP 3 중 1위 1종목 공개 (2·3위 잠금) + 핸드폰 실시간 알림 ON · 질문 하루 2번', nextGuide: 'VIP 되면 TOP 3 전체 공개·이중 알림까지 열림' },
-  'Lv.3': { name: 'VIP', when: '전체 열림', limit: 3, next: '',
+  'Lv.3': { name: 'VIP', when: '월 100랏 · 30일', limit: 3, next: '',
     now: '오늘 TOP 3 전체 공개 · 이중 알림 · 질문 하루 3번', nextGuide: '최고 등급이에요 · 전부 열려 있어요' },
 };
 
