@@ -243,6 +243,8 @@
   .radar-badge.gold { background: var(--gold-dim); color: var(--gold-strong); border-color: var(--gold-border); }
   .radar-badge.green { background: var(--green-dim); color: var(--green); border-color: rgba(16,185,129,0.3); }
   .radar-badge.red { background: var(--red-dim); color: var(--red); border-color: rgba(244,63,94,0.35); }
+  /* 포착 기준가 배지 줄: 잠긴 순위(회원·거래회원 2·3위) 마스킹 배지 — 종목명·가격 없이 '🔒 VIP 공개'만 표시 */
+  .radar-badge.locked-mask { background: rgba(255,255,255,0.03); color: var(--muted); border-style: dashed; border-color: var(--border); opacity: 0.72; letter-spacing: 0.1px; }
   .radar-item { position: relative; padding: 11px 12px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--border); margin-bottom: 8px; overflow: hidden; }
   .radar-item.top1 { border-color: var(--gold-border); background: linear-gradient(135deg, rgba(229,193,88,0.10), rgba(20,28,46,0.85)); }
   .radar-item-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
@@ -3302,13 +3304,23 @@ function renderRadar(kind) {
   const lockMatch = String(d.lockedAtKst || '').match(/(\d{2}:\d{2})/);
   const lockHM = lockMatch ? lockMatch[1] : '09:05';
   const lockedToday = !!d.lockedToday;
+  // VIP(Lv.3)만 [1,2,3] 전체 공개, 회원·거래회원(Lv.1·Lv.2)은 [1]만 공개
+  const revealRanks = radarRevealRanks(state.radarLevel, slot.mode);
   if (lockedToday) {
-    const lockedRows = (d.lockedItems || []).map(it => `<span class="radar-badge">${Number(it.rank) || '?'}. ${radarEsc(it.name)} <b>${radarEsc(it.refPriceText || '-')}</b></span>`).join(' ');
+    // 잠긴 순위(2·3위)는 종목명·가격을 DOM에 넣지 않고 '🔒 VIP 공개' 배지로만 마스킹
+    const lockedRows = (d.lockedItems || []).map(it => {
+      const rk = Number(it.rank) || 0;
+      const rkLbl = rk || '?';
+      if (!revealRanks.includes(rk)) {
+        return `<span class="radar-badge locked-mask">${rkLbl}. 🔒 VIP 공개</span>`;
+      }
+      return `<span class="radar-badge">${rkLbl}. ${radarEsc(it.name)} <b>${radarEsc(it.refPriceText || '-')}</b></span>`;
+    }).join(' ');
     html += `<div style="margin:8px 0 2px; display:flex; gap:5px; flex-wrap:wrap; align-items:center;"><span class="radar-badge gold">🔒 포착 기준가 (${radarEsc(lockHM)} 고정)</span>${lockedRows}</div>`;
   }
   const topItems = (d.items || []).slice(0, 3);
   if (d.liveAvailable && topItems.length) {
-    let reveal = radarRevealRanks(state.radarLevel, slot.mode);
+    let reveal = revealRanks.slice();
     if (!topItems.some(it => reveal.includes(Number(it.rank)))) {
       // 해당 순위가 없는 날(3종목 미만)엔 맨 뒤 순위 1개만 공개
       reveal = [Number(topItems[topItems.length - 1].rank)];
