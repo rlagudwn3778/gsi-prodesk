@@ -564,7 +564,9 @@
   .preview-mode #staffGateOverlay, .preview-mode #lockOverlay { display: none !important; }
   .preview-mode #radarReportCard { display: none !important; }
   .preview-mode #masterDiagModal { display: none !important; }
-  .preview-mode #pushBtn, .preview-mode #gearBtn, .preview-mode #installBtn, .preview-mode #masterInboxBtn, .preview-mode #masterDiagBtn { display: none !important; }
+  .preview-mode #pushBtn, .preview-mode #installBtn, .preview-mode #masterInboxBtn, .preview-mode #masterDiagBtn { display: none !important; }
+  .preview-toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(10px); z-index: 95; max-width: 90vw; padding: 10px 16px; border-radius: 999px; background: rgba(17,24,39,0.96); border: 1px solid var(--gold-border); color: var(--gold-strong); font-size: 12px; font-weight: 800; letter-spacing: -0.1px; pointer-events: none; opacity: 0; transition: opacity .2s, transform .2s; }
+  .preview-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
   .preview-banner { display: none; position: sticky; top: 0; z-index: 60; max-width: 520px; margin: 0 auto 8px; padding: 7px 12px; border-radius: 10px; background: linear-gradient(135deg, rgba(246,216,120,0.16), rgba(212,175,55,0.08)); border: 1px solid var(--gold-border); color: var(--gold-strong); font-size: 11px; font-weight: 800; letter-spacing: -0.1px; text-align: center; backdrop-filter: blur(6px); }
   .preview-mode .preview-banner { display: flex; align-items: center; justify-content: center; gap: 6px; }
   .preview-banner .pv-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gold-strong); box-shadow: 0 0 6px rgba(246,216,120,0.8); flex-shrink: 0; }
@@ -647,6 +649,7 @@
 </head>
 <body>
 <div class="preview-banner" id="previewBanner" role="status" aria-live="polite"><span class="pv-dot"></span>회의용 미리보기 · 읽기 전용 (변경·발송 불가)</div>
+<div class="preview-toast" id="previewToast" role="status" aria-live="polite"></div>
 <div class="lock-overlay" id="staffGateOverlay" style="z-index:45;">
   <div class="lock-icon">🛡️</div>
   <div class="lock-title">GSI × Culture Capital 임직원 전용</div>
@@ -1024,6 +1027,7 @@
 <div class="modal-bg" id="staffModal">
   <div class="modal">
     <h3>⚙️ 관리자 센터</h3>
+    <div id="previewAdminNote" style="display:none; margin:2px 0 8px; padding:7px 10px; border-radius:9px; border:1px solid var(--gold-border); background:rgba(229,193,88,0.08); color:var(--gold-strong); font-size:11px; font-weight:800; text-align:center;">회의용 미리보기 · 팀장 화면 샘플 (실제 저장·발송 불가)</div>
     <div class="seg-row" style="margin-bottom:0;">
       <button class="seg-btn active" id="tabCustBtn" onclick="switchAdminTab('cust')">고객 발급</button>
       <button class="seg-btn" id="tabListBtn" onclick="switchAdminTab('list')">고객 목록</button>
@@ -1386,6 +1390,7 @@ function syncManifestUid(uid) {
 
 let state = {
   uid: resolveInitialUid(),
+  preview: isPreviewMode(),
   sym: 'US100', tf: '5m', preset: 'alphaview', platform: 'TV', dir: 'LONG', newsSym: 'ALL', symNews: {},
   tpSlMode: 'auto', rr: 2.0, slMult: 1.0, lotPer1k: 0.30,
   viewCount: 45, viewOffset: 0, _winStart: 0,
@@ -1403,7 +1408,7 @@ let state = {
   portfolioMode: 'aggressive',
   scorecard: { key: '', data: null, loading: false },
   radarLevel: (function () { try { var raw = localStorage.getItem('gsi_radar_level'); var n = parseInt(String(raw == null ? '' : raw).replace(/[^0-9]/g, ''), 10); if (!n || n < 1) n = 1; if (n > 3) n = 3; var v = 'Lv.' + n; localStorage.setItem('gsi_radar_level', v); return v; } catch (e) { return 'Lv.1'; } })(),
-  gradePreview: (function () { try { return localStorage.getItem('gsi_grade_preview') === 'vip' ? 'vip' : 'normal'; } catch (e) { return 'normal'; } })(),
+  gradePreview: (function () { if (isPreviewMode()) return 'vip'; try { return localStorage.getItem('gsi_grade_preview') === 'vip' ? 'vip' : 'normal'; } catch (e) { return 'normal'; } })(),
   radarReports: { items: [], todayCount: 0, loaded: false, loading: false, telegramConfigured: false, telegramMissing: [], masterPushDevices: 0 },
   radar: {
     kr: { mode: 'day', data: null, ts: 0, loading: false },
@@ -1448,7 +1453,7 @@ const MASTER_EASY_PRESET_NAMES = {
 
 function displayPresetName(p) {
   if (!p) return '';
-  if (state.role === 'master' && !state.uid && MASTER_EASY_PRESET_NAMES[p.id]) return MASTER_EASY_PRESET_NAMES[p.id];
+  if ((state.role === 'master' || state.preview) && !state.uid && MASTER_EASY_PRESET_NAMES[p.id]) return MASTER_EASY_PRESET_NAMES[p.id];
   return p.name;
 }
 
@@ -2277,10 +2282,20 @@ function renderRsi(rArr, stepX) {
   document.getElementById('macdSvg').innerHTML = rsvg;
 }
 
+let _pvToastTimer = null;
+function showPreviewToast(msg) {
+  const el = document.getElementById('previewToast');
+  if (!el) return;
+  el.textContent = msg || '회의용 미리보기 모드입니다 (실제 저장되지 않음)';
+  el.classList.add('show');
+  if (_pvToastTimer) clearTimeout(_pvToastTimer);
+  _pvToastTimer = setTimeout(() => { el.classList.remove('show'); }, 2400);
+}
+
 /* 마스터(관리자) 전용 상단 등급 카드 미리보기 토글: 일반 | 👑 VIP */
 function setGradePreview(v) {
   state.gradePreview = (v === 'vip') ? 'vip' : 'normal';
-  try { localStorage.setItem('gsi_grade_preview', state.gradePreview); } catch (e) {}
+  if (!state.preview) { try { localStorage.setItem('gsi_grade_preview', state.gradePreview); } catch (e) {} }
   updateLotsUI();
 }
 
@@ -2296,7 +2311,7 @@ function updateLotsUI() {
   // 상단 등급·월간 유지량 카드(#custGradeCard)는 마스터(관리자) 로그인 화면 전용 미리보기.
   // 실제 고객 화면(/?uid=)은 상단 카드 숨김 + 기존 하단 유지 거래량 카드(#lotCardBottom)만 그대로 노출.
   const isCustomer = !!state.uid;
-  const isMasterPreview = !isCustomer && isMasterRadarAllowed();
+  const isMasterPreview = !isCustomer && (isMasterRadarAllowed() || state.preview);
   const gradeCard = document.getElementById('custGradeCard');
   const bottomCard = document.getElementById('lotCardBottom');
   if (bottomCard) bottomCard.style.display = isMasterPreview ? 'none' : '';
@@ -2325,6 +2340,15 @@ function updateLotsUI() {
 
 function openStaffModal() {
   document.getElementById('staffModal').classList.add('show');
+  if (state.preview) {
+    /* 회의용 미리보기: 팀장(직원) 화면과 동일하게 고객 발급·고객 목록·지표 추가만 표시 (마스터 탭 숨김, 서버 호출 없음) */
+    const mb = document.getElementById('tabMasterBtn'); const ob = document.getElementById('tabOverviewBtn');
+    if (mb) mb.style.display = 'none';
+    if (ob) ob.style.display = 'none';
+    const pn = document.getElementById('previewAdminNote'); if (pn) pn.style.display = 'block';
+    switchAdminTab('list');
+    return;
+  }
   loadAdminDefaults();
   if (state.role === 'master') {
     const mb = document.getElementById('tabMasterBtn'); const ob = document.getElementById('tabOverviewBtn');
@@ -2350,6 +2374,7 @@ async function loadAdminDefaults() {
 }
 
 function switchAdminTab(tab) {
+  if (state.preview && tab !== 'cust' && tab !== 'list' && tab !== 'ind') return;
   ['cust', 'ind', 'list', 'master', 'overview'].forEach(t => {
     const el = document.getElementById('admin' + t[0].toUpperCase() + t.slice(1) + 'Tab');
     const btn = document.getElementById('tab' + t[0].toUpperCase() + t.slice(1) + 'Btn');
@@ -2362,6 +2387,12 @@ function switchAdminTab(tab) {
 }
 
 async function saveCustomer() {
+  if (state.preview) {
+    const share = document.getElementById('shareUrlBox');
+    if (share) { share.style.display = 'block'; share.textContent = '회의용 미리보기 모드입니다 (실제 저장되지 않음)'; }
+    showPreviewToast('회의용 미리보기 모드입니다 (실제 저장되지 않음)');
+    return;
+  }
   const nameEl = document.getElementById('cfgDisplayName');
   const last4El = document.getElementById('cfgPhoneLast4');
   const share = document.getElementById('shareUrlBox');
@@ -2388,6 +2419,7 @@ async function saveCustomer() {
 }
 
 async function addNewPreset() {
+  if (state.preview) { showPreviewToast('회의용 미리보기 모드입니다 (실제 저장되지 않음)'); return; }
   const rawName = document.getElementById('newIndName').value.trim();
   const pf = document.getElementById('newIndPlatform').value;
   if (!rawName) return;
@@ -2425,6 +2457,11 @@ async function addNewPreset() {
 
 let cachedCustomers = [];
 let custFilter = 'all';
+const PREVIEW_SAMPLE_CUSTOMERS = [
+  { uid: 'preview_demo_1', displayName: '강민수', phoneLast4: '4821', curLots: 114.8, active: true, locked: false, expiresAt: '2027-01-20', createdBy: 'PREVIEW' },
+  { uid: 'preview_demo_2', displayName: '김서연', phoneLast4: '3190', curLots: 0.5, active: true, locked: false, expiresAt: '2027-01-20', createdBy: 'PREVIEW' },
+  { uid: 'preview_demo_3', displayName: '박지훈', phoneLast4: '7042', curLots: 0.0, active: false, locked: false, expiresAt: '2026-12-21', createdBy: 'PREVIEW' },
+];
 
 function escHtml(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2437,6 +2474,14 @@ function custDisplayLabel(it) {
 function isVipCustomer(it) { return Number(it.curLots || 0) >= 100.0; }
 
 async function loadCustomerList() {
+  if (state.preview) {
+    /* 회의용 미리보기: 실서버 조회 없이 로컬 샘플 데이터(가상 고객 3명)만 사용 */
+    if (!cachedCustomers.length) cachedCustomers = PREVIEW_SAMPLE_CUSTOMERS.map(x => Object.assign({}, x));
+    const sel = document.getElementById('custStaffFilter');
+    if (sel) { sel.style.display = 'none'; sel.value = ''; }
+    renderCustomerList();
+    return;
+  }
   const r = await fetch('api/admin/list', { headers: { 'X-Staff-Id': encodeURIComponent(state.staffId), 'X-Staff-Pass': state.passcode } });
   const d = await r.json();
   const box = document.getElementById('custListBox');
@@ -2495,7 +2540,7 @@ function renderCustomerList() {
   }
 
   // 👑 수정/삭제 컨트롤은 마스터(role === 'master') 화면에만 DOM 자체를 생성한다 (직원 화면 미노출)
-  const isMaster = state.role === 'master' && !state.uid;
+  const isMaster = state.role === 'master' && !state.uid && !state.preview;
   box.innerHTML = list.map(it => {
     const uidEnc = uidArg(it.uid);
     const label = escHtml(custDisplayLabel(it));
@@ -2545,6 +2590,7 @@ function renderCustomerList() {
 
 
 async function loadOverview() {
+  if (state.preview) return;
   const r = await fetch('api/master/overview', { headers: { 'X-Master-Pin': state.passcode } });
   const d = await r.json();
   if (!d.ok) return;
@@ -2584,6 +2630,16 @@ async function loadOverview() {
 }
 
 async function toggleCust(uid, action) {
+  if (state.preview) {
+    const it = cachedCustomers.find(x => x.uid === uid);
+    if (it) {
+      if (action === 'lock') { it.active = false; it.locked = true; }
+      else if (action === 'unlock') { it.active = true; it.locked = false; }
+    }
+    renderCustomerList();
+    showPreviewToast('회의용 미리보기 모드입니다 (실제 저장되지 않음)');
+    return;
+  }
   const r = await fetch('api/admin/toggle', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ staffId: state.staffId, passcode: state.passcode, uid, action }) });
   const d = await r.json().catch(() => ({ ok: false, error: '서버 응답 오류' }));
   if (!d.ok) alert('처리 실패: ' + (d.error || ''));
@@ -2594,6 +2650,19 @@ async function toggleCust(uid, action) {
 async function changeCustPeriod(uid, sel) {
   const days = sel.value;
   if (!days) return;
+  if (state.preview) {
+    const it = cachedCustomers.find(x => x.uid === uid);
+    if (it) {
+      const d = new Date();
+      d.setDate(d.getDate() + Number(days));
+      const pad = n => String(n).padStart(2, '0');
+      it.expiresAt = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+      it.active = true; it.locked = false;
+    }
+    renderCustomerList();
+    showPreviewToast('회의용 미리보기 모드입니다 (실제 저장되지 않음)');
+    return;
+  }
   sel.disabled = true;
   try {
     const r = await fetch('api/admin/toggle', {
@@ -2677,6 +2746,7 @@ async function issueStaffPass() {
 }
 
 async function loadStaffList() {
+  if (state.preview) return;
   const r = await fetch('api/master/staff/list', { headers: { 'X-Master-Pin': state.passcode } });
   const d = await r.json();
   const box = document.getElementById('staffListBox');
@@ -4653,6 +4723,7 @@ document.addEventListener('visibilitychange', function() {
   bindChartPanZoom();
   if (isPreviewMode()) {
     /* 회의용 읽기 전용 미리보기: 로그인·라이선스 조회·저장된 임직원 인증을 일절 쓰지 않고 레이더 화면만 바로 연다 */
+    state.preview = true;
     state.uid = ''; state.staffId = ''; state.passcode = ''; state.role = ''; state.ownerStaff = '';
     document.body.classList.add('preview-mode');
     const pb = document.getElementById('previewBanner'); if (pb) pb.hidden = false;
@@ -4662,6 +4733,7 @@ document.addEventListener('visibilitychange', function() {
     const tt = document.getElementById('trialTxt'); if (tt) tt.textContent = '🔎 회의용 미리보기 · 읽기 전용 (실시간 시세 조회 가능)';
     const et = document.getElementById('expDateTxt'); if (et) et.textContent = 'PREVIEW';
     const rc = document.getElementById('radarReportCard'); if (rc) rc.remove();
+    const gb = document.getElementById('gearBtn'); if (gb) { gb.style.display = 'inline-flex'; gb.title = '팀장 관리자 (읽기 전용 미리보기)'; }
     updatePushBtnVis();
     refreshPresetDropdown();
     syncMasterRadarLock();
