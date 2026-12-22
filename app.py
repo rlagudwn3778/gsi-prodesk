@@ -1944,6 +1944,14 @@ def _apply_preview_mode_html(html):
         count=1,
         flags=re.S,
     )
+    # 마스터 전용 종목분석(📊) 모달: 프리뷰 HTML에서 완전 제외(마스터 기능 비노출)
+    html = re.sub(
+        r'<!-- ===== 마스터 전용 종목분석 모달.*?(?=<div class="modal-bg" id="installModal")',
+        "",
+        html,
+        count=1,
+        flags=re.S,
+    )
     return html
 
 
