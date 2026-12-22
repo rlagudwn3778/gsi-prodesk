@@ -33,6 +33,7 @@
     margin: 0; background: var(--bg-grad); color: var(--text);
     font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
     padding: 14px 14px 36px; line-height: 1.48;
+    word-break: keep-all; overflow-wrap: break-word;
   }
   .wrap { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
 
@@ -139,6 +140,11 @@
     font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted);
     padding: 0 6px 4px; min-height: 16px;
   }
+  /* 차트 상단 정보줄: 캔들 안내(1줄) + 조작 버튼·기준 배지 (모바일에선 아래 줄 우측 정렬) */
+  .chart-hd { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 6px; padding: 0 6px 2px; }
+  .chart-hd .ohlc-tip { padding: 0; white-space: nowrap; flex-shrink: 0; }
+  .chart-hd-right { display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; margin-left: auto; }
+  .chart-hd-right #pfBadge { white-space: nowrap; flex-shrink: 0; }
   svg.chart { width: 100%; height: 215px; display: block; touch-action: pan-y; }
 
   .lock-overlay {
@@ -493,7 +499,7 @@
   .rep-note-box { margin-top: 2px; padding: 10px 11px; border-radius: 10px; background: rgba(229,193,88,0.08); border: 1px solid var(--gold-border); }
   .rep-note-box.empty { background: rgba(255,255,255,0.03); border-style: dashed; border-color: var(--border); color: var(--muted); font-size: 11px; }
   .rep-note-box-title { font-size: 10px; font-weight: 800; color: var(--gold-strong); margin-bottom: 5px; }
-  .rep-note-box-body { font-size: 12px; color: var(--text); line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+  .rep-note-box-body { font-size: 12px; color: var(--text); line-height: 1.6; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
   .rep-mine-disclaimer { font-size: 10px; color: var(--muted); margin: 4px 0 0; line-height: 1.5; }
   .rep-alert-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; padding: 9px 10px; border-radius: 10px; background: rgba(0,0,0,0.25); border: 1px solid var(--border); }
   .rep-alert-info { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; font-size: 10.5px; }
@@ -553,21 +559,21 @@
   .mi-time { font-size: 10px; color: var(--muted); font-family: 'JetBrains Mono', monospace; white-space: nowrap; }
   .mi-title-row { display: flex; align-items: flex-start; gap: 6px; }
   .mi-unread-mark { flex: 0 0 auto; width: 17px; height: 17px; margin-top: 1px; display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(180deg, #ff5252 0%, #dc1c1c 100%); color: #fff; font-size: 12px; font-weight: 900; line-height: 1; border-radius: 6px; border: 1.2px solid #140a0a; box-shadow: 0 1px 3px rgba(0,0,0,0.6); }
-  .mi-title { font-size: 12.5px; font-weight: 800; color: var(--text); line-height: 1.45; word-break: break-word; }
-  .mi-body { margin-top: 2px; padding: 9px 10px; border-radius: 9px; background: rgba(0,0,0,0.28); border: 1px solid var(--border); font-size: 12px; color: var(--text); line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+  .mi-title { font-size: 12.5px; font-weight: 800; color: var(--text); line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
+  .mi-body { margin-top: 2px; padding: 9px 10px; border-radius: 9px; background: rgba(0,0,0,0.28); border: 1px solid var(--border); font-size: 12px; color: var(--text); line-height: 1.6; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
   /* ===== 마스터 전용 종목분석(📊) 버튼 + 모달 (진단 요청 | 진단 내역) ===== */
   .md-panel { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
   .md-panel[hidden] { display: none !important; }
   .md-card { padding: 10px 11px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px; }
   .md-card.unseen { border-color: rgba(244,63,94,0.55); background: rgba(244,63,94,0.07); cursor: pointer; }
   .md-card-hd { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-  .md-sym { font-size: 13px; font-weight: 800; color: var(--text); line-height: 1.45; word-break: break-word; }
+  .md-sym { font-size: 13px; font-weight: 800; color: var(--text); line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere; }
   .md-subline { font-size: 10.5px; color: var(--muted); line-height: 1.5; }
   .md-badge { flex: 0 0 auto; font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px; border: 1px solid var(--border); white-space: nowrap; }
   .md-badge.wait { background: rgba(255,255,255,0.05); color: var(--muted); }
   .md-badge.check { background: var(--gold-dim); color: var(--gold-strong); border-color: var(--gold-border); }
   .md-badge.done { background: var(--green-dim); color: var(--green); border-color: rgba(16,185,129,0.35); }
-  .md-note { padding: 9px 10px; border-radius: 9px; background: rgba(229,193,88,0.08); border: 1px solid var(--gold-border); font-size: 12px; color: var(--text); line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+  .md-note { padding: 9px 10px; border-radius: 9px; background: rgba(229,193,88,0.08); border: 1px solid var(--gold-border); font-size: 12px; color: var(--text); line-height: 1.6; white-space: pre-wrap; word-break: keep-all; overflow-wrap: anywhere; }
   .md-note.empty { background: rgba(255,255,255,0.03); border-style: dashed; border-color: var(--border); color: var(--muted); font-size: 11px; }
   .md-actions { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
   .md-seen-chip { font-size: 10.5px; font-weight: 800; color: var(--green); }
@@ -594,8 +600,8 @@
     box-shadow: 0 6px 20px rgba(0,0,0,0.38), inset 0 1px 0 rgba(255,255,255,0.04);
   }
   .cust-grade-card[hidden] { display: none !important; }
-  .cust-grade-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .cust-grade-lbl { font-size: 12px; font-weight: 800; color: var(--gold-strong); letter-spacing: 0.2px; }
+  .cust-grade-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: nowrap; }
+  .cust-grade-lbl { font-size: 12px; font-weight: 800; color: var(--gold-strong); letter-spacing: 0.2px; white-space: nowrap; flex-shrink: 0; }
   .cust-grade-vip-badge {
     display: none; align-items: center; gap: 4px; padding: 4px 12px; border-radius: 999px;
     font-size: 12.5px; font-weight: 900; letter-spacing: 0.5px; color: #2a1c00;
@@ -648,9 +654,10 @@
     0%, 100% { box-shadow: 0 0 0 1px rgba(246,216,120,0.28), 0 6px 26px rgba(212,175,55,0.34), 0 0 24px rgba(246,216,120,0.22), inset 0 0 30px rgba(246,216,120,0.12); }
     50% { box-shadow: 0 0 0 1px rgba(255,246,194,0.5), 0 8px 32px rgba(212,175,55,0.5), 0 0 38px rgba(246,216,120,0.38), inset 0 0 36px rgba(246,216,120,0.2); }
   }
-  .cust-grade-right { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; flex-wrap: wrap; }
-  /* 마스터(관리자) 로그인 화면 전용: 일반 | 👑 VIP 미리보기 토글 칩 (고객 화면 비노출) */
-  .cust-grade-prev { display: none; align-items: center; gap: 2px; padding: 3px 4px 3px 7px; border-radius: 999px; background: rgba(0,0,0,0.42); border: 1px solid rgba(229,193,88,0.32); }
+  /* 마스터(관리자) 로그인 화면 전용: 일반 | 👑 VIP 미리보기 토글 칩 (고객 화면 비노출 · 상단 헤더 줄 아래 우측 정렬) */
+  .cust-grade-prev-row { display: none; justify-content: flex-end; margin-top: 7px; }
+  .cust-grade-card.master-prev .cust-grade-prev-row { display: flex; }
+  .cust-grade-prev { display: none; align-items: center; gap: 2px; padding: 3px 4px 3px 7px; border-radius: 999px; background: rgba(0,0,0,0.42); border: 1px solid rgba(229,193,88,0.32); max-width: 100%; }
   .cust-grade-card.master-prev .cust-grade-prev { display: inline-flex; }
   .cust-grade-prev .p-lbl { font-size: 9.5px; font-weight: 800; color: var(--muted); letter-spacing: -0.1px; margin-right: 2px; }
   .cust-grade-prev .p-sep { font-size: 9px; color: var(--muted); opacity: 0.6; }
@@ -769,14 +776,14 @@
   <div class="cust-grade-card" id="custGradeCard" hidden>
     <div class="cust-grade-top">
       <span class="cust-grade-lbl" id="custGradeLabel">현재 회원 상태</span>
-      <span class="cust-grade-right">
-        <span class="cust-grade-vip-badge" id="custGradeVipBadge">👑 VIP</span>
-        <span class="cust-grade-prev" id="custGradePrev" role="group" aria-label="등급 카드 미리보기">
-          <span class="p-lbl">미리보기:</span>
-          <button type="button" class="cg-prev-btn active" id="cgPrevNormal" onclick="setGradePreview('normal')">일반·거래회원</button>
-          <span class="p-sep">|</span>
-          <button type="button" class="cg-prev-btn" id="cgPrevVip" onclick="setGradePreview('vip')">👑 VIP</button>
-        </span>
+      <span class="cust-grade-vip-badge" id="custGradeVipBadge">👑 VIP</span>
+    </div>
+    <div class="cust-grade-prev-row">
+      <span class="cust-grade-prev" id="custGradePrev" role="group" aria-label="등급 카드 미리보기">
+        <span class="p-lbl">미리보기:</span>
+        <button type="button" class="cg-prev-btn active" id="cgPrevNormal" onclick="setGradePreview('normal')">일반·거래회원</button>
+        <span class="p-sep">|</span>
+        <button type="button" class="cg-prev-btn" id="cgPrevVip" onclick="setGradePreview('vip')">👑 VIP</button>
       </span>
     </div>
     <div class="cust-grade-lots">
@@ -985,9 +992,9 @@
     </div>
 
     <div class="chart-wrap">
-      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; padding:0 6px 2px;">
-        <div class="ohlc-tip" id="ohlcTip" style="padding:0;">캔들을 터치하면 OHLC 표시</div>
-        <div style="display:flex; align-items:center; gap:4px;">
+      <div class="chart-hd">
+        <div class="ohlc-tip" id="ohlcTip">캔들을 터치하면 OHLC 표시</div>
+        <div class="chart-hd-right">
           <div id="chartPanCtrls" style="display:flex; align-items:center; gap:3px;">
             <button class="btn-soft" id="tpSlVisBtn" onclick="toggleChartTpSl()" style="padding:2px 6px; font-size:9.5px; border-radius:6px; border-color:var(--gold-border); color:var(--gold-strong);">기준선 ON</button>
             <button class="btn-soft" onclick="zoomChart(-10)" style="padding:2px 7px; font-size:10px; border-radius:6px;">+</button>
@@ -2888,7 +2895,7 @@ async function loadOverview() {
             <strong style="color:var(--gold-strong);">${a.name} (${a.phone})</strong>
             <span style="font-size:10px; color:var(--muted);">${a.createdAt}</span>
           </div>
-          <div style="font-size:11px; color:#c7d0de;">시드: ${a.seed} · 경험: ${a.experience} · 종목: ${a.symbols}${a.otherSymbols ? ' (' + a.otherSymbols + ')' : ''}${a.otherInvest ? ' · 타투자: ' + a.otherInvest : ''}</div>
+          <div style="font-size:11px; color:#c7d0de;">시드: ${a.seed} · 경험: ${a.experience} · 종목: ${a.symbols}${a.otherSymbols ? ' (' + a.otherSymbols + ')' : ''}${a.otherInvest ? ' · 다른 투자: ' + a.otherInvest : ''}</div>
         </div>
       `).join('') : '<div style="font-size:11px;color:var(--muted);">아직 접수된 신청이 없습니다.</div>';
     }
