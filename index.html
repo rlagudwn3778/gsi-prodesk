@@ -573,6 +573,7 @@
   .preview-mode #staffGateOverlay, .preview-mode #lockOverlay { display: none !important; }
   .preview-mode #radarReportCard { display: none !important; }
   .preview-mode #masterDiagModal { display: none !important; }
+  .preview-mode #vipReviewModal, .preview-mode #vipScenarioModal { display: none !important; }
   .preview-mode #pushBtn, .preview-mode #installBtn, .preview-mode #masterInboxBtn, .preview-mode #masterDiagBtn { display: none !important; }
   .preview-toast { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%) translateY(10px); z-index: 95; max-width: 90vw; padding: 10px 16px; border-radius: 999px; background: rgba(17,24,39,0.96); border: 1px solid var(--gold-border); color: var(--gold-strong); font-size: 12px; font-weight: 800; letter-spacing: -0.1px; pointer-events: none; opacity: 0; transition: opacity .2s, transform .2s; }
   .preview-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
@@ -654,6 +655,62 @@
   .cust-grade-card.vip .cust-grade-prev .p-sep { color: #e8d28a; }
   .cust-grade-card.vip .cust-grade-prev button { color: #e8d28a; }
   .cust-grade-card.vip .cust-grade-prev button.active { color: #2a1c00; }
+  /* ===== 마스터 전용 VIP 신기능 미리보기 (일반·거래회원=잠금 칩 / VIP=골드 버튼) ===== */
+  .cust-grade-vip-tools { margin-top: 10px; }
+  .cust-grade-vip-tools[hidden], .cg-vip-locks[hidden], .cg-vip-btns[hidden] { display: none !important; }
+  .cg-vip-locks { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .cg-lock-chip {
+    display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0;
+    padding: 9px 6px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.14);
+    background: rgba(0,0,0,0.30); color: #aab4c5; font-family: inherit; font-size: 11px; font-weight: 800;
+    letter-spacing: -0.2px; white-space: nowrap; cursor: pointer;
+  }
+  .cg-lock-chip:active { transform: translateY(1px); }
+  .cg-vip-btns {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 2px; padding: 2px; border-radius: 12px;
+    background: linear-gradient(120deg, #8a6a1a 0%, #f6d878 25%, #fff6c2 42%, #d4af37 60%, #8a6a1a 85%, #f6d878 100%);
+    box-shadow: 0 0 14px rgba(246,216,120,0.38);
+  }
+  .cg-vip-btn {
+    display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0;
+    border: 0; border-radius: 10px; padding: 10px 5px;
+    background: linear-gradient(135deg, #fff3b0 0%, #f6d878 45%, #d4af37 100%); color: #2a1c00;
+    font-family: inherit; font-size: 11.5px; font-weight: 900; letter-spacing: -0.2px; white-space: nowrap; cursor: pointer;
+  }
+  .cg-vip-btn:active { filter: brightness(0.94); }
+  /* ===== VIP 신기능 팝업 2종 (예시) ===== */
+  .vip-popup {
+    max-width: 420px; max-height: 90vh; overflow-y: auto; gap: 9px;
+    background: linear-gradient(160deg, #141b2b 0%, #0c111d 100%); border: 1.5px solid var(--gold-border);
+    box-shadow: 0 10px 34px rgba(0,0,0,0.55), 0 0 20px rgba(246,216,120,0.12);
+  }
+  .vip-pop-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+  .vip-pop-title-wrap { display: flex; gap: 8px; align-items: flex-start; min-width: 0; }
+  .vip-pop-ico { width: 30px; height: 30px; border-radius: 9px; background: rgba(229,193,88,0.14); border: 1px solid var(--gold-border); display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+  .vip-pop-title { font-size: 14px; font-weight: 900; color: #f6e7b0; line-height: 1.35; }
+  .vip-ex-badge { display: inline-block; margin-left: 4px; padding: 2px 6px; border-radius: 6px; background: rgba(229,193,88,0.16); border: 1px solid var(--gold-border); color: var(--gold-strong); font-size: 9.5px; font-weight: 800; vertical-align: middle; }
+  .vip-pop-sub { font-size: 10.5px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+  .vip-pop-close { border: 1px solid var(--border); background: rgba(0,0,0,0.3); color: #94a3b8; width: 28px; height: 28px; border-radius: 50%; font-size: 12px; cursor: pointer; flex-shrink: 0; }
+  .vip-row { display: flex; align-items: center; gap: 9px; padding: 10px 11px; border-radius: 11px; background: rgba(255,255,255,0.035); border: 1px solid var(--border); }
+  .vip-tag { flex: 0 0 auto; padding: 4px 8px; border-radius: 8px; font-size: 10.5px; font-weight: 900; letter-spacing: -0.2px; border: 1px solid; white-space: nowrap; }
+  .vip-tag.green { color: #34d399; background: rgba(16,185,129,0.12); border-color: rgba(16,185,129,0.38); }
+  .vip-tag.red { color: #fb7185; background: rgba(244,63,94,0.12); border-color: rgba(244,63,94,0.38); }
+  .vip-tag.gold { color: var(--gold-strong); background: var(--gold-dim); border-color: var(--gold-border); }
+  .vip-row-val { font-size: 12.5px; font-weight: 800; color: var(--text); line-height: 1.35; }
+  .vip-comment { padding: 11px 12px; border-radius: 11px; background: linear-gradient(135deg, rgba(229,193,88,0.09), rgba(15,22,36,0.7)); border: 1px solid var(--gold-border); }
+  .vip-comment-lbl { font-size: 10.5px; font-weight: 800; color: var(--gold-strong); margin-bottom: 5px; }
+  .vip-comment-txt { font-size: 12.5px; font-weight: 700; color: #e8edf5; line-height: 1.55; }
+  .vip-sc-card { padding: 11px 12px; border-radius: 12px; background: rgba(255,255,255,0.035); border: 1px solid var(--border); display: flex; flex-direction: column; gap: 7px; }
+  .vip-sc-name { font-size: 13px; font-weight: 900; color: #f6e7b0; }
+  .vip-sc-sub { font-size: 9.5px; font-weight: 800; color: var(--gold-strong); margin-left: 4px; padding: 2px 6px; border-radius: 6px; background: rgba(229,193,88,0.14); border: 1px solid var(--gold-border); vertical-align: middle; }
+  .vip-sc-line { display: flex; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: #dbe3ef; }
+  .vip-dir { flex: 0 0 auto; padding: 3px 7px; border-radius: 7px; font-size: 10px; font-weight: 900; white-space: nowrap; }
+  .vip-dir.up { color: #34d399; background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.38); }
+  .vip-dir.down { color: #fb7185; background: rgba(244,63,94,0.12); border: 1px solid rgba(244,63,94,0.38); }
+  .vip-avoid { padding: 10px 12px; border-radius: 11px; background: rgba(244,63,94,0.08); border: 1px solid rgba(244,63,94,0.35); }
+  .vip-avoid-hd { font-size: 11.5px; font-weight: 900; color: #fca5a5; margin-bottom: 3px; }
+  .vip-avoid-txt { font-size: 12.5px; font-weight: 800; color: #ffe4e6; }
+  .vip-pop-foot { text-align: center; font-size: 10.5px; font-weight: 800; color: var(--gold-strong); padding-top: 8px; margin-top: 2px; border-top: 1px solid rgba(255,255,255,0.06); line-height: 1.4; }
 </style>
 </head>
 <body>
@@ -710,7 +767,7 @@
         <span class="cust-grade-vip-badge" id="custGradeVipBadge">👑 VIP</span>
         <span class="cust-grade-prev" id="custGradePrev" role="group" aria-label="등급 카드 미리보기">
           <span class="p-lbl">미리보기:</span>
-          <button type="button" class="cg-prev-btn active" id="cgPrevNormal" onclick="setGradePreview('normal')">일반</button>
+          <button type="button" class="cg-prev-btn active" id="cgPrevNormal" onclick="setGradePreview('normal')">일반·거래회원</button>
           <span class="p-sep">|</span>
           <button type="button" class="cg-prev-btn" id="cgPrevVip" onclick="setGradePreview('vip')">👑 VIP</button>
         </span>
@@ -721,6 +778,17 @@
       <span class="v" id="custGradeLotsVal">--</span>
     </div>
     <div class="cust-grade-track"><div class="cust-grade-fill" id="custGradeFill" style="width:0%;"></div></div>
+    <!-- 마스터 로그인 화면 전용: VIP 전용 신기능 미리보기 (일반·거래회원=잠금 칩 / VIP=골드 버튼). 직원·고객·회의용 미리보기 화면 100% 비노출 -->
+    <div class="cust-grade-vip-tools" id="custGradeVipTools" hidden>
+      <div class="cg-vip-locks" id="cgVipLocks">
+        <button type="button" class="cg-lock-chip" id="cgLockReview" onclick="openVipLockedHint('review')">🔒 내 매매 복기</button>
+        <button type="button" class="cg-lock-chip" id="cgLockBrief" onclick="openVipLockedHint('briefing')">🔒 매일 22:20 브리핑</button>
+      </div>
+      <div class="cg-vip-btns" id="cgVipBtns" hidden>
+        <button type="button" class="cg-vip-btn" id="cgVipReviewBtn" onclick="openVipReviewModal()">📊 내 매매 복기</button>
+        <button type="button" class="cg-vip-btn" id="cgVipScenarioBtn" onclick="openVipScenarioModal()">⚡ 오늘 22:20 시나리오</button>
+      </div>
+    </div>
   </div>
 
   <!-- ===== CATEGORY TABS & READ-ONLY RADAR (마스터 · 인증 직원 · 활성 고객 · 미리보기 표시) ===== -->
@@ -1356,6 +1424,60 @@
       2. <b>「홈 화면에 추가」</b> 또는 <b>「앱 설치」</b> 선택
     </div>
     <button class="btn-soft" onclick="document.getElementById('installModal').classList.remove('show')">닫기</button>
+  </div>
+</div>
+
+<!-- ===== 마스터 전용 VIP 신기능 미리보기 팝업 2종 (isMasterRadarAllowed()에서만 열림 · 예시) ===== -->
+<div class="modal-bg" id="vipReviewModal" onclick="if(event.target===this)closeVipReviewModal()">
+  <div class="modal vip-popup">
+    <div class="vip-pop-head">
+      <div class="vip-pop-title-wrap">
+        <span class="vip-pop-ico">📊</span>
+        <div>
+          <div class="vip-pop-title">주간 내 매매 습관 복기 <span class="vip-ex-badge">예시</span></div>
+          <div class="vip-pop-sub">최근 1주일 내 거래 기록을 쉽게 정리한 예시 · 매주 월요일 갱신</div>
+        </div>
+      </div>
+      <button type="button" class="vip-pop-close" onclick="closeVipReviewModal()" aria-label="닫기">✕</button>
+    </div>
+    <div class="vip-row"><span class="vip-tag green">강한 시간대</span><span class="vip-row-val">밤 22:30 ~ 23:30 · 미국 본장</span></div>
+    <div class="vip-row"><span class="vip-tag red">주의 시간대</span><span class="vip-row-val">새벽 01:00 이후 · 연속 진입</span></div>
+    <div class="vip-row"><span class="vip-tag gold">잘 맞는 종목</span><span class="vip-row-val">US100 나스닥 · XAUUSD 골드</span></div>
+    <div class="vip-comment">
+      <div class="vip-comment-lbl">💬 한 줄 코멘트</div>
+      <div class="vip-comment-txt">"첫 1시간 수익 비중이 높습니다. 큰 변동 후 15분 휴식을 권합니다."</div>
+    </div>
+    <div class="vip-pop-foot">※ 투자 참고용 · 수익 보장 아님</div>
+  </div>
+</div>
+
+<div class="modal-bg" id="vipScenarioModal" onclick="if(event.target===this)closeVipScenarioModal()">
+  <div class="modal vip-popup">
+    <div class="vip-pop-head">
+      <div class="vip-pop-title-wrap">
+        <span class="vip-pop-ico">⚡</span>
+        <div>
+          <div class="vip-pop-title">오늘 22:20 미국 본장 10분 전 시나리오 <span class="vip-ex-badge">예시</span></div>
+          <div class="vip-pop-sub">매일 밤 22:20 · 미국장 시작 10분 전 · 핵심만 2줄로</div>
+        </div>
+      </div>
+      <button type="button" class="vip-pop-close" onclick="closeVipScenarioModal()" aria-label="닫기">✕</button>
+    </div>
+    <div class="vip-sc-card">
+      <div class="vip-sc-name">US100 나스닥 <span class="vip-sc-sub">미국 나스닥 100</span></div>
+      <div class="vip-sc-line"><span class="vip-dir up">▲ 상단 돌파 시</span><span>돌파 확인 후 분할 대응</span></div>
+      <div class="vip-sc-line"><span class="vip-dir down">▼ 하단 이탈 시</span><span>이탈 시 손절 · 잠시 관망</span></div>
+    </div>
+    <div class="vip-sc-card">
+      <div class="vip-sc-name">XAUUSD 골드 <span class="vip-sc-sub">국제 금</span></div>
+      <div class="vip-sc-line"><span class="vip-dir up">▲ 상단 핵심 구간</span><span>저항 안착 확인 후 대응</span></div>
+      <div class="vip-sc-line"><span class="vip-dir down">▼ 하단 핵심 구간</span><span>지지 이탈 시 회피</span></div>
+    </div>
+    <div class="vip-avoid">
+      <div class="vip-avoid-hd">⚠️ 오늘 피할 구간</div>
+      <div class="vip-avoid-txt">지표 발표 직후 5분 · 추격 금지</div>
+    </div>
+    <div class="vip-pop-foot">※ 매일 밤 22:20 텔레그램 1:1 자동 발송 · 투자 참고용</div>
   </div>
 </div>
 
@@ -2350,11 +2472,35 @@ function showPreviewToast(msg) {
   _pvToastTimer = setTimeout(() => { el.classList.remove('show'); }, 2400);
 }
 
-/* 마스터(관리자)·미리보기 상단 등급 카드 토글: 일반 | 👑 VIP (실제 고객 화면에서는 절대 비노출) */
+/* 마스터(관리자)·미리보기 상단 등급 카드 토글: 일반·거래회원 | 👑 VIP (실제 고객 화면에서는 절대 비노출) */
 function setGradePreview(v) {
   state.gradePreview = (v === 'vip') ? 'vip' : 'normal';
   if (!state.preview) { try { localStorage.setItem('gsi_grade_preview', state.gradePreview); } catch (e) {} }
   updateLotsUI();
+}
+
+/* 마스터 전용 VIP 신기능 미리보기 (일반·거래회원=잠금 칩 / VIP=팝업 2종). isMasterRadarAllowed()일 때만 동작 */
+function openVipLockedHint(kind) {
+  if (!isMasterRadarAllowed()) return;
+  showPreviewToast('🔒 VIP 회원 전용 기능입니다');
+}
+function openVipReviewModal() {
+  if (!isMasterRadarAllowed() || state.uid) return;
+  const m = document.getElementById('vipReviewModal');
+  if (m) m.classList.add('show');
+}
+function closeVipReviewModal() {
+  const m = document.getElementById('vipReviewModal');
+  if (m) m.classList.remove('show');
+}
+function openVipScenarioModal() {
+  if (!isMasterRadarAllowed() || state.uid) return;
+  const m = document.getElementById('vipScenarioModal');
+  if (m) m.classList.add('show');
+}
+function closeVipScenarioModal() {
+  const m = document.getElementById('vipScenarioModal');
+  if (m) m.classList.remove('show');
 }
 
 function isActiveCustomerView() {
@@ -2409,6 +2555,23 @@ function updateLotsUI() {
       }
     } else {
       gradeCard.classList.remove('vip');
+    }
+  }
+  // 마스터 전용 VIP 신기능 미리보기: 마스터 로그인(isMasterRadarAllowed) 화면에서만 노출.
+  // 직원·고객(?uid=)·회의용 미리보기에서는 도구 영역 자체를 숨긴다(100% 비노출).
+  const vipTools = document.getElementById('custGradeVipTools');
+  if (vipTools) {
+    const showVipTools = isMasterRadarAllowed() && !isCustomer;
+    vipTools.hidden = !showVipTools;
+    const locksEl = document.getElementById('cgVipLocks');
+    const btnsEl = document.getElementById('cgVipBtns');
+    if (showVipTools) {
+      const pvVipNow = state.gradePreview === 'vip';
+      if (locksEl) locksEl.hidden = pvVipNow;
+      if (btnsEl) btnsEl.hidden = !pvVipNow;
+    } else {
+      if (locksEl) locksEl.hidden = false;
+      if (btnsEl) btnsEl.hidden = true;
     }
   }
 }
