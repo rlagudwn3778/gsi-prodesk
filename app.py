@@ -1,5 +1,6 @@
 import base64
 import calendar
+import copy
 import json
 import os
 import random
@@ -2106,6 +2107,73 @@ def _radar_guard():
     return None
 
 
+def _radar_read_guard():
+    """읽기 전용 레이더 공개 범위(마스터 · 인증 직원 · 활성 고객).
+    - 마스터: X-Master-Pin == MASTER_PIN
+    - 직원: X-Staff-Id / X-Staff-Pass (활성 직원 계정)
+    - 고객: X-Customer-Uid (licenses 활성 계정만)
+    반환: (auth dict, None) 또는 (None, error response)
+    마스터 쓰기 API(_radar_guard)는 그대로 X-Master-Pin 전용을 유지한다.
+    """
+    pin = request.headers.get("X-Master-Pin", "")
+    if pin and pin == MASTER_PIN:
+        return {"role": "master", "staffId": "MASTER", "master": True, "vip": True}, None
+    staff_id = unquote(request.headers.get("X-Staff-Id", "")).strip()
+    passcode = request.headers.get("X-Staff-Pass", "").strip()
+    if staff_id or passcode:
+        auth = verify_staff_or_master(staff_id, passcode)
+        if auth:
+            return {
+                "role": auth["role"], "staffId": auth["staffId"], "staffName": auth["staffName"],
+                "master": auth["role"] == "master", "vip": True,
+            }, None
+        return None, (jsonify(ok=False, error="직원 인증이 만료되었거나 차단되었습니다."), 401)
+    uid = unquote(request.headers.get("X-Customer-Uid", "")).strip()
+    if uid:
+        conn = get_db()
+        try:
+            row = conn.execute("SELECT * FROM licenses WHERE uid = ?", (uid,)).fetchone()
+        finally:
+            conn.close()
+        if not row:
+            return None, (jsonify(ok=False, error="등록되지 않았거나 만료된 고객 코드입니다."), 401)
+        lic = row_to_dict(row)
+        if not lic.get("active"):
+            return None, (jsonify(ok=False, error=lic.get("reason") or "이용이 제한된 계정입니다."), 403)
+        return {
+            "role": "customer", "uid": uid, "master": False,
+            "vip": bool(lic.get("vip")), "curLots": lic.get("curLots", 0.0),
+        }, None
+    return None, (jsonify(ok=False, error="인증이 필요합니다."), 401)
+
+
+def _radar_mask_item(it):
+    """비VIP 고객 응답에서 2·3위 종목명·가격을 서버 단계에서 제거(평문 비노출)."""
+    it["name"] = "VIP 공개"
+    if "code" in it:
+        it["code"] = "••••"
+    for k in ("price", "basePrice", "peakPrice", "targetPrice", "lowerPrice", "highPrice", "lowPrice", "refPrice"):
+        if k in it:
+            it[k] = 0.0
+    for k in ("priceText", "basePriceText", "peakPriceText", "targetPriceText", "lowerPriceText", "highText", "lowText", "refPriceText"):
+        if k in it:
+            it[k] = "🔒 VIP"
+    if "why" in it:
+        it["why"] = ["🔒 VIP 등급에서 종목명·가격이 공개됩니다."]
+    return it
+
+
+def _radar_mask_for_non_vip(payload):
+    if not payload:
+        return payload
+    out = copy.deepcopy(payload)
+    for key in ("items", "lockedItems"):
+        for it in out.get(key) or []:
+            if isinstance(it, dict) and int(it.get("rank") or 0) not in (1,):
+                _radar_mask_item(it)
+    return out
+
+
 # ===========================================================================
 # MASTER-ONLY 알림함 (master_alert_inbox)
 # - 마스터 로그인 화면 전용. 직원·회원·프리뷰 접근 불가.
@@ -2846,7 +2914,17 @@ def _radar_attach_locked(payload, kind):
     return payload
 
 
-def _radar_respond(kind, master=False):
+def _radar_finish(payload, kind, attach_locked, customer_vip):
+    if attach_locked:
+        payload = _radar_attach_locked(dict(payload), kind)
+    if customer_vip is False:
+        payload = _radar_mask_for_non_vip(payload)
+    return payload
+
+
+def _radar_respond(kind, master=False, attach_locked=None, customer_vip=None):
+    if attach_locked is None:
+        attach_locked = master
     mode = request.args.get("mode", "day")
     if mode not in ("day", "close"):
         mode = "day"
@@ -2861,8 +2939,7 @@ def _radar_respond(kind, master=False):
         if age < ttl and not (force and age >= RADAR_FORCE_MIN_GAP):
             payload = dict(cached["payload"])
             payload["cached"] = True
-            if master:
-                payload = _radar_attach_locked(payload, kind)
+            payload = _radar_finish(payload, kind, attach_locked, customer_vip)
             return jsonify(payload)
     now = datetime.now(KST)
     try:
@@ -2874,8 +2951,7 @@ def _radar_respond(kind, master=False):
             payload["cached"] = True
             payload["stale"] = True
             payload["notice"] = "일시적으로 새 시세를 받지 못해 직전 조회 데이터를 표시합니다. (" + str(payload.get("fetchedAtKst", "")) + " 조회)"
-            if master:
-                payload = _radar_attach_locked(payload, kind)
+            payload = _radar_finish(payload, kind, attach_locked, customer_vip)
             return jsonify(payload)
         notice = (
             "국내주식 실시간 시세를 현재 서버에서 불러오지 못했습니다. KIS API 키 연동 시 실시간 전환됩니다. (가짜 예시 데이터로 표시하지 않습니다)"
@@ -2885,9 +2961,26 @@ def _radar_respond(kind, master=False):
         payload = _radar_fail_payload(kind, mode, notice, now)
     with RADAR_CACHE_LOCK:
         RADAR_CACHE[key] = {"ts": time.time(), "payload": payload}
-    if master:
-        payload = _radar_attach_locked(dict(payload), kind)
+    payload = _radar_finish(payload, kind, attach_locked, customer_vip)
     return jsonify(payload)
+
+
+@app.get("/api/radar/coin")
+def public_radar_coin():
+    auth, denied = _radar_read_guard()
+    if denied:
+        return denied
+    is_vip = True if auth.get("role") != "customer" else bool(auth.get("vip"))
+    return _radar_respond("coin", attach_locked=True, customer_vip=is_vip)
+
+
+@app.get("/api/radar/kr")
+def public_radar_kr():
+    auth, denied = _radar_read_guard()
+    if denied:
+        return denied
+    is_vip = True if auth.get("role") != "customer" else bool(auth.get("vip"))
+    return _radar_respond("kr", attach_locked=True, customer_vip=is_vip)
 
 
 @app.get("/api/master/radar/coin")
@@ -3505,7 +3598,35 @@ def preview_radar_scorecard():
     return _scorecard_respond()
 
 
-def _scorecard_respond():
+def _scorecard_mask_non_vip(items):
+    """비VIP 고객 성적표에서도 날짜별 2·3위 종목명·가격을 평문으로 내려주지 않는다."""
+    by_date = {}
+    for it in items:
+        by_date.setdefault(it.get("dateKst") or "", []).append(it)
+    for group in by_date.values():
+        for idx, it in enumerate(sorted(group, key=lambda x: x.get("id") or 0), start=1):
+            if idx < 2:
+                continue
+            it["symbolName"] = "VIP 공개"
+            it["symbolCode"] = "••••"
+            for k in ("basePrice", "targetPrice", "lowerPrice", "peakPrice", "closePrice"):
+                if k in it:
+                    it[k] = 0.0
+            for k in ("basePriceText", "targetPriceText", "lowerPriceText", "peakPriceText", "closePriceText"):
+                if k in it:
+                    it[k] = "🔒 VIP"
+
+
+@app.get("/api/radar/scorecard")
+def public_radar_scorecard():
+    auth, denied = _radar_read_guard()
+    if denied:
+        return denied
+    is_vip = True if auth.get("role") != "customer" else bool(auth.get("vip"))
+    return _scorecard_respond(mask_non_vip=not is_vip)
+
+
+def _scorecard_respond(mask_non_vip=False):
     market = (request.args.get("market") or "coin").strip().lower()
     if market not in ("coin", "kr"):
         return jsonify(ok=False, error="market은 coin 또는 kr만 가능합니다."), 400
@@ -3524,6 +3645,8 @@ def _scorecard_respond():
     finally:
         conn.close()
     items = [_scorecard_row_dict(r) for r in rows]
+    if mask_non_vip:
+        _scorecard_mask_non_vip(items)
     summary = _scorecard_summary(items)
     month_label = ""
     monthly = None

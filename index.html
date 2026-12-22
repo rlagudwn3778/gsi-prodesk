@@ -431,6 +431,8 @@
   .quest-btn .lv { font-family: inherit; font-size: 13px; font-weight: 800; line-height: 1.2; }
   .quest-btn .nm { font-size: 9px; font-weight: 700; opacity: 0.85; line-height: 1.15; text-align: center; }
   .quest-btn.active { background: linear-gradient(135deg, rgba(229,193,88,0.22), rgba(229,193,88,0.05)); border-color: var(--gold-border); color: var(--gold-strong); }
+  .quest-btn:disabled { cursor: default; }
+  .quest-btn:disabled:not(.active) { opacity: 0.55; }
   .quest-info { margin-top: 6px; padding: 6px 9px; border-radius: 10px; background: rgba(0,0,0,0.25); border: 1px solid var(--border); font-size: 12px; color: var(--text); line-height: 1.45; }
   .quest-info b { color: var(--gold-strong); font-weight: 800; }
   .quest-info .q-line { display: block; }
@@ -693,7 +695,7 @@
     </div>
   </div>
 
-  <!-- ===== 상단 등급·월간 유지량 카드 (마스터 로그인 화면 전용 미리보기 · 실제 고객 화면 /?uid= 에서는 숨김 · 헤더 바로 아래) ===== -->
+  <!-- ===== 상단 등급·월간 유지량 카드 (활성 고객 · 마스터/미리보기 표시 · 일반 고객은 미리보기 토글 비노출 · 헤더 바로 아래) ===== -->
   <div class="cust-grade-card" id="custGradeCard" hidden>
     <div class="cust-grade-top">
       <span class="cust-grade-lbl" id="custGradeLabel">현재 회원 상태</span>
@@ -714,18 +716,18 @@
     <div class="cust-grade-track"><div class="cust-grade-fill" id="custGradeFill" style="width:0%;"></div></div>
   </div>
 
-  <!-- ===== MASTER-ONLY CATEGORY TABS & HIDDEN RADAR (로그인 role==='master' 일 때만 표시) ===== -->
+  <!-- ===== CATEGORY TABS & READ-ONLY RADAR (마스터 · 인증 직원 · 활성 고객 · 미리보기 표시) ===== -->
   <div class="seg-row cat-tabs" id="masterCatTabs" hidden>
     <button class="seg-btn active" id="catFuturesBtn" onclick="switchCatTab('futures')">해외선물</button>
     <button class="seg-btn" id="catKrBtn" onclick="switchCatTab('kr')">국내주식</button>
     <button class="seg-btn" id="catCoinBtn" onclick="switchCatTab('coin')">코인</button>
   </div>
 
-  <!-- 내 등급 혜택 보기 (마스터 미리보기: 국내주식·코인 탭 전용, 해외선물 탭에서는 숨김) -->
+  <!-- 내 등급 혜택 보기 (마스터 · 직원 · 고객 · 미리보기: 국내주식·코인 탭 전용, 해외선물 탭에서는 숨김) -->
   <div id="masterQuestWrap" hidden>
     <div class="card gold-card" id="radarQuestCard" style="padding:10px 11px;">
       <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
-        <div style="font-size:13.5px; font-weight:800; color:var(--gold-strong);">내 등급 혜택 보기 <span id="radarQuestSubLabel" style="font-size:9.5px; color:var(--muted); font-weight:700;">(마스터 미리보기)</span></div>
+        <div style="font-size:13.5px; font-weight:800; color:var(--gold-strong);">내 등급 혜택 보기 <span id="radarQuestSubLabel" style="font-size:9.5px; color:var(--muted); font-weight:700;">(등급별 보기)</span></div>
         <span class="radar-badge gold" id="radarQuestNowBadge">회원</span>
       </div>
       <div class="quest-bar" id="radarQuestBar">
@@ -1396,6 +1398,7 @@ let state = {
   viewCount: 45, viewOffset: 0, _winStart: 0,
   showTpSl: localStorage.getItem('gsi_show_tpsl') !== '0',
   curLots: 68.0, goalLots: 100.0, quote: null,
+  customerActive: false,
   customPresets: [], locked: false,
   staffId: localStorage.getItem('gsi_sid') || '',
   passcode: localStorage.getItem('gsi_spass') || '',
@@ -1442,7 +1445,7 @@ function calcEmaSeries(closes, period) {
   return closes.map(c => { prev = c * k + prev * (1 - k); return prev; });
 }
 
-// 마스터 로그인 화면(state.role==='master' && !state.uid) 전용 쉬운 한글 지표 이름 (표시 전용 · 내부 p.id 불변)
+// 전 사용자(마스터·직원·고객·미리보기) 공통 쉬운 한글 지표 이름 (표시 전용 · 내부 p.id 불변)
 const MASTER_EASY_PRESET_NAMES = {
   staff_ma_bb_macd: '⭐ 종합 분석형 (추세 · 변곡 · 힘)',
   alphaview: '📈 기본 추세 따라가기 (초보 추천)',
@@ -1453,7 +1456,7 @@ const MASTER_EASY_PRESET_NAMES = {
 
 function displayPresetName(p) {
   if (!p) return '';
-  if ((state.role === 'master' || state.preview) && !state.uid && MASTER_EASY_PRESET_NAMES[p.id]) return MASTER_EASY_PRESET_NAMES[p.id];
+  if (MASTER_EASY_PRESET_NAMES[p.id]) return MASTER_EASY_PRESET_NAMES[p.id];
   return p.name;
 }
 
@@ -1500,6 +1503,7 @@ async function doStaffLogin() {
   const d = await r.json();
   if (!d.ok) { document.getElementById('loginErr').textContent = d.error; return; }
   state.staffId = d.staffId; state.passcode = pass; state.role = d.role;
+  state.customerActive = false;
   localStorage.setItem('gsi_sid', d.staffId);
   localStorage.setItem('gsi_spass', pass);
   localStorage.setItem('gsi_role', d.role);
@@ -1521,6 +1525,9 @@ let _custFallbackTried = false;
 async function checkLicense() {
   try {
     syncManifestUid(state.uid);
+    state.customerActive = false;
+    // 고객 링크(?uid=)로 열었을 때 같은 브라우저에 남은 마스터/직원 토큰을 메모리에서 절대 쓰지 않는다.
+    if (state.uid) { state.staffId = ''; state.passcode = ''; state.role = ''; }
     const r = await fetch(`api/license?uid=${encodeURIComponent(state.uid)}`);
     const d = await r.json();
     if (d.requireStaffAuth) {
@@ -1532,6 +1539,7 @@ async function checkLicense() {
         const ld = await lr.json();
         if (ld.ok) {
           state.role = ld.role;
+          state.customerActive = false;
           document.getElementById('gearBtn').style.display = 'flex';
           if (ld.role === 'master') { document.getElementById('tabMasterBtn').style.display = 'block'; document.getElementById('tabOverviewBtn').style.display = 'block'; }
           if (state.staffId === '제주04') state.preset = 'jeju04_bb60_macd';
@@ -1562,11 +1570,13 @@ async function checkLicense() {
     }
     if (!d.active) {
       state.locked = true;
+      state.customerActive = false;
       document.getElementById('lockReason').textContent = d.reason || '이용이 제한되었습니다.';
       document.getElementById('lockOverlay').classList.add('show');
       return;
     }
     state.locked = false;
+    state.customerActive = true;
     state.ownerStaff = d.createdBy || '';
     document.getElementById('lockOverlay').classList.remove('show');
     document.getElementById('uidPill').textContent = d.uid;
@@ -1579,6 +1589,10 @@ async function checkLicense() {
     updatePushBtnVis();
     state.curLots = d.curLots;
     state.goalLots = d.goalLots;
+    // 실제 고객 등급은 DB 누적 랏수로 고정한다(VIP 100랏 이상만 Lv.3, 비VIP는 Lv.1).
+    // 고객이 등급 버튼·로컬스토리지로 2·3위를 임의 해제하지 못하게 한다.
+    state.radarLevel = (Number(d.curLots) >= 100.0) ? 'Lv.3' : 'Lv.1';
+    try { localStorage.setItem('gsi_radar_level', state.radarLevel); } catch (e) {}
     const days = Math.floor(d.remHours / 24);
     const hrs = d.remHours % 24;
     document.getElementById('trialTxt').textContent = `⏳ 이용 가능: ${days}일 ${hrs}시간 남음`;
@@ -2292,11 +2306,15 @@ function showPreviewToast(msg) {
   _pvToastTimer = setTimeout(() => { el.classList.remove('show'); }, 2400);
 }
 
-/* 마스터(관리자) 전용 상단 등급 카드 미리보기 토글: 일반 | 👑 VIP */
+/* 마스터(관리자)·미리보기 상단 등급 카드 토글: 일반 | 👑 VIP (실제 고객 화면에서는 절대 비노출) */
 function setGradePreview(v) {
   state.gradePreview = (v === 'vip') ? 'vip' : 'normal';
   if (!state.preview) { try { localStorage.setItem('gsi_grade_preview', state.gradePreview); } catch (e) {} }
   updateLotsUI();
+}
+
+function isActiveCustomerView() {
+  return !!state.uid && state.customerActive === true && !state.locked;
 }
 
 function updateLotsUI() {
@@ -2308,30 +2326,43 @@ function updateLotsUI() {
   document.getElementById('goalLotsTxt').textContent = goal.toFixed(1);
   document.getElementById('progFill').style.width = pct + '%';
   document.getElementById('lotStatus').textContent = isVip ? '목표 달성 · VIP' : `목표까지 ${(goal - cur).toFixed(1)} Lot`;
-  // 상단 등급·월간 유지량 카드(#custGradeCard)는 마스터(관리자) 로그인 화면 전용 미리보기.
-  // 실제 고객 화면(/?uid=)은 상단 카드 숨김 + 기존 하단 유지 거래량 카드(#lotCardBottom)만 그대로 노출.
+  // 상단 등급·월간 유지량 카드(#custGradeCard): 활성 고객 + 마스터/미리보기에서 표시.
+  // 실제 고객 화면(state.uid)에서는 하단 중복 카드(#lotCardBottom)를 숨기고, 미리보기 토글은 절대 노출하지 않는다.
   const isCustomer = !!state.uid;
+  const isActiveCustomer = isActiveCustomerView();
   const isMasterPreview = !isCustomer && (isMasterRadarAllowed() || state.preview);
+  const showGrade = isActiveCustomer || isMasterPreview;
   const gradeCard = document.getElementById('custGradeCard');
   const bottomCard = document.getElementById('lotCardBottom');
-  if (bottomCard) bottomCard.style.display = isMasterPreview ? 'none' : '';
+  if (bottomCard) bottomCard.style.display = showGrade ? 'none' : '';
   if (gradeCard) {
-    gradeCard.hidden = !isMasterPreview;
+    gradeCard.hidden = !showGrade;
     gradeCard.classList.toggle('master-prev', isMasterPreview);
-    if (isMasterPreview) {
-      const pvVip = state.gradePreview === 'vip';
-      // 미리보기용 표시값 (실제 고객 데이터 아님): 일반 68.0 Lot / VIP 114.8 Lot
-      const pvCur = pvVip ? 114.8 : ((cur > 0 && cur < 100) ? cur : 68.0);
-      const pvPct = Math.min(100, (pvCur / goal) * 100);
-      gradeCard.classList.toggle('vip', pvVip);
+    if (showGrade) {
+      let displayCur = cur;
+      let displayPct = pct;
+      let displayVip = isVip;
+      if (isMasterPreview) {
+        const pvVip = state.gradePreview === 'vip';
+        // 미리보기용 표시값 (실제 고객 데이터 아님): 일반 68.0 Lot / VIP 114.8 Lot
+        displayCur = pvVip ? 114.8 : ((cur > 0 && cur < 100) ? cur : 68.0);
+        displayPct = pvVip ? 100 : Math.min(100, (displayCur / goal) * 100);
+        displayVip = pvVip;
+      } else if (isVip) {
+        displayPct = 100;
+      }
+      gradeCard.classList.toggle('vip', displayVip);
       const val = document.getElementById('custGradeLotsVal');
-      if (val) val.textContent = `${pvCur.toFixed(1)} / ${Math.round(goal)} Lot`;
+      if (val) val.textContent = `${displayCur.toFixed(1)} / ${Math.round(goal)} Lot`;
       const fill = document.getElementById('custGradeFill');
-      if (fill) fill.style.width = (pvVip ? 100 : pvPct) + '%';
-      const bn = document.getElementById('cgPrevNormal');
-      const bv = document.getElementById('cgPrevVip');
-      if (bn) bn.classList.toggle('active', !pvVip);
-      if (bv) bv.classList.toggle('active', pvVip);
+      if (fill) fill.style.width = Math.max(0, Math.min(100, displayPct)) + '%';
+      if (isMasterPreview) {
+        const bn = document.getElementById('cgPrevNormal');
+        const bv = document.getElementById('cgPrevVip');
+        const pvVip = state.gradePreview === 'vip';
+        if (bn) bn.classList.toggle('active', !pvVip);
+        if (bv) bv.classList.toggle('active', pvVip);
+      }
     } else {
       gradeCard.classList.remove('vip');
     }
@@ -3237,6 +3268,15 @@ function isMasterRadarAllowed() {
   return state.role === 'master' && !state.uid && !!state.passcode;
 }
 
+function isAuthenticatedStaff() {
+  return state.role === 'staff' && !state.uid && !!state.staffId && !!state.passcode;
+}
+
+function radarReadHeaders() {
+  if (state.uid) return { 'X-Customer-Uid': encodeURIComponent(state.uid) };
+  return { 'X-Staff-Id': encodeURIComponent(state.staffId || ''), 'X-Staff-Pass': state.passcode || '' };
+}
+
 /* 회의용 읽기 전용 미리보기(?preview=토큰)
    - 서버가 유효 토큰일 때만 body[data-preview-mode=1]을 내려줌
    - 토큰은 URL 파라미터에서만 읽고 localStorage에 저장하지 않음
@@ -3248,7 +3288,7 @@ function isPreviewMode() {
   return !!(document.body && document.body.dataset && document.body.dataset.previewMode === '1' && previewToken());
 }
 function isRadarViewAllowed() {
-  return isMasterRadarAllowed() || isPreviewMode();
+  return isMasterRadarAllowed() || isPreviewMode() || isAuthenticatedStaff() || isActiveCustomerView();
 }
 function radarAuthFailed() {
   if (isPreviewMode()) {
@@ -3256,7 +3296,9 @@ function radarAuthFailed() {
     ['radarKrList', 'radarCoinList', 'scBody'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = msg; });
     return;
   }
-  syncMasterRadarLock();
+  if (isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
+  const msg = '<div class="radar-empty">⚠️ 조회 권한이 없거나 이용 기간이 만료되었습니다.</div>';
+  ['radarKrList', 'radarCoinList', 'scBody'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = msg; });
 }
 
 function updateCatTabBtns() {
@@ -3384,7 +3426,7 @@ function switchCatTab(tab) {
   applyRadarViewButtons();
   renderRadarQuest();
   if (state.catTab === 'kr' || state.catTab === 'coin') {
-    if (!isPreviewMode()) loadRadarReports(false);
+    if (isMasterRadarAllowed()) loadRadarReports(false);
     if (scoreMode) {
       loadScorecard(true);
     } else {
@@ -3439,10 +3481,15 @@ async function loadScorecard(force) {
   const body = document.getElementById('scBody');
   if (body && (!sc.data || sc.key !== key)) body.innerHTML = '<div class="radar-empty">성적표를 불러오는 중...</div>';
   try {
-    const res = isPreviewMode()
-      ? await fetch(`api/preview/radar/scorecard?market=${market}&period=month`, { headers: { 'X-Preview-Token': previewToken() } })
-      : await fetch(`api/master/radar/scorecard?market=${market}&period=month`, { headers: { 'X-Master-Pin': state.passcode } });
-    if (res.status === 401) { radarAuthFailed(); return; }
+    let res;
+    if (isPreviewMode()) {
+      res = await fetch(`api/preview/radar/scorecard?market=${market}&period=month`, { headers: { 'X-Preview-Token': previewToken() } });
+    } else if (isMasterRadarAllowed()) {
+      res = await fetch(`api/master/radar/scorecard?market=${market}&period=month`, { headers: { 'X-Master-Pin': state.passcode } });
+    } else {
+      res = await fetch(`api/radar/scorecard?market=${market}&period=month`, { headers: radarReadHeaders() });
+    }
+    if (res.status === 401 || res.status === 403) { radarAuthFailed(); return; }
     const d = await res.json();
     if (!isRadarViewAllowed()) { syncMasterRadarLock(); return; }
     if (d && d.ok) {
@@ -3606,6 +3653,8 @@ function renderScorecard() {
 }
 
 function setRadarLevel(level) {
+  // 실제 고객 등급은 DB 누적 랏수(VIP 100랏 이상)로 고정 — 고객 화면에서 등급 임의 변경 불가
+  if (isActiveCustomerView()) return;
   const lvId = normalizeRadarLevel(level);
   if (!RADAR_LEVELS[lvId]) return;
   state.radarLevel = lvId;
@@ -3617,9 +3666,13 @@ function setRadarLevel(level) {
 function renderRadarQuest() {
   const lvId = RADAR_LEVELS[state.radarLevel] ? state.radarLevel : 'Lv.1';
   const lv = RADAR_LEVELS[lvId];
+  const lockCustomerTier = isActiveCustomerView();
   RADAR_LEVEL_ORDER.forEach(id => {
     const b = document.getElementById('radarQuestLv' + id.replace(/\D/g, ''));
-    if (b) b.classList.toggle('active', id === lvId);
+    if (b) {
+      b.classList.toggle('active', id === lvId);
+      b.disabled = lockCustomerTier;
+    }
   });
   const badge = document.getElementById('radarQuestNowBadge');
   if (badge) badge.textContent = lv.name;
@@ -3637,15 +3690,16 @@ function renderRadarQuest() {
   const used = Number((state.radarReports && state.radarReports.todayCount) || 0);
   const limitEl = document.getElementById('radarQuestLimit');
   if (limitEl) {
-    if (isPreviewMode()) {
+    if (!isMasterRadarAllowed() || isPreviewMode()) {
       limitEl.style.display = 'none';
+      limitEl.innerHTML = '';
     } else {
       const rem = Math.max(0, lv.limit - used);
       limitEl.innerHTML = `<span>📝 내 보유 종목 질문 오늘 <b>${used}번 사용</b> (하루 ${lv.limit}번)</span><span><b class="${rem > 0 ? '' : 'used-up'}">${rem > 0 ? '남은 ' + rem + '번' : '오늘 다 썼어요'}</b></span>`;
     }
   }
   const subLbl = document.getElementById('radarQuestSubLabel');
-  if (subLbl && isPreviewMode()) subLbl.textContent = '(등급별 보기)';
+  if (subLbl) subLbl.textContent = isMasterRadarAllowed() ? '(마스터 미리보기)' : '(등급별 보기)';
   const repBadge = document.getElementById('radarReportLevelBadge');
   if (repBadge) repBadge.textContent = `${lv.name} · 하루 ${lv.limit}번`;
   if (typeof renderMasterMarketPushUI === 'function') renderMasterMarketPushUI();
@@ -3689,10 +3743,15 @@ async function loadMasterRadar(kind, force) {
   slot.loading = true;
   if (btn) { btn.disabled = true; btn.textContent = '⏳ 조회 중'; }
   try {
-    const res = isPreviewMode()
-      ? await fetch(`api/preview/radar/${kind}?mode=${slot.mode}${force ? '&refresh=1' : ''}`, { headers: { 'X-Preview-Token': previewToken() } })
-      : await fetch(`api/master/radar/${kind}?mode=${slot.mode}${force ? '&refresh=1' : ''}`, { headers: { 'X-Master-Pin': state.passcode } });
-    if (res.status === 401) { radarAuthFailed(); return; }
+    let res;
+    if (isPreviewMode()) {
+      res = await fetch(`api/preview/radar/${kind}?mode=${slot.mode}${force ? '&refresh=1' : ''}`, { headers: { 'X-Preview-Token': previewToken() } });
+    } else if (isMasterRadarAllowed()) {
+      res = await fetch(`api/master/radar/${kind}?mode=${slot.mode}${force ? '&refresh=1' : ''}`, { headers: { 'X-Master-Pin': state.passcode } });
+    } else {
+      res = await fetch(`api/radar/${kind}?mode=${slot.mode}${force ? '&refresh=1' : ''}`, { headers: radarReadHeaders() });
+    }
+    if (res.status === 401 || res.status === 403) { radarAuthFailed(); return; }
     const data = await res.json();
     if (!isRadarViewAllowed()) { syncMasterRadarLock(); return; }
     slot.data = data;
