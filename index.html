@@ -1437,13 +1437,28 @@ function calcEmaSeries(closes, period) {
   return closes.map(c => { prev = c * k + prev * (1 - k); return prev; });
 }
 
+// 마스터 로그인 화면(state.role==='master' && !state.uid) 전용 쉬운 한글 지표 이름 (표시 전용 · 내부 p.id 불변)
+const MASTER_EASY_PRESET_NAMES = {
+  staff_ma_bb_macd: '⭐ 종합 분석형 (추세 · 변곡 · 힘)',
+  alphaview: '📈 기본 추세 따라가기 (초보 추천)',
+  mtr_ema: '⚡ 빠른 단타 타이밍',
+  scalp: '↔️ 박스권 출렁임 매매',
+  trend: '🚀 힘 실린 돌파 잡기',
+};
+
+function displayPresetName(p) {
+  if (!p) return '';
+  if (state.role === 'master' && !state.uid && MASTER_EASY_PRESET_NAMES[p.id]) return MASTER_EASY_PRESET_NAMES[p.id];
+  return p.name;
+}
+
 function refreshPresetDropdown() {
   let baseList = PLATFORM_PRESETS.TV.slice();
   if (hasJeju04Access()) {
     baseList = [JEJU04_PRESET()].concat(baseList);
   }
   const all = baseList.concat(state.customPresets.map(p => ({ id: p.id, name: '⭐ ' + p.name })));
-  const html = all.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+  const html = all.map(p => `<option value="${p.id}">${displayPresetName(p)}</option>`).join('');
   document.getElementById('presetSelect').innerHTML = html;
   const cps = document.getElementById('cfgPreset');
   if (cps) cps.innerHTML = html;
@@ -2776,7 +2791,7 @@ function openPushModal() {
     let baseList = PLATFORM_PRESETS.TV.slice();
     if (hasJeju04Access()) baseList = [JEJU04_PRESET()].concat(baseList);
     const all = baseList.concat(state.customPresets.map(p => ({ id: p.id, name: '⭐ ' + p.name })));
-    pp.innerHTML = all.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+    pp.innerHTML = all.map(p => `<option value="${p.id}">${displayPresetName(p)}</option>`).join('');
     if (all.some(p => p.id === state.preset)) pp.value = state.preset;
   }
   const box = document.getElementById('pushStatusBox');
