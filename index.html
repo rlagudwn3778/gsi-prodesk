@@ -147,6 +147,59 @@
   .chart-hd-right #pfBadge { white-space: nowrap; flex-shrink: 0; }
   svg.chart { width: 100%; height: 215px; display: block; touch-action: pan-y; }
 
+  /* ===== 차트 전체화면(세로·가로) 모달 ===== */
+  body.chart-fs-open { overflow: hidden; }
+  #chartFsModal {
+    display: none; position: fixed; inset: 0; z-index: 9999;
+    background: #060911;
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  }
+  #chartFsModal.show { display: block; }
+  #chartFsInner {
+    position: relative; width: 100%; height: 100%;
+    display: flex; flex-direction: column; min-height: 0;
+    background: linear-gradient(180deg, rgba(8,12,22,0.99), rgba(11,17,30,0.99));
+  }
+  #chartFsHeader { flex: 0 0 auto; background: rgba(10,15,26,0.99); border-bottom: 1px solid rgba(255,255,255,0.1); }
+  #chartFsTop { display: flex; align-items: center; gap: 6px; padding: 7px 8px 4px; }
+  .fs-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 40px; padding: 0 11px; border-radius: 10px;
+    font-size: 12.5px; font-weight: 800; white-space: nowrap; flex-shrink: 0; cursor: pointer;
+    font-family: inherit; line-height: 1;
+  }
+  .fs-btn.fs-back { background: var(--gold-dim); border: 1px solid var(--gold-border); color: var(--gold-strong); }
+  .fs-btn.fs-rot { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); font-size: 11.5px; padding: 0 9px; }
+  .fs-btn.fs-close { background: var(--red-dim); border: 1px solid rgba(244,63,94,0.5); color: #fda4af; font-size: 11.5px; padding: 0 9px; }
+  #chartFsCenter { flex: 1 1 auto; min-width: 0; text-align: center; }
+  #chartFsTitle { font-size: 12.5px; font-weight: 800; color: var(--gold-strong); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #chartFsTopRight { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+  #fsOhlc {
+    display: block; padding: 0 10px 6px; text-align: center;
+    font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-height: 14px;
+  }
+  #chartFsBody { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 4px 6px 2px; overflow: hidden; }
+  #chartFsBody #indLegend { flex: 0 0 auto; }
+  #chartFsBody #chartSvg { flex: 1 1 auto; min-height: 0; width: 100%; height: 100%; display: block; }
+  #chartFsBody #macdWrap { flex: 0 0 auto; }
+  #chartFsBody #macdSvg { height: 92px; }
+  #chartFsCtrls {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 5px;
+    padding: 6px 8px 8px; border-top: 1px solid rgba(255,255,255,0.1); background: rgba(10,15,26,0.99);
+  }
+  #chartFsCtrls .btn-soft { flex: 1 1 0; min-height: 40px; padding: 0 6px; font-size: 12px; white-space: nowrap; }
+  /* 세로 잠금 상태에서 90° 합성 회전 → 폰 전체를 가로로 사용 */
+  #chartFsModal.fs-landscape { padding: 0; overflow: hidden; }
+  #chartFsModal.fs-landscape #chartFsInner {
+    position: absolute; top: 50%; left: 50%;
+    width: 100vh; height: 100vw;
+    width: 100dvh; height: 100dvw;
+    transform: translate(-50%, -50%) rotate(90deg);
+    transform-origin: center center;
+    padding: 0 env(safe-area-inset-bottom) 0 env(safe-area-inset-top);
+  }
+
   .lock-overlay {
     display: none; position: fixed; inset: 0; z-index: 40;
     background: rgba(6, 9, 17, 0.94); backdrop-filter: blur(10px);
@@ -847,7 +900,7 @@
         <button class="quest-btn" id="radarQuestLv3" onclick="setRadarLevel('Lv.3')"><span class="lv">VIP</span><span class="nm">핵심 우수 회원 · 담당자 문의</span></button>
       </div>
       <div class="quest-info" id="radarQuestInfo"></div>
-      <div class="quest-limit" id="radarQuestLimit"><span>📝 내 보유 종목 질문 한도 확인 중...</span></div>
+      <div class="quest-limit" id="radarQuestLimit"><span>📝 내 보유 종목 진단 횟수 확인 중...</span></div>
     </div>
   </div>
 
@@ -942,7 +995,7 @@
     <div class="card gold-card" id="radarReportCard">
       <div class="radar-head">
         <div class="radar-title">📝 보유 종목 방향성 브리핑 요청</div>
-        <span class="radar-badge gold" id="radarReportLevelBadge">회원 · 하루 1번</span>
+        <span class="radar-badge gold" id="radarReportLevelBadge">회원 · 하루 1회</span>
       </div>
       <div class="rep-sub">담당 전문가 확인 후 앞으로의 흐름·주요 시나리오 알림</div>
       <div class="rep-grid">
@@ -1025,6 +1078,7 @@
     <div class="chart-wrap">
       <div class="chart-hd">
         <div class="ohlc-tip" id="ohlcTip">캔들을 터치하면 OHLC 표시</div>
+        <button class="btn-soft" id="chartFsBtn" onclick="openChartFs()" title="차트 전체화면 (세로·가로)" style="flex:0 0 auto; margin-left:auto; padding:2px 8px; font-size:10px; border-radius:6px; border-color:var(--gold-border); color:var(--gold-strong); font-weight:800; white-space:nowrap;">⛶ 크게보기</button>
         <div class="chart-hd-right">
           <div id="chartPanCtrls" style="display:flex; align-items:center; gap:3px;">
             <button class="btn-soft" id="tpSlVisBtn" onclick="toggleChartTpSl()" style="padding:2px 6px; font-size:9.5px; border-radius:6px; border-color:var(--gold-border); color:var(--gold-strong);">기준선 ON</button>
@@ -1522,6 +1576,29 @@
       <div class="vip-avoid-txt">지표 발표 직후 5분 · 추격 금지</div>
     </div>
     <div class="vip-pop-foot">※ 매일 밤 22:20 텔레그램 1:1 자동 발송 · 투자 참고용</div>
+  </div>
+</div>
+<!-- ===== 차트 전체화면 모달 (세로 · 가로 회전) ===== -->
+<div id="chartFsModal" role="dialog" aria-modal="true" aria-label="차트 전체화면">
+  <div id="chartFsInner">
+    <div id="chartFsHeader">
+      <div id="chartFsTop">
+        <button type="button" class="fs-btn fs-back" id="chartFsBackBtn" onclick="closeChartFs(true)">← 돌아가기</button>
+        <div id="chartFsCenter"><div id="chartFsTitle">US100 · 5분</div></div>
+        <div id="chartFsTopRight">
+          <button type="button" class="fs-btn fs-rot" id="chartFsRotBtn" onclick="toggleChartFsLandscape()">가로 보기</button>
+          <button type="button" class="fs-btn fs-close" id="chartFsCloseBtn" onclick="closeChartFs(true)">✕ 닫기</button>
+        </div>
+      </div>
+      <div id="fsOhlc" class="ohlc-tip">캔들을 터치하면 OHLC 표시</div>
+    </div>
+    <div id="chartFsBody"></div>
+    <div id="chartFsCtrls">
+      <button type="button" class="btn-soft" id="tpSlVisBtnFs" onclick="toggleChartTpSl()">기준선 ON</button>
+      <button type="button" class="btn-soft" onclick="zoomChart(-10)">＋ 확대</button>
+      <button type="button" class="btn-soft" onclick="zoomChart(12)">－ 축소</button>
+      <button type="button" class="btn-soft" onclick="resetChartView()">최신</button>
+    </div>
   </div>
 </div>
 
@@ -2062,7 +2139,10 @@ function recalc() {
 function showOhlc(idx) {
   const c = state.quote?.raw_candles?.[state._winStart + idx];
   if (!c) return;
-  document.getElementById('ohlcTip').textContent = `시 ${c[0]} · 고 ${c[2]} · 저 ${c[3]} · 종 ${c[1]}`;
+  const txt = `시 ${c[0]} · 고 ${c[2]} · 저 ${c[3]} · 종 ${c[1]}`;
+  document.getElementById('ohlcTip').textContent = txt;
+  const fsEl = document.getElementById('fsOhlc');
+  if (fsEl) fsEl.textContent = txt;
 }
 
 function calcSmaBbSeries(allCloses, period, mult, showN) {
@@ -2250,11 +2330,13 @@ function calcJeju04Signal(allCloses, showN, rawCandles) {
 }
 
 function updateTpSlVisBtn() {
-  const b = document.getElementById('tpSlVisBtn');
-  if (!b) return;
-  b.textContent = state.showTpSl ? '기준선 ON' : '기준선 OFF';
-  b.style.borderColor = state.showTpSl ? 'var(--gold-border)' : 'var(--border)';
-  b.style.color = state.showTpSl ? 'var(--gold-strong)' : 'var(--muted)';
+  ['tpSlVisBtn', 'tpSlVisBtnFs'].forEach(id => {
+    const b = document.getElementById(id);
+    if (!b) return;
+    b.textContent = state.showTpSl ? '기준선 ON' : '기준선 OFF';
+    b.style.borderColor = state.showTpSl ? 'var(--gold-border)' : 'var(--border)';
+    b.style.color = state.showTpSl ? 'var(--gold-strong)' : 'var(--muted)';
+  });
 }
 
 function toggleChartTpSl() {
@@ -2278,9 +2360,151 @@ function resetChartView() {
   renderChart();
 }
 
+/* ===== 차트 전체화면 모달 (세로·가로 합성 회전, 항상 보이는 돌아가기/닫기) ===== */
+let _chartFsOpen = false, _chartFsLandscape = false, _chartFsPushed = false, _chartFsPrevOverflow = '';
+const CHART_FS_TF_LABELS = { '1m': '1분', '5m': '5분', '15m': '15분', '60m': '60분' };
+
+function updateChartFsHeader() {
+  const t = document.getElementById('chartFsTitle');
+  if (t) {
+    const s = SYMBOLS.find(x => x.id === state.sym);
+    t.textContent = `${s ? s.name : state.sym} · ${CHART_FS_TF_LABELS[state.tf] || state.tf}`;
+  }
+  const rb = document.getElementById('chartFsRotBtn');
+  if (rb) rb.textContent = _chartFsLandscape ? '세로 보기' : '가로 보기';
+}
+
+function fitChartFs() {
+  if (!_chartFsOpen) return;
+  const modal = document.getElementById('chartFsModal');
+  /* 실제 화면이 이미 가로(기기 회전)면 합성 90° 회전은 해제 — 세로 잠금 상태에서만 합성 회전 */
+  if (_chartFsLandscape && window.innerWidth > window.innerHeight) {
+    _chartFsLandscape = false;
+    if (modal) modal.classList.remove('fs-landscape');
+  }
+  updateChartFsHeader();
+  renderChart();
+}
+
+function openChartFs() {
+  if (_chartFsOpen) return;
+  const modal = document.getElementById('chartFsModal');
+  if (!modal) return;
+  _chartFsOpen = true;
+  _chartFsLandscape = false;
+  modal.classList.remove('fs-landscape');
+  document.body.classList.add('chart-fs-open');
+  _chartFsPrevOverflow = document.body.style.overflow || '';
+  document.body.style.overflow = 'hidden';
+  modal.classList.add('show');
+  /* 실제 라이브 차트 노드(#indLegend·#chartSvg·#macdWrap)를 모달 본문으로 그대로 옮겨
+     같은 데이터·터치 OHLC·가로 드래그·확대축소·기준선을 중복 없이 그대로 쓴다. */
+  const body = document.getElementById('chartFsBody');
+  const legend = document.getElementById('indLegend');
+  const svgEl = document.getElementById('chartSvg');
+  const macd = document.getElementById('macdWrap');
+  if (body) {
+    if (legend) body.appendChild(legend);
+    if (svgEl) body.appendChild(svgEl);
+    if (macd) body.appendChild(macd);
+  }
+  updateChartFsHeader();
+  renderChart();
+  requestAnimationFrame(() => { if (_chartFsOpen) renderChart(); });
+  _chartFsPushed = false;
+  try {
+    history.pushState({ ...(history.state || {}), chartFs: true }, '');
+    _chartFsPushed = true;
+  } catch (e) {}
+  bindChartFsDoubleTap();
+}
+
+function closeChartFs(fromUser) {
+  if (!_chartFsOpen) return;
+  _chartFsOpen = false;
+  const modal = document.getElementById('chartFsModal');
+  if (modal) { modal.classList.remove('show'); modal.classList.remove('fs-landscape'); }
+  _chartFsLandscape = false;
+  document.body.classList.remove('chart-fs-open');
+  document.body.style.overflow = _chartFsPrevOverflow;
+  /* 원래 .chart-wrap 자리로 복원 (chart-hd → indLegend → chartSvg → macdWrap 순서 그대로) */
+  const wrap = document.querySelector('.chart-wrap');
+  const legend = document.getElementById('indLegend');
+  const svgEl = document.getElementById('chartSvg');
+  const macd = document.getElementById('macdWrap');
+  if (wrap) {
+    if (legend) wrap.appendChild(legend);
+    if (svgEl) { svgEl.setAttribute('viewBox', '0 0 400 215'); wrap.appendChild(svgEl); }
+    if (macd) wrap.appendChild(macd);
+  }
+  renderChart();
+  if (fromUser && _chartFsPushed) {
+    _chartFsPushed = false;
+    try { history.back(); } catch (e) {}
+  }
+  _chartFsPushed = false;
+}
+
+function toggleChartFsLandscape() {
+  if (!_chartFsOpen) return;
+  const modal = document.getElementById('chartFsModal');
+  _chartFsLandscape = !_chartFsLandscape;
+  if (modal) modal.classList.toggle('fs-landscape', _chartFsLandscape);
+  updateChartFsHeader();
+  renderChart();
+  requestAnimationFrame(() => { if (_chartFsOpen) renderChart(); });
+}
+
+/* 차트를 가볍게 두 번 톡톡(더블탭)하면 전체화면 — 단일 탭 OHLC·가로 드래그와 충돌하지 않게 이동량을 검사 */
+function bindChartFsDoubleTap() {
+  const svgEl = document.getElementById('chartSvg');
+  if (!svgEl || svgEl._fsDblBound) return;
+  svgEl._fsDblBound = true;
+  let lastTap = 0, sx = 0, sy = 0, moved = false;
+  svgEl.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1) return;
+    sx = e.touches[0].clientX; sy = e.touches[0].clientY; moved = false;
+  }, { passive: true });
+  svgEl.addEventListener('touchmove', e => {
+    if (e.touches.length !== 1) return;
+    if (Math.abs(e.touches[0].clientX - sx) > 10 || Math.abs(e.touches[0].clientY - sy) > 10) moved = true;
+  }, { passive: true });
+  svgEl.addEventListener('touchend', () => {
+    if (moved || _chartFsOpen) return;
+    const now = Date.now();
+    if (lastTap && now - lastTap < 320) { lastTap = 0; openChartFs(); }
+    else lastTap = now;
+  });
+  svgEl.addEventListener('dblclick', e => {
+    if (_chartFsOpen) return;
+    e.preventDefault(); openChartFs();
+  });
+}
+
+window.addEventListener('popstate', () => {
+  if (_chartFsOpen) closeChartFs(false);
+});
+window.addEventListener('keydown', e => {
+  if ((e.key === 'Escape' || e.key === 'Esc') && _chartFsOpen) { e.preventDefault(); closeChartFs(true); }
+});
+window.addEventListener('resize', () => { if (_chartFsOpen) fitChartFs(); });
+window.addEventListener('orientationchange', () => { setTimeout(() => { if (_chartFsOpen) fitChartFs(); }, 260); });
+
 function renderChart() {
   const q = state.quote; if (!q) return;
   const lvl = getEffectiveLevels();
+  /* 전체화면 모달이 열려 있으면 SVG 높이를 화면 비율에 맞춰 키운다(세로·가로 회전 공통). 인라인은 기존 400×215 그대로. */
+  const fsOpen = document.body.classList.contains('chart-fs-open');
+  const chartSvgEl = document.getElementById('chartSvg');
+  let VBH = 215;
+  if (fsOpen && chartSvgEl) {
+    const cw = Math.max(160, chartSvgEl.clientWidth || 360);
+    const ch = Math.max(100, chartSvgEl.clientHeight || 420);
+    VBH = Math.max(90, Math.min(1400, Math.round(400 * ch / cw)));
+    chartSvgEl.setAttribute('viewBox', `0 0 400 ${VBH}`);
+  } else if (chartSvgEl) {
+    chartSvgEl.setAttribute('viewBox', '0 0 400 215');
+  }
   const allCandles = q.raw_candles;
   const total = allCandles.length;
   const allowPan = true;
@@ -2296,12 +2520,13 @@ function renderChart() {
   const hi = Math.max(...allVals), lo = Math.min(...allVals);
   const pad = Math.max((hi - lo) * 0.08, 0.0001);
   const maxV = hi + pad, minV = lo - pad;
-  const toY = v => +(196 - ((v - minV) / (maxV - minV)) * 176).toFixed(1);
+  const toY = v => +((VBH - 19) - ((v - minV) / (maxV - minV)) * (VBH - 39)).toFixed(1);
   const yTp = toY(lvl.tp), yEn = toY(lvl.entry), ySl = toY(lvl.sl);
   let svg = '';
   let legendHtml = '';
 
-  for (let g = 30; g <= 180; g += 38) svg += `<line x1="0" y1="${g}" x2="400" y2="${g}" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>`;
+  const gridEnd = VBH - 35;
+  for (let g = 30; g <= gridEnd; g += 38) svg += `<line x1="0" y1="${g}" x2="400" y2="${g}" stroke="rgba(255,255,255,0.04)" stroke-width="1"/>`;
   if (showLines) {
     if (state.dir === 'LONG') {
       if (yEn > yTp) svg += `<rect x="0" y="${yTp}" width="400" height="${yEn - yTp}" fill="rgba(16,185,129,0.08)"/>`;
@@ -2357,25 +2582,25 @@ function renderChart() {
       const x = +(8 + i * stepX + stepX / 2).toFixed(1);
       const yh = toY(candles[i][2]), yl = toY(candles[i][3]);
       if (sig === 'LONG') {
-        const py = Math.min(200, yl + 14);
+        const py = Math.min(VBH - 15, yl + 14);
         postCandleSvg += `<rect x="${x-16}" y="${py-8}" width="32" height="12" rx="3" fill="#10b981"/><text x="${x}" y="${py+1}" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="800">LONG</text>`;
       } else if (sig === 'SHORT') {
         const py = Math.max(10, yh - 14);
         postCandleSvg += `<rect x="${x-18}" y="${py-6}" width="36" height="12" rx="3" fill="#ef4444"/><text x="${x}" y="${py+3}" text-anchor="middle" fill="#fff" font-size="7.5" font-weight="800">SHORT</text>`;
       } else if (sig === 'HIDDEN_LONG') {
-        const py = Math.min(198, yl + 14);
+        const py = Math.min(VBH - 17, yl + 14);
         postCandleSvg += `<rect x="${x-22}" y="${py-8}" width="44" height="14" rx="3" fill="#facc15"/><text x="${x}" y="${py+1.5}" text-anchor="middle" fill="#111827" font-size="6.8" font-weight="900">H·LONG</text>`;
       } else if (sig === 'HIDDEN_SHORT') {
         const py = Math.max(10, yh - 14);
         postCandleSvg += `<rect x="${x-24}" y="${py-7}" width="48" height="14" rx="3" fill="#facc15"/><text x="${x}" y="${py+2.5}" text-anchor="middle" fill="#111827" font-size="6.8" font-weight="900">H·SHORT</text>`;
       } else if (sig === 'SWITCH_LONG') {
-        const py = Math.min(198, yl + 14);
+        const py = Math.min(VBH - 17, yl + 14);
         postCandleSvg += `<rect x="${x-22}" y="${py-8}" width="44" height="14" rx="3" fill="#3b82f6"/><text x="${x}" y="${py+1.5}" text-anchor="middle" fill="#fff" font-size="6.8" font-weight="900">SW·LONG</text>`;
       } else if (sig === 'SWITCH_SHORT') {
         const py = Math.max(10, yh - 14);
         postCandleSvg += `<rect x="${x-24}" y="${py-7}" width="48" height="14" rx="3" fill="#3b82f6"/><text x="${x}" y="${py+2.5}" text-anchor="middle" fill="#fff" font-size="6.8" font-weight="900">SW·SHORT</text>`;
       } else if (sig === 'HIDDEN_SWITCH_LONG') {
-        const py = Math.min(198, yl + 14);
+        const py = Math.min(VBH - 17, yl + 14);
         postCandleSvg += `<rect x="${x-25}" y="${py-8}" width="50" height="14" rx="3" fill="#facc15"/><text x="${x}" y="${py+1.5}" text-anchor="middle" fill="#111827" font-size="6.5" font-weight="900">H·SW·LONG</text>`;
       } else if (sig === 'HIDDEN_SWITCH_SHORT') {
         const py = Math.max(10, yh - 14);
@@ -2387,7 +2612,7 @@ function renderChart() {
       const x = +(8 + i * stepX + stepX / 2).toFixed(1);
       const isTp = ex.type.endsWith('TP');
       const bg = isTp ? '#16a34a' : '#dc2626';
-      const py = (ex.type === 'LONG TP' || ex.type === 'SHORT SL') ? Math.max(12, toY(ex.price) - 10) : Math.min(198, toY(ex.price) + 12);
+      const py = (ex.type === 'LONG TP' || ex.type === 'SHORT SL') ? Math.max(12, toY(ex.price) - 10) : Math.min(VBH - 17, toY(ex.price) + 12);
       const px = Math.min(340, Math.max(24, x));
       postCandleSvg += `<rect x="${px-23}" y="${py-9}" width="46" height="18" rx="3" fill="${bg}"/><text x="${px}" y="${py-1.5}" text-anchor="middle" fill="#fff" font-size="6.2" font-weight="800">${ex.type}</text><text x="${px}" y="${py+6}" text-anchor="middle" fill="#fff" font-size="6" font-weight="700">${fmtL(ex.price)}</text>`;
     });
@@ -2475,9 +2700,9 @@ function renderChart() {
     svg += `<line x1="0" y1="${yEn}" x2="400" y2="${yEn}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2 2"/>`;
     svg += `<rect x="290" y="${yEn - 8}" width="106" height="15" rx="4" fill="#334155"/><text x="343" y="${yEn + 3}" text-anchor="middle" fill="#f8fafc" font-size="8.8" font-weight="700" font-family="JetBrains Mono">진입 ${fmt(lvl.entry)}</text>`;
     svg += `<line x1="0" y1="${ySl}" x2="400" y2="${ySl}" stroke="#f43f5e" stroke-width="1.4" stroke-dasharray="4 3"/>`;
-    svg += `<rect x="282" y="${Math.min(195, ySl - 9)}" width="114" height="17" rx="4" fill="#f43f5e"/><text x="339" y="${Math.min(207, ySl + 3)}" text-anchor="middle" fill="#ffffff" font-size="8.8" font-weight="800" font-family="JetBrains Mono">손절 ${fmt(lvl.sl)}</text>`;
+    svg += `<rect x="282" y="${Math.min(VBH - 20, ySl - 9)}" width="114" height="17" rx="4" fill="#f43f5e"/><text x="339" y="${Math.min(VBH - 8, ySl + 3)}" text-anchor="middle" fill="#ffffff" font-size="8.8" font-weight="800" font-family="JetBrains Mono">손절 ${fmt(lvl.sl)}</text>`;
   }
-  document.getElementById('chartSvg').innerHTML = svg;
+  if (chartSvgEl) chartSvgEl.innerHTML = svg;
 }
 
 function renderMacd(q, n, stepX, sigOnly = false) {
@@ -3597,11 +3822,11 @@ const RADAR_MODE_LABEL = { day: '장전/당일 포착', close: '장마감 최고
 const RADAR_LEVEL_ORDER = ['Lv.1', 'Lv.2', 'Lv.3'];
 const RADAR_LEVELS = {
   'Lv.1': { name: '회원', when: '신청하면 열림', limit: 1, next: 'Lv.2',
-    now: '오늘 TOP 3 중 1위 1종목 공개 (2·3위 잠금) · 질문 하루 1번', nextGuide: '첫 입금하면 핸드폰 실시간 알림 ON·질문 하루 2번 열림' },
+    now: '오늘 TOP 3 중 1위 1종목 공개 (2·3위 잠금) · 종목 진단 하루 1회', nextGuide: '첫 입금하면 핸드폰 실시간 알림 ON·종목 진단 하루 2회 열림' },
   'Lv.2': { name: '거래회원', when: '거래 시작 회원 · 담당자 문의', limit: 2, next: 'Lv.3',
-    now: '오늘 TOP 3 중 1위 1종목 공개 (2·3위 잠금) + 핸드폰 실시간 알림 ON · 질문 하루 2번', nextGuide: 'VIP 되면 TOP 3 전체 공개·이중 알림 + 해외선물 VIP 특혜 3종까지 열림' },
+    now: '오늘 TOP 3 중 1위 1종목 공개 (2·3위 잠금) + 핸드폰 실시간 알림 ON · 종목 진단 하루 2회', nextGuide: 'VIP 되면 TOP 3 전체 공개·이중 알림 + 해외선물 VIP 특혜 3종까지 열림' },
   'Lv.3': { name: 'VIP', when: '핵심 우수 회원 · 담당자 문의', limit: 3, next: '',
-    now: '오늘 TOP 3 전체 공개 · 이중 알림 · 질문 하루 3번',
+    now: '오늘 TOP 3 전체 공개 · 이중 알림 · 종목 진단 하루 3회',
     perks: ['해외선물 전 종목 · 전 분봉 무제한', 'VIP 1:1 포지션 진단 최우선 회신', '대형 지표(CPI·고용·FOMC) 직전 사전 시나리오 경보'],
     nextGuide: '최고 등급이에요 · 전부 열려 있어요' },
 };
@@ -4074,13 +4299,13 @@ function renderRadarQuest() {
       limitEl.innerHTML = '';
     } else {
       const rem = Math.max(0, lv.limit - used);
-      limitEl.innerHTML = `<span>📝 내 보유 종목 질문 오늘 <b>${used}번 사용</b> (하루 ${lv.limit}번)</span><span><b class="${rem > 0 ? '' : 'used-up'}">${rem > 0 ? '남은 ' + rem + '번' : '오늘 다 썼어요'}</b></span>`;
+      limitEl.innerHTML = `<span>📝 내 보유 종목 진단 오늘 <b>${used}회 사용</b> (하루 ${lv.limit}회)</span><span><b class="${rem > 0 ? '' : 'used-up'}">${rem > 0 ? '남은 ' + rem + '회' : '오늘 다 썼어요'}</b></span>`;
     }
   }
   const subLbl = document.getElementById('radarQuestSubLabel');
   if (subLbl) subLbl.textContent = isMasterRadarAllowed() ? '(마스터 미리보기)' : '(등급별 보기)';
   const repBadge = document.getElementById('radarReportLevelBadge');
-  if (repBadge) repBadge.textContent = `${lv.name} · 하루 ${lv.limit}번`;
+  if (repBadge) repBadge.textContent = `${lv.name} · 하루 ${lv.limit}회`;
   if (typeof renderMasterMarketPushUI === 'function') renderMasterMarketPushUI();
 }
 
@@ -5211,6 +5436,7 @@ document.addEventListener('visibilitychange', function() {
 (async function init() {
   updateTpSlVisBtn();
   bindChartPanZoom();
+  bindChartFsDoubleTap();
   if (isPreviewMode()) {
     /* 회의용 읽기 전용 미리보기: 로그인·라이선스 조회·저장된 임직원 인증을 일절 쓰지 않고 레이더 화면만 바로 연다 */
     state.preview = true;
