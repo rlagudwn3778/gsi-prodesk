@@ -189,13 +189,32 @@
     padding: 6px 8px 8px; border-top: 1px solid rgba(255,255,255,0.1); background: rgba(10,15,26,0.99);
   }
   #chartFsCtrls .btn-soft { flex: 0 0 auto; min-height: 40px; padding: 0 8px; font-size: 11.5px; white-space: nowrap; }
-  #chartFsCtrls .fs-preset {
-    flex: 1 1 60px; min-width: 0; height: 40px; padding: 0 8px; border-radius: 10px;
+  #chartFsCtrls .fs-preset-btn {
+    flex: 1 1 60px; min-width: 0; height: 40px; padding: 0 9px; border-radius: 10px;
     border: 1px solid var(--gold-border); background: rgba(0,0,0,0.42); color: var(--gold-strong);
-    font-family: inherit; font-size: 11px; font-weight: 800; outline: none; cursor: pointer;
-    text-overflow: ellipsis; white-space: nowrap;
+    font-family: inherit; font-size: 11px; font-weight: 800; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 4px;
   }
-  #chartFsCtrls .fs-preset option { background: #0f172a; color: #f8fafc; }
+  #chartFsCtrls .fs-preset-btn .fs-preset-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #chartFsCtrls .fs-preset-btn .fs-preset-caret { flex: 0 0 auto; font-size: 10px; opacity: 0.85; }
+  /* iOS Safari 가로 회전(.fs-landscape)에서 네이티브 <select> 휠(세로 팝업) 대신 #chartFsInner 안에서 회전하는 커스텀 지표 선택 메뉴 */
+  #chartFsPresetMenu {
+    position: absolute; left: 8px; right: 8px; bottom: 60px; z-index: 6;
+    max-height: 62%; overflow-y: auto; -webkit-overflow-scrolling: touch;
+    padding: 6px; border-radius: 14px; border: 1px solid var(--gold-border);
+    background: rgba(10,15,26,0.985); box-shadow: 0 12px 30px rgba(0,0,0,0.55);
+    display: flex; flex-direction: column; gap: 4px;
+  }
+  #chartFsPresetMenu[hidden] { display: none !important; }
+  .fs-preset-opt {
+    min-height: 42px; padding: 8px 11px; border-radius: 10px; border: 1px solid transparent;
+    background: rgba(255,255,255,0.04); color: var(--text); font-family: inherit;
+    font-size: 12px; font-weight: 700; text-align: left; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    white-space: normal; word-break: keep-all;
+  }
+  .fs-preset-opt.active { background: var(--gold-dim); border-color: var(--gold-border); color: var(--gold-strong); font-weight: 800; }
+  .fs-preset-opt .fs-opt-check { flex: 0 0 auto; font-size: 11px; }
   /* 세로 잠금 상태에서 90° 합성 회전 → 폰 전체를 가로로 사용 */
   #chartFsModal.fs-landscape { padding: 0; overflow: hidden; }
   #chartFsModal.fs-landscape #chartFsInner {
@@ -619,6 +638,13 @@
     body.master-ui .top-actions { flex: 1 1 100%; justify-content: flex-end; flex-wrap: wrap; gap: 5px; }
     #masterInboxBtn, #masterDiagBtn { padding: 4px 7px !important; font-size: 11px !important; white-space: nowrap; }
     #masterInboxBtn .mi-btn-label, #masterDiagBtn .mi-btn-label { display: inline; font-size: 11px; font-weight: 800; white-space: nowrap; }
+  }
+  /* 직원·고객 화면에서도 📬 사서함 · 📊 종목진단 버튼이 보일 때: 390px 폰에서 로고 줄 + 버튼 줄 2단 정렬 */
+  body.role-ui .topbar { flex-wrap: wrap; row-gap: 8px; }
+  @media (max-width: 470px) {
+    body.role-ui .topbar { flex-wrap: wrap; row-gap: 8px; }
+    body.role-ui .brand { flex: 1 1 100%; }
+    body.role-ui .top-actions { flex: 1 1 100%; justify-content: flex-end; flex-wrap: wrap; gap: 5px; }
   }
   .mi-tabs { display: flex; gap: 5px; }
   .mi-tab { position: relative; flex: 1; padding: 7px 4px; border-radius: 9px; border: 1px solid var(--border); background: rgba(255,255,255,0.03); color: var(--muted); font-size: 11px; font-weight: 800; cursor: pointer; white-space: nowrap; }
@@ -1237,12 +1263,16 @@
         <input id="cfgPhoneLast4" inputmode="numeric" pattern="[0-9]*" maxlength="4" placeholder="숫자 4자리" autocomplete="off">
       </div>
       <div class="fld">
-        <div style="display:flex; justify-content:space-between; align-items:center;"><label>카카오톡 상담 링크</label><span style="font-size:10px; color:var(--muted);">직원 기본값 자동 입력</span></div>
-        <input id="cfgKakao" value="http://pf.kakao.com/_xoxoxaun/chat" autocomplete="off">
+        <div style="display:flex; justify-content:space-between; align-items:center;"><label>카카오톡 상담 링크</label><span style="font-size:10px; color:var(--muted);">직원 기본값 영구 저장</span></div>
+        <input id="cfgKakao" value="http://pf.kakao.com/_xoxoxaun/chat" autocomplete="off" onchange="onStaffLinkChange()">
       </div>
       <div class="fld">
-        <div style="display:flex; justify-content:space-between; align-items:center;"><label>텔레그램 채널 링크</label><span style="font-size:10px; color:var(--muted);">직원 기본값 자동 입력</span></div>
-        <input id="cfgTg" value="https://t.me/+TzzgYoKCO7I0YmFl" autocomplete="off">
+        <div style="display:flex; justify-content:space-between; align-items:center;"><label>텔레그램 채널 링크</label><span style="font-size:10px; color:var(--muted);">직원 기본값 영구 저장</span></div>
+        <input id="cfgTg" value="https://t.me/+TzzgYoKCO7I0YmFl" autocomplete="off" onchange="onStaffLinkChange()">
+      </div>
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:-2px;">
+        <button type="button" class="btn-soft gold" id="saveStaffLinksBtn" onclick="saveStaffLinks()" style="flex:0 0 auto; width:auto; white-space:nowrap; padding:9px 12px; font-size:12px; font-weight:800;">💾 내 기본 링크 저장</button>
+        <span id="staffLinksSavedNote" style="font-size:10.5px; color:var(--muted); line-height:1.45; flex:1 1 140px; word-break:keep-all;">직원 각자 링크를 저장하면 앞으로 이 링크가 고정됩니다.</span>
       </div>
       <div class="fld">
         <label>지표 설정</label>
@@ -1496,11 +1526,11 @@
       </div>
       <div class="rep-calc" id="mdCalcHint">투자금액 = 평단 × 수량 (자동 계산 · 직접 입력도 가능)</div>
       <button class="rep-submit" id="mdSubmitBtn" onclick="submitMasterDiag()">진단 요청</button>
-      <div class="radar-legend">※ 접수된 요청은 [진단 내역] 탭에서 상태 변경·전문가 메모·삭제까지 관리할 수 있습니다. 향후 시장 흐름에 대한 참고용 시나리오이며 개별 매매 지시나 투자 자문이 아닙니다.</div>
+      <div class="radar-legend" id="mdLegendNote">※ 접수된 요청은 [진단 내역] 탭에서 상태 변경·전문가 메모·삭제까지 관리할 수 있습니다. 향후 시장 흐름에 대한 참고용 시나리오이며 개별 매매 지시나 투자 자문이 아닙니다.</div>
     </div>
     <div class="md-panel" id="mdPanelList" hidden>
       <div class="md-list-hd">
-        <div class="md-list-hd-txt">최신순 · 알림완료 결과와 접수대기 요청을 확인해 주세요</div>
+        <div class="md-list-hd-txt" id="mdListHdTxt">최신순 · 알림완료 결과와 접수대기 요청을 확인해 주세요</div>
         <button class="mini-btn" id="mdSeenAllBtn" onclick="mdMarkAllSeen()">모두 확인</button>
       </div>
       <div id="mdList" class="mi-list"><div class="radar-empty">진단 내역을 불러오는 중...</div></div>
@@ -1601,12 +1631,16 @@
     </div>
     <div id="chartFsBody"></div>
     <div id="chartFsCtrls">
-      <select id="chartFsPreset" class="fs-preset" aria-label="지표 선택" onchange="onChartFsPresetChange(this)"></select>
+      <button type="button" id="chartFsPresetBtn" class="fs-preset-btn" aria-haspopup="listbox" aria-expanded="false" onclick="toggleChartFsPresetMenu()">
+        <span class="fs-preset-label" id="chartFsPresetLabel">지표 선택</span><span class="fs-preset-caret">▾</span>
+      </button>
       <button type="button" class="btn-soft" id="tpSlVisBtnFs" onclick="toggleChartTpSl()">기준선 ON</button>
       <button type="button" class="btn-soft" onclick="zoomChart(-10)">＋ 확대</button>
       <button type="button" class="btn-soft" onclick="zoomChart(12)">－ 축소</button>
       <button type="button" class="btn-soft" onclick="resetChartView()">최신</button>
     </div>
+    <!-- 커스텀 지표 선택 메뉴: #chartFsInner 안에 있어 가로 회전(.fs-landscape)과 함께 회전 (iOS 네이티브 세로 휠 팝업 차단) -->
+    <div id="chartFsPresetMenu" role="listbox" aria-label="지표 선택" hidden></div>
   </div>
 </div>
 
@@ -2373,19 +2407,84 @@ function resetChartView() {
 let _chartFsOpen = false, _chartFsLandscape = false, _chartFsPushed = false, _chartFsPrevOverflow = '';
 const CHART_FS_TF_LABELS = { '1m': '1분', '5m': '5분', '15m': '15분', '60m': '60분' };
 
-function syncChartFsPreset() {
-  const fsp = document.getElementById('chartFsPreset');
-  if (!fsp) return;
+function chartFsPresetEsc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+let _chartFsPresetOptions = [];
+
+function chartFsPresetOptionsFromMain() {
   const main = document.getElementById('presetSelect');
-  if (main && main.innerHTML !== fsp.innerHTML) fsp.innerHTML = main.innerHTML;
-  fsp.value = state.preset;
-  const sel = fsp.options ? fsp.options[fsp.selectedIndex] : null;
-  if (sel) fsp.title = sel.textContent;
+  const out = [];
+  if (!main) return out;
+  if (main.options && main.options.length) {
+    for (let i = 0; i < main.options.length; i++) {
+      const o = main.options[i];
+      out.push({ value: String(o.value), label: String(o.textContent || o.label || o.value) });
+    }
+  } else if (main.innerHTML) {
+    const re = /<option[^>]*value="([^"]*)"[^>]*>([^<]*)<\/option>/g;
+    let mm;
+    while ((mm = re.exec(main.innerHTML))) out.push({ value: mm[1], label: mm[2] });
+  }
+  return out;
+}
+
+function isChartFsPresetMenuOpen() {
+  const m = document.getElementById('chartFsPresetMenu');
+  return !!(m && !m.hidden);
+}
+
+function renderChartFsPresetMenu() {
+  const menu = document.getElementById('chartFsPresetMenu');
+  if (!menu) return;
+  const opts = _chartFsPresetOptions || [];
+  menu.innerHTML = opts.map(o => {
+    const active = o.value === state.preset;
+    const safeVal = String(o.value).replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+    return `<button type="button" class="fs-preset-opt${active ? ' active' : ''}" role="option" aria-selected="${active ? 'true' : 'false'}" onclick="chooseChartFsPreset('${safeVal}')">${chartFsPresetEsc(o.label)}<span class="fs-opt-check">${active ? '✓' : ''}</span></button>`;
+  }).join('');
+}
+
+function syncChartFsPreset() {
+  _chartFsPresetOptions = chartFsPresetOptionsFromMain();
+  const cur = _chartFsPresetOptions.find(o => o.value === state.preset);
+  const labelEl = document.getElementById('chartFsPresetLabel');
+  if (labelEl) labelEl.textContent = cur ? cur.label : (state.preset || '지표 선택');
+  const btn = document.getElementById('chartFsPresetBtn');
+  if (btn) btn.title = cur ? cur.label : '';
+  renderChartFsPresetMenu();
+}
+
+function openChartFsPresetMenu() {
+  if (!_chartFsOpen) return;
+  syncChartFsPreset();
+  const m = document.getElementById('chartFsPresetMenu');
+  if (m) m.hidden = false;
+  const b = document.getElementById('chartFsPresetBtn');
+  if (b) b.setAttribute('aria-expanded', 'true');
+}
+
+function closeChartFsPresetMenu() {
+  const m = document.getElementById('chartFsPresetMenu');
+  if (m) m.hidden = true;
+  const b = document.getElementById('chartFsPresetBtn');
+  if (b) b.setAttribute('aria-expanded', 'false');
+}
+
+function toggleChartFsPresetMenu() {
+  if (isChartFsPresetMenuOpen()) closeChartFsPresetMenu();
+  else openChartFsPresetMenu();
+}
+
+function chooseChartFsPreset(value) {
+  onChartFsPresetChange({ value: value });
 }
 
 /* 전체화면 안에서 지표(프리셋) 변경 → 본 화면 #presetSelect 와 state.preset 동기화 후 즉시 재렌더 */
 function onChartFsPresetChange(el) {
-  state.preset = el.value;
+  const val = (el && typeof el === 'object') ? el.value : el;
+  state.preset = val;
   const main = document.getElementById('presetSelect');
   if (main) main.value = state.preset;
   const cps = document.getElementById('cfgPreset');
@@ -2393,8 +2492,8 @@ function onChartFsPresetChange(el) {
   recalc();
   renderChart();
   requestAnimationFrame(() => { if (_chartFsOpen) renderChart(); });
-  const sel = el.options ? el.options[el.selectedIndex] : null;
-  if (sel) el.title = sel.textContent;
+  syncChartFsPreset();
+  closeChartFsPresetMenu();
 }
 
 function updateChartFsHeader() {
@@ -2427,6 +2526,7 @@ function openChartFs() {
   _chartFsOpen = true;
   _chartFsLandscape = false;
   modal.classList.remove('fs-landscape');
+  closeChartFsPresetMenu();
   document.body.classList.add('chart-fs-open');
   _chartFsPrevOverflow = document.body.style.overflow || '';
   document.body.style.overflow = 'hidden';
@@ -2456,6 +2556,7 @@ function openChartFs() {
 function closeChartFs(fromUser) {
   if (!_chartFsOpen) return;
   _chartFsOpen = false;
+  closeChartFsPresetMenu();
   const modal = document.getElementById('chartFsModal');
   if (modal) { modal.classList.remove('show'); modal.classList.remove('fs-landscape'); }
   _chartFsLandscape = false;
@@ -2481,6 +2582,7 @@ function closeChartFs(fromUser) {
 
 function toggleChartFsLandscape() {
   if (!_chartFsOpen) return;
+  closeChartFsPresetMenu();
   const modal = document.getElementById('chartFsModal');
   _chartFsLandscape = !_chartFsLandscape;
   if (modal) modal.classList.toggle('fs-landscape', _chartFsLandscape);
@@ -2519,8 +2621,28 @@ window.addEventListener('popstate', () => {
   if (_chartFsOpen) closeChartFs(false);
 });
 window.addEventListener('keydown', e => {
-  if ((e.key === 'Escape' || e.key === 'Esc') && _chartFsOpen) { e.preventDefault(); closeChartFs(true); }
+  if (e.key === 'Escape' || e.key === 'Esc') {
+    /* 지표 선택 메뉴가 열려 있으면 Escape 먼저 메뉴만 닫고, 닫힌 상태에서만 전체화면을 닫는다 */
+    if (isChartFsPresetMenuOpen()) { e.preventDefault(); closeChartFsPresetMenu(); return; }
+    if (_chartFsOpen) { e.preventDefault(); closeChartFs(true); }
+  }
 });
+/* 메뉴 바깥(차트·다른 버튼 등)을 탭하면 지표 메뉴만 닫힘 */
+if (document.addEventListener) {
+  document.addEventListener('click', e => {
+    if (!isChartFsPresetMenuOpen()) return;
+    const menu = document.getElementById('chartFsPresetMenu');
+    const btn = document.getElementById('chartFsPresetBtn');
+    const t = e && e.target;
+    const inside = (el) => {
+      if (!el || !t) return false;
+      if (el === t) return true;
+      return (typeof el.contains === 'function') ? el.contains(t) : false;
+    };
+    if (inside(menu) || inside(btn)) return;
+    closeChartFsPresetMenu();
+  });
+}
 window.addEventListener('resize', () => { if (_chartFsOpen) fitChartFs(); });
 window.addEventListener('orientationchange', () => { setTimeout(() => { if (_chartFsOpen) fitChartFs(); }, 260); });
 
@@ -2931,6 +3053,19 @@ function openStaffModal() {
 function closeStaffModal() { document.getElementById('staffModal').classList.remove('show'); }
 
 let adminDefaults = { staffName: 'GSI 전담팀' };
+let _staffLinksSaveTimer = null;
+
+function setStaffLinksNote(text, tone) {
+  const note = document.getElementById('staffLinksSavedNote');
+  if (!note) return;
+  note.textContent = text;
+  note.style.color = tone === 'ok' ? 'var(--green)' : (tone === 'err' ? '#fda4af' : 'var(--muted)');
+}
+
+function canEditStaffLinks() {
+  return !state.preview && !state.uid && !!state.passcode && (state.role === 'staff' || state.role === 'master');
+}
+
 async function loadAdminDefaults() {
   if (!state.passcode || state.uid) return;
   try {
@@ -2942,7 +3077,47 @@ async function loadAdminDefaults() {
     const t = document.getElementById('cfgTg');
     if (k) k.value = d.kakao || k.value;
     if (t) t.value = d.tg || t.value;
+    if (d.saved) setStaffLinksNote('✅ 저장됨 — 앞으로 이 링크가 고정됩니다', 'ok');
+    else setStaffLinksNote('직원 각자 링크를 저장하면 앞으로 이 링크가 고정됩니다.', '');
   } catch (e) {}
+}
+
+/* 💾 내 기본 링크 저장 / 입력칸 변경 시 자동 저장 (staff_defaults · 시간이 지나도 기본링크로 되돌아가지 않음) */
+async function saveStaffLinks(isAuto) {
+  if (!canEditStaffLinks()) return;
+  const kakao = (document.getElementById('cfgKakao') || {}).value || '';
+  const tg = (document.getElementById('cfgTg') || {}).value || '';
+  setStaffLinksNote('⏳ 저장 중...', '');
+  try {
+    const r = await fetch('api/admin/defaults', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Staff-Id': encodeURIComponent(state.staffId || ''),
+        'X-Staff-Pass': state.passcode || '',
+      },
+      body: JSON.stringify({ kakao: kakao.trim(), tg: tg.trim(), staffName: adminDefaults.staffName || '' }),
+    });
+    const d = await r.json();
+    if (d && d.ok) {
+      const kEl = document.getElementById('cfgKakao');
+      const tEl = document.getElementById('cfgTg');
+      if (kEl) kEl.value = d.kakao || kEl.value;
+      if (tEl) tEl.value = d.tg || tEl.value;
+      const hhmm = new Date().toLocaleTimeString('ko-KR', { hour12: false, hour: '2-digit', minute: '2-digit' });
+      setStaffLinksNote(`✅ 저장됨 — 앞으로 이 링크가 고정됩니다 (${hhmm})`, 'ok');
+    } else {
+      setStaffLinksNote('⚠️ ' + ((d && d.error) || '링크를 저장하지 못했습니다.'), 'err');
+    }
+  } catch (e) {
+    setStaffLinksNote('⚠️ 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.', 'err');
+  }
+}
+
+function onStaffLinkChange() {
+  if (!canEditStaffLinks()) return;
+  clearTimeout(_staffLinksSaveTimer);
+  _staffLinksSaveTimer = setTimeout(() => { saveStaffLinks(true); }, 350);
 }
 
 function switchAdminTab(tab) {
@@ -3908,6 +4083,14 @@ function isAuthenticatedStaff() {
   return state.role === 'staff' && !state.uid && !!state.staffId && !!state.passcode;
 }
 
+/* 2026-12-23 역할별 오픈: 📬 사서함 · 📊 종목진단 버튼은 마스터·인증 직원·활성 고객 모두에게 표시(프리뷰 제외) */
+function canUseInboxBtn() {
+  return !isPreviewMode() && (isMasterRadarAllowed() || isAuthenticatedStaff() || isActiveCustomerView());
+}
+function canUseDiagBtn() {
+  return !isPreviewMode() && (isMasterRadarAllowed() || isAuthenticatedStaff() || isActiveCustomerView());
+}
+
 function radarReadHeaders() {
   if (state.uid) return { 'X-Customer-Uid': encodeURIComponent(state.uid) };
   return { 'X-Staff-Id': encodeURIComponent(state.staffId || ''), 'X-Staff-Pass': state.passcode || '' };
@@ -3948,9 +4131,15 @@ function updateCatTabBtns() {
 
 function syncMasterRadarLock() {
   const miOn = isMasterRadarAllowed();
-  if (document.body) document.body.classList.toggle('master-ui', miOn);
-  // 안정형 테스트 토글은 마스터(고객 링크·프리뷰 아님)에게만 노출
-  const canStableTest = miOn && !state.preview && !isPreviewMode();
+  const canInbox = canUseInboxBtn();
+  const canDiag = canUseDiagBtn();
+  if (document.body) {
+    document.body.classList.toggle('master-ui', miOn);
+    /* 직원·고객도 📬·📊 버튼이 보일 때 390px 모바일 헤더 2단 정렬(body.role-ui) */
+    document.body.classList.toggle('role-ui', !miOn && (canInbox || canDiag));
+  }
+  // 안정형 테스트 토글은 마스터·직원·프리뷰에게 노출 (고객은 토글 대신 카드에 S~D 등급 배지 직접 표시)
+  const canStableTest = miOn || isAuthenticatedStaff() || isPreviewMode() || !!state.preview;
   ['radarKrProfileRow', 'radarCoinProfileRow'].forEach(id => {
     const rowEl = document.getElementById(id);
     if (rowEl) rowEl.hidden = !canStableTest;
@@ -3958,8 +4147,8 @@ function syncMasterRadarLock() {
   if (typeof updateLotsUI === 'function') updateLotsUI();
   const miBtn0 = document.getElementById('masterInboxBtn');
   if (miBtn0) {
-    miBtn0.style.display = miOn ? 'inline-flex' : 'none';
-    if (!miOn) {
+    miBtn0.style.display = canInbox ? 'inline-flex' : 'none';
+    if (!canInbox) {
       closeMasterInbox();
       const mb0 = document.getElementById('masterInboxBadge');
       if (mb0) mb0.hidden = true;
@@ -3974,8 +4163,8 @@ function syncMasterRadarLock() {
   }
   const mdBtn0 = document.getElementById('masterDiagBtn');
   if (mdBtn0) {
-    mdBtn0.style.display = miOn ? 'inline-flex' : 'none';
-    if (!miOn) {
+    mdBtn0.style.display = canDiag ? 'inline-flex' : 'none';
+    if (!canDiag) {
       closeMasterDiag();
       const mdb0 = document.getElementById('masterDiagBadge');
       if (mdb0) mdb0.hidden = true;
@@ -4415,7 +4604,7 @@ async function loadMasterRadar(kind, force) {
 }
 
 function setRadarProfile(kind, profile) {
-  if (!isMasterRadarAllowed() || state.preview || isPreviewMode()) return;
+  if (!(isMasterRadarAllowed() || isAuthenticatedStaff() || isPreviewMode())) return;
   if (!state.radarProfile) state.radarProfile = { kr: 'pick', coin: 'pick' };
   state.radarProfile[kind] = profile === 'stable' ? 'stable' : 'pick';
   if (state.radar[kind] && state.radar[kind].data) renderRadar(kind);
@@ -4434,13 +4623,16 @@ function renderRadar(kind) {
   const closeBtn = document.getElementById(p + 'ModeCloseBtn');
   if (dayBtn) dayBtn.classList.toggle('active', slot.mode === 'day');
   if (closeBtn) closeBtn.classList.toggle('active', slot.mode === 'close');
-  // 마스터 전용 안정형 테스트 토글 — 고객(uid)·직원·프리뷰에는 절대 노출하지 않는다.
+  // 안정형 테스트 토글은 마스터·직원·프리뷰에만 (고객은 토글 없이 카드에 S~D 등급 배지 직접 표시)
   // (renderRadar 단독 실행 테스트에서도 동작하도록 state/body 만으로 판정)
   const previewNow = state.preview || !!(document.body && document.body.dataset && document.body.dataset.previewMode === '1');
   const isMasterTest = state.role === 'master' && !state.uid && !!state.passcode && !previewNow;
-  const profile = (isMasterTest && state.radarProfile && state.radarProfile[kind] === 'stable') ? 'stable' : 'pick';
+  const isStaffTest = state.role === 'staff' && !state.uid && !!state.staffId && !!state.passcode && !previewNow;
+  const canStableProfile = isMasterTest || isStaffTest || previewNow;
+  const isCustomerTest = !!state.uid;
+  const profile = (canStableProfile && state.radarProfile && state.radarProfile[kind] === 'stable') ? 'stable' : 'pick';
   const profileRow = document.getElementById(p + 'ProfileRow');
-  if (profileRow) profileRow.hidden = !isMasterTest;
+  if (profileRow) profileRow.hidden = !canStableProfile;
   const pickBtn = document.getElementById(p + 'ProfilePickBtn');
   const stableBtn = document.getElementById(p + 'ProfileStableBtn');
   if (pickBtn) pickBtn.classList.toggle('active', profile === 'pick');
@@ -4464,8 +4656,8 @@ function renderRadar(kind) {
   } else if (d.notice) {
     html += `<div class="radar-notice">ℹ️ ${radarEsc(d.notice)}</div>`;
   }
-  // 마스터 안정형 테스트 미리보기 (stablePreview 는 마스터 응답에만 존재)
-  const sp = (isMasterTest && d.stablePreview) ? d.stablePreview : null;
+  // 안정형 테스트 미리보기 (stablePreview 는 마스터·직원·프리뷰 응답에만 존재)
+  const sp = (canStableProfile && d.stablePreview) ? d.stablePreview : null;
   const useStable = profile === 'stable' && !!sp;
   const lockMatch = String(d.lockedAtKst || '').match(/(\d{2}:\d{2})/);
   const lockHM = lockMatch ? lockMatch[1] : '09:05';
@@ -4507,7 +4699,7 @@ function renderRadar(kind) {
         html += `<div class="radar-standaside ok">✅ 오늘 S·A급 후보 있음 · 안정형 상위 3선</div>`;
       }
       html += `<div class="radar-grade-counts">${gcHtml}</div>`;
-      html += `<div class="radar-profile-hint">※ 마스터 전용 안정형 테스트 화면입니다. 고객·직원 화면에는 노출되지 않습니다. 등급은 참고용입니다.</div>`;
+      html += `<div class="radar-profile-hint">※ 안정형 테스트 화면입니다. 등급(S~D)은 참고용이며 매매 추천이 아닙니다.</div>`;
     }
     // 상단 요약: 오늘 핵심 3종목의 기준가 대비 평균 최고 상승률 / 최고 1위
     const topBaseLabel = (cardItems.find(x => x && x.baseLabel) || {}).baseLabel || (isKr ? '시가 기준' : '09:00 기준');
@@ -4551,11 +4743,15 @@ function renderRadar(kind) {
       const up = Number(it.chgPct) >= 0;
       const chgTxt = (up ? '+' : '') + Number(it.chgPct).toFixed(2) + '%';
       const isLocked = !reveal.includes(Number(it.rank));
-      const eg = isMasterTest ? it.entryGrade : null;
+      const eg = it.entryGrade || null;
       const egG = eg && eg.grade ? String(eg.grade).toUpperCase() : '';
       const egCls = ['S', 'A', 'B', 'C', 'D'].indexOf(egG) >= 0 ? egG.toLowerCase() : 'c';
+      // 고객: 등급 배지 + 짧은 한 줄 코멘트만 (내부 수치 reason 비노출) / 직원·마스터·프리뷰: 상세 reason 함께
+      const egDetail = (eg && eg.reason && !isCustomerTest)
+        ? `<span class="radar-grade-reason">${radarEsc(eg.reason)}</span>`
+        : '';
       const gradeHtml = eg
-        ? `<div class="radar-grade-line"><span class="grade-badge g-${egCls}">${radarEsc(egG)}급</span><div><span class="radar-grade-comment">${radarEsc(eg.comment || eg.label || '')}</span><span class="radar-grade-reason">${radarEsc(eg.reason || '')}</span></div></div>`
+        ? `<div class="radar-grade-line"><span class="grade-badge g-${egCls}">${radarEsc(egG)}급</span><div><span class="radar-grade-comment">${radarEsc(eg.comment || eg.label || '')}</span>${egDetail}</div></div>`
         : '';
       const peak = (it.gainPeakPct === null || it.gainPeakPct === undefined || !isFinite(Number(it.gainPeakPct))) ? null : Number(it.gainPeakPct);
       const nowG = (it.gainNowPct === null || it.gainNowPct === undefined || !isFinite(Number(it.gainNowPct))) ? null : Number(it.gainNowPct);
@@ -4957,13 +5153,22 @@ function miFmtTimeKst(s) {
 function updateMasterInboxBtn(count) {
   const btn = document.getElementById('masterInboxBtn');
   if (!btn) return;
-  const on = isMasterRadarAllowed();
+  const on = canUseInboxBtn();
   btn.style.display = on ? 'inline-flex' : 'none';
   const cnt = (typeof count === 'number') ? count : Number(masterAlertsState.unreadCount || 0);
   const badge = document.getElementById('masterInboxBadge');
   if (badge) badge.hidden = !(on && cnt > 0);
   const total = document.getElementById('miTotalUnread');
   if (total) total.textContent = cnt > 0 ? `안 읽음 ${cnt}건` : '모두 읽음';
+}
+
+function applyInboxRoleUI() {
+  /* 고객·직원 화면: 마스터 전용 '모두 읽음'·'해외선물' 탭은 숨김 */
+  const isMaster = isMasterRadarAllowed();
+  const readAll = document.getElementById('miReadAllBtn');
+  if (readAll) readAll.style.display = isMaster ? '' : 'none';
+  const fut = document.getElementById('miTab-futures');
+  if (fut) fut.style.display = isMaster ? '' : 'none';
 }
 
 function renderMasterInboxTabs() {
@@ -4980,6 +5185,7 @@ function renderMasterInboxTabs() {
     const dot = document.getElementById('miTabDot-' + k);
     if (dot) dot.hidden = !dotMap[k];
   });
+  applyInboxRoleUI();
   updateMasterInboxBtn();
 }
 
@@ -5018,10 +5224,12 @@ function renderMasterInboxList() {
 }
 
 async function refreshMasterAlerts() {
-  if (!isMasterRadarAllowed()) { updateMasterInboxBtn(0); return; }
+  if (!canUseInboxBtn()) { updateMasterInboxBtn(0); return; }
   try {
-    const r = await fetch('api/master/alerts?market=all&limit=1', { headers: { 'X-Master-Pin': state.passcode } });
-    if (r.status === 401) return;
+    const r = isMasterRadarAllowed()
+      ? await fetch('api/master/alerts?market=all&limit=1', { headers: { 'X-Master-Pin': state.passcode } })
+      : await fetch('api/inbox/alerts?market=all&limit=1', { headers: radarReadHeaders() });
+    if (r.status === 401 || r.status === 403) { updateMasterInboxBtn(0); return; }
     const d = await r.json();
     if (d && d.ok) {
       const changed = Number(masterAlertsState.unreadCount || 0) !== Number(d.unreadCount || 0);
@@ -5035,12 +5243,14 @@ async function refreshMasterAlerts() {
 }
 
 async function loadMasterAlerts(showLoading) {
-  if (!isMasterRadarAllowed()) return;
+  if (!canUseInboxBtn()) return;
   masterAlertsState.loading = !!showLoading;
   if (showLoading) renderMasterInboxList();
   try {
-    const r = await fetch(`api/master/alerts?market=${encodeURIComponent(masterAlertsState.market)}&limit=50`, { headers: { 'X-Master-Pin': state.passcode } });
-    if (r.status === 401) { closeMasterInbox(); syncMasterRadarLock(); return; }
+    const r = isMasterRadarAllowed()
+      ? await fetch(`api/master/alerts?market=${encodeURIComponent(masterAlertsState.market)}&limit=50`, { headers: { 'X-Master-Pin': state.passcode } })
+      : await fetch(`api/inbox/alerts?market=${encodeURIComponent(masterAlertsState.market)}&limit=50`, { headers: radarReadHeaders() });
+    if (r.status === 401 || r.status === 403) { closeMasterInbox(); syncMasterRadarLock(); return; }
     const d = await r.json();
     if (d && d.ok) {
       masterAlertsState.unreadCount = Number(d.unreadCount || 0);
@@ -5062,9 +5272,10 @@ async function loadMasterAlerts(showLoading) {
 }
 
 function openMasterInbox() {
-  if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
+  if (!canUseInboxBtn()) { syncMasterRadarLock(); return; }
   masterAlertsState.market = 'all';
   masterAlertsState.expanded = {};
+  applyInboxRoleUI();
   const m = document.getElementById('masterInboxModal');
   if (m) m.classList.add('show');
   renderMasterInboxTabs();
@@ -5077,21 +5288,28 @@ function closeMasterInbox() {
 }
 
 function switchMasterInboxTab(market) {
-  if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
+  if (!canUseInboxBtn()) { syncMasterRadarLock(); return; }
+  if (market === 'futures' && !isMasterRadarAllowed()) market = 'all';
   masterAlertsState.market = ['all', 'kr', 'coin', 'futures'].includes(market) ? market : 'all';
   renderMasterInboxTabs();
   loadMasterAlerts(true);
 }
 
 async function markMasterAlertsRead(payload) {
-  if (!isMasterRadarAllowed()) return;
+  if (!canUseInboxBtn()) return;
   try {
-    const r = await fetch('api/master/alerts/read', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Master-Pin': state.passcode },
-      body: JSON.stringify(payload)
-    });
-    if (r.status === 401) return;
+    const r = isMasterRadarAllowed()
+      ? await fetch('api/master/alerts/read', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Master-Pin': state.passcode },
+          body: JSON.stringify(payload)
+        })
+      : await fetch('api/inbox/alerts/read', {
+          method: 'POST',
+          headers: Object.assign({ 'Content-Type': 'application/json' }, radarReadHeaders()),
+          body: JSON.stringify(payload)
+        });
+    if (r.status === 401 || r.status === 403) return;
     const d = await r.json();
     if (d && d.ok) {
       masterAlertsState.unreadCount = Number(d.unreadCount || 0);
@@ -5102,7 +5320,7 @@ async function markMasterAlertsRead(payload) {
 }
 
 async function toggleMasterAlert(id) {
-  if (!isMasterRadarAllowed()) return;
+  if (!canUseInboxBtn()) return;
   const it = (masterAlertsState.items || []).find(x => x.id === id);
   if (!it) return;
   const wasOpen = !!masterAlertsState.expanded[id];
@@ -5117,7 +5335,7 @@ async function toggleMasterAlert(id) {
 }
 
 async function readAllMasterAlerts() {
-  if (!isMasterRadarAllowed()) return;
+  if (!canUseInboxBtn()) return;
   const payload = { all: true };
   if (masterAlertsState.market !== 'all') payload.market = masterAlertsState.market;
   await markMasterAlertsRead(payload);
@@ -5127,9 +5345,9 @@ async function readAllMasterAlerts() {
   renderMasterInboxList();
 }
 
-setInterval(() => { if (isMasterRadarAllowed()) refreshMasterAlerts(); }, 60000);
+setInterval(() => { if (canUseInboxBtn()) refreshMasterAlerts(); }, 60000);
 document.addEventListener('visibilitychange', function() {
-  if (!document.hidden && isMasterRadarAllowed()) refreshMasterAlerts();
+  if (!document.hidden && canUseInboxBtn()) refreshMasterAlerts();
 });
 
 window.addEventListener('storage', function(e) {
@@ -5191,10 +5409,23 @@ function applyRadarReportsData(d) {
   updateMasterDiagBtn();
 }
 
+function applyDiagRoleUI() {
+  /* 고객·직원 화면: 관리 문구·모두 확인 버튼 숨김 및 안내 문구 전환 (마스터 전용 관리 컨트롤 비노출) */
+  const isMaster = isMasterRadarAllowed();
+  const legend = document.getElementById('mdLegendNote');
+  if (legend) legend.textContent = isMaster
+    ? '※ 접수된 요청은 [진단 내역] 탭에서 상태 변경·전문가 메모·삭제까지 관리할 수 있습니다. 향후 시장 흐름에 대한 참고용 시나리오이며 개별 매매 지시나 투자 자문이 아닙니다.'
+    : '※ 접수하신 종목진단 요청의 진행 상태와 전문가 브리핑은 [진단 내역] 탭에서 확인할 수 있습니다. 향후 시장 흐름에 대한 참고용 시나리오이며 개별 매매 지시나 투자 자문이 아닙니다.';
+  const hd = document.getElementById('mdListHdTxt');
+  if (hd) hd.textContent = isMaster ? '최신순 · 알림완료 결과와 접수대기 요청을 확인해 주세요' : '최신순 · 내 진단 요청의 진행 상태를 확인해 주세요';
+  const seenAll = document.getElementById('mdSeenAllBtn');
+  if (seenAll) seenAll.style.display = isMaster ? '' : 'none';
+}
+
 function updateMasterDiagBtn() {
   const btn = document.getElementById('masterDiagBtn');
   if (!btn) return;
-  const on = isMasterRadarAllowed() && !isPreviewMode();
+  const on = canUseDiagBtn() && !isPreviewMode();
   btn.style.display = on ? 'inline-flex' : 'none';
   const unseen = on ? mdUnseenItems().length : 0;
   const badge = document.getElementById('masterDiagBadge');
@@ -5208,14 +5439,16 @@ function updateMasterDiagBtn() {
 }
 
 async function refreshMasterDiag() {
-  if (!isMasterRadarAllowed() || isPreviewMode()) { updateMasterDiagBtn(); return; }
+  if (!canUseDiagBtn() || isPreviewMode()) { updateMasterDiagBtn(); return; }
   if (masterDiagState.loading) return;
   masterDiagState.loading = true;
   try {
-    const res = await fetch(`api/master/radar/reports?simulatedLevel=${encodeURIComponent(state.radarLevel)}`, { headers: { 'X-Master-Pin': state.passcode } });
-    if (res.status === 401) return;
+    const res = isMasterRadarAllowed()
+      ? await fetch(`api/master/radar/reports?simulatedLevel=${encodeURIComponent(state.radarLevel)}`, { headers: { 'X-Master-Pin': state.passcode } })
+      : await fetch('api/diag/reports', { headers: radarReadHeaders() });
+    if (res.status === 401 || res.status === 403) return;
     const d = await res.json();
-    if (!isMasterRadarAllowed()) return;
+    if (!canUseDiagBtn()) return;
     if (d && d.ok) applyRadarReportsData(d);
   } catch (e) {} finally {
     masterDiagState.loading = false;
@@ -5250,6 +5483,19 @@ function renderMasterDiagList() {
           : '<span class="md-seen-chip">✓ 확인됨</span>')
       : '';
     const unreadMark = unseen ? '<span class="mi-unread-mark">!</span> ' : '';
+    // 상태 변경·전문가 메모·삭제 같은 관리 컨트롤은 마스터 전용 (직원·고객에게는 절대 비노출)
+    const canManage = isMasterRadarAllowed();
+    const manageHtml = canManage ? `
+      <div class="md-manage" onclick="event.stopPropagation()">
+        <input class="rep-note-input" id="mdNote_${it.id}" type="text" placeholder="예: 단기 거래대금 유지 시 상단 테스트 가능성, 지지선 이탈 시 관망 흐름 등 시나리오 작성" value="${radarEsc(it.expertNote || '')}" maxlength="500">
+        <div class="rep-actions">
+          <button class="mini-btn" onclick="mdUpdateStatus(${it.id}, '접수대기')" ${it.status === '접수대기' ? 'disabled' : ''}>접수대기</button>
+          <button class="mini-btn" onclick="mdUpdateStatus(${it.id}, '확인중')" ${it.status === '확인중' ? 'disabled' : ''}>확인중</button>
+          <button class="mini-btn" onclick="mdUpdateStatus(${it.id}, '알림완료')" ${it.status === '알림완료' ? 'disabled' : ''}>알림완료</button>
+          <button class="mini-btn" onclick="mdSaveNote(${it.id})">메모 저장</button>
+          <button class="mini-btn rep-del" onclick="mdDeleteItem(${it.id})">삭제</button>
+        </div>
+      </div>` : '';
     return `<div class="md-card ${unseen ? 'unseen' : ''}" id="mdCard_${it.id}"${unseen ? ` onclick="mdMarkSeen([${it.id}])"` : ''}>
       <div class="md-card-hd">
         <div>
@@ -5262,23 +5508,13 @@ function renderMasterDiagList() {
       ${noteHtml}
       <div class="md-actions">
         ${seenBtn}
-      </div>
-      <div class="md-manage" onclick="event.stopPropagation()">
-        <input class="rep-note-input" id="mdNote_${it.id}" type="text" placeholder="예: 단기 거래대금 유지 시 상단 테스트 가능성, 지지선 이탈 시 관망 흐름 등 시나리오 작성" value="${radarEsc(it.expertNote || '')}" maxlength="500">
-        <div class="rep-actions">
-          <button class="mini-btn" onclick="mdUpdateStatus(${it.id}, '접수대기')" ${it.status === '접수대기' ? 'disabled' : ''}>접수대기</button>
-          <button class="mini-btn" onclick="mdUpdateStatus(${it.id}, '확인중')" ${it.status === '확인중' ? 'disabled' : ''}>확인중</button>
-          <button class="mini-btn" onclick="mdUpdateStatus(${it.id}, '알림완료')" ${it.status === '알림완료' ? 'disabled' : ''}>알림완료</button>
-          <button class="mini-btn" onclick="mdSaveNote(${it.id})">메모 저장</button>
-          <button class="mini-btn rep-del" onclick="mdDeleteItem(${it.id})">삭제</button>
-        </div>
-      </div>
+      </div>${manageHtml}
     </div>`;
   }).join('');
 }
 
 function mdMarkSeen(ids) {
-  if (!isMasterRadarAllowed()) return;
+  if (!canUseDiagBtn()) return;
   const items = (state.radarReports && state.radarReports.items) || [];
   const seen = mdSeenKeys();
   let changed = false;
@@ -5294,14 +5530,15 @@ function mdMarkSeen(ids) {
 }
 
 function mdMarkAllSeen() {
-  if (!isMasterRadarAllowed()) return;
+  if (!canUseDiagBtn()) return;
   const unseen = mdUnseenItems();
   if (!unseen.length) return;
   mdMarkSeen(unseen.map(it => it.id));
 }
 
 function switchMasterDiagTab(tab) {
-  if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
+  if (!canUseDiagBtn()) { syncMasterRadarLock(); return; }
+  applyDiagRoleUI();
   const t = (tab === 'list') ? 'list' : 'req';
   masterDiagState.tab = t;
   const reqPanel = document.getElementById('mdPanelReq');
@@ -5319,7 +5556,8 @@ function switchMasterDiagTab(tab) {
 }
 
 function openMasterDiag(tab) {
-  if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
+  if (!canUseDiagBtn()) { syncMasterRadarLock(); return; }
+  applyDiagRoleUI();
   const m = document.getElementById('masterDiagModal');
   if (m) m.classList.add('show');
   const msg = document.getElementById('mdMsg');
@@ -5357,7 +5595,7 @@ function mdCalcAmount() {
 }
 
 async function submitMasterDiag() {
-  if (!isMasterRadarAllowed()) { syncMasterRadarLock(); return; }
+  if (!canUseDiagBtn()) { syncMasterRadarLock(); return; }
   const btn = document.getElementById('mdSubmitBtn');
   const market = document.getElementById('mdMarket').value;
   const name = document.getElementById('mdName').value.trim();
@@ -5372,22 +5610,31 @@ async function submitMasterDiag() {
   try {
     const payload = { market: market, symbol_name: name, avg_price: avg, qty: qty, simulatedLevel: state.radarLevel };
     if (amount > 0) payload.amount = amount;
-    const res = await fetch('api/master/radar/report', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Master-Pin': state.passcode },
-      body: JSON.stringify(payload)
-    });
-    if (res.status === 401) { syncMasterRadarLock(); return; }
+    const res = isMasterRadarAllowed()
+      ? await fetch('api/master/radar/report', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Master-Pin': state.passcode },
+          body: JSON.stringify(payload)
+        })
+      : await fetch('api/diag/report', {
+          method: 'POST',
+          headers: Object.assign({ 'Content-Type': 'application/json' }, radarReadHeaders()),
+          body: JSON.stringify(payload)
+        });
+    if (res.status === 401 || res.status === 403) { syncMasterRadarLock(); return; }
     const d = await res.json();
     if (d && d.ok) {
       let tgTxt = '';
-      if (d.telegramNotified) tgTxt = ' · 📨 캡틴 텔레그램 알림 발송 완료';
-      else if (d.telegramReason) tgTxt = ` · 📨 텔레그램 알림 미발송 (${d.telegramReason})`;
+      if (isMasterRadarAllowed()) {
+        if (d.telegramNotified) tgTxt = ' · 📨 캡틴 텔레그램 알림 발송 완료';
+        else if (d.telegramReason) tgTxt = ` · 📨 텔레그램 알림 미발송 (${d.telegramReason})`;
+      }
       mdShowMsg('ok', `✅ ${d.message} · 남은 일일 한도 ${d.remaining}건 (${d.level})${tgTxt}`);
       ['mdName', 'mdAvg', 'mdQty', 'mdAmount'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
       const hint = document.getElementById('mdCalcHint');
       if (hint) hint.textContent = '투자금액 = 평단 × 수량 (자동 계산 · 직접 입력도 가능)';
-      await loadRadarReports(true);
+      if (isMasterRadarAllowed()) await loadRadarReports(true);
+      else await refreshMasterDiag();
       switchMasterDiagTab('list');
       updateMasterDiagBtn();
     } else {
@@ -5471,9 +5718,9 @@ async function mdDeleteItem(id) {
   }
 }
 
-setInterval(() => { if (isMasterRadarAllowed()) refreshMasterDiag(); }, 60000);
+setInterval(() => { if (canUseDiagBtn()) refreshMasterDiag(); }, 60000);
 document.addEventListener('visibilitychange', function() {
-  if (!document.hidden && isMasterRadarAllowed()) refreshMasterDiag();
+  if (!document.hidden && canUseDiagBtn()) refreshMasterDiag();
 });
 
 (async function init() {

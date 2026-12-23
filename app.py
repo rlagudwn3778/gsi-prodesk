@@ -238,8 +238,41 @@ def get_db():
         )
         """
     )
+    # 2026-12-23 역할별 사서함 분리: audience(master|public|staff|direct) · target_uid · meta_json
+    # - master: 기존 마스터 전용(내부 알림·해외선물 타점 등) / public: 전 직원·전 활성 고객 공개
+    # - staff: 직원 공개 / direct: target_uid 고객 1명에게만
+    ma_cols = [r[1] for r in conn.execute("PRAGMA table_info(master_alert_inbox)").fetchall()]
+    if "audience" not in ma_cols:
+        conn.execute("ALTER TABLE master_alert_inbox ADD COLUMN audience TEXT NOT NULL DEFAULT 'master'")
+    if "target_uid" not in ma_cols:
+        conn.execute("ALTER TABLE master_alert_inbox ADD COLUMN target_uid TEXT NOT NULL DEFAULT ''")
+    if "meta_json" not in ma_cols:
+        conn.execute("ALTER TABLE master_alert_inbox ADD COLUMN meta_json TEXT NOT NULL DEFAULT '{}'")
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_master_alert_inbox_read_created ON master_alert_inbox (is_read, id DESC)"
+    )
+    # 역할별 사서함 읽음 기록 (직원·고객은 마스터 is_read 와 분리: actor = CUST:<uid> | STAFF:<staffId>)
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS alert_reads (
+            actor TEXT NOT NULL,
+            alert_id INTEGER NOT NULL,
+            read_at TEXT NOT NULL,
+            PRIMARY KEY (actor, alert_id)
+        )
+        """
+    )
+    # 직원별 카카오·텔레그램 기본 링크 영구 저장(2026-12-23) — 고객 licenses 수정과 완전 분리
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS staff_defaults (
+            staff_id TEXT PRIMARY KEY,
+            kakao TEXT NOT NULL DEFAULT '',
+            tg TEXT NOT NULL DEFAULT '',
+            staff_name TEXT NOT NULL DEFAULT '',
+            updated_at TEXT NOT NULL
+        )
+        """
     )
     # 고객 1:1 텔레그램 알림 연결 (@gsi_prodesk_alert_bot · uid PK = 고객 licenses.uid 또는 MASTER)
     conn.execute(
@@ -930,26 +963,157 @@ def admin_list():
     return jsonify(ok=True, items=[row_to_dict(r, include_private=is_master) for r in rows])
 
 
+def _validate_staff_link(raw, field_label="링크"):
+    """직원 카톡/텔레그램 기본 링크 검증·정규화. 빈 값 허용, http(s) URL만 허용(javascript: 등 차단).
+    반환: (ok, value, error)"""
+    s = str(raw or "").strip()
+    if not s:
+        return True, "", ""
+    if len(s) > 500:
+        return False, "", f"{field_label}는 500자 이하로 입력해 주세요."
+    if re.search(r"\s", s):
+        return False, "", f"{field_label}에 공백이 있습니다."
+    low = s.lower()
+    if low.startswith("http://") or low.startswith("https://"):
+        rest = s.split("://", 1)[1]
+        host = rest.split("/", 1)[0]
+        if not rest or not host or "." not in host:
+            return False, "", f"{field_label} 주소 형식을 확인해 주세요."
+        return True, s, ""
+    # 위험한 스킴·기타 프로토콜 차단 (javascript:, data:, vbscript:, file: 등)
+    if "://" in s or ":" in s.split("/", 1)[0]:
+        return False, "", f"{field_label}는 http:// 또는 https:// 주소만 사용할 수 있습니다."
+    host = s.split("/", 1)[0]
+    if "." in host and re.fullmatch(r"[A-Za-z0-9.-]+", host):
+        return True, "https://" + s, ""
+    return False, "", f"{field_label}는 http:// 또는 https:// 주소만 사용할 수 있습니다."
+
+
+def _staff_defaults_row(conn, staff_id):
+    return conn.execute("SELECT * FROM staff_defaults WHERE staff_id = ?", (staff_id,)).fetchone()
+
+
+def _upsert_staff_defaults(conn, staff_id, staff_name=None, kakao=None, tg=None):
+    """staff_defaults 업서트. None 필드는 기존 값 유지(첫 저장이면 최근 licenses 행에서 시드)."""
+    now = datetime.now(KST).isoformat()
+    cur = _staff_defaults_row(conn, staff_id)
+    if cur is not None:
+        base_kakao = cur["kakao"] or ""
+        base_tg = cur["tg"] or ""
+        base_name = cur["staff_name"] or ""
+    else:
+        prev = conn.execute(
+            "SELECT kakao, tg, staff_name FROM licenses WHERE created_by = ? ORDER BY updated_at DESC LIMIT 1",
+            (staff_id,),
+        ).fetchone()
+        base_kakao = (prev["kakao"] if prev is not None else "") or ""
+        base_tg = (prev["tg"] if prev is not None else "") or ""
+        base_name = (prev["staff_name"] if prev is not None else "") or ""
+    new_kakao = base_kakao if kakao is None else kakao
+    new_tg = base_tg if tg is None else tg
+    new_name = (staff_name or "").strip() or base_name
+    conn.execute(
+        """
+        INSERT INTO staff_defaults (staff_id, kakao, tg, staff_name, updated_at)
+        VALUES (?, ?, ?, ?, ?)
+        ON CONFLICT(staff_id) DO UPDATE SET
+            kakao = excluded.kakao,
+            tg = excluded.tg,
+            staff_name = excluded.staff_name,
+            updated_at = excluded.updated_at
+        """,
+        (staff_id, new_kakao, new_tg, new_name, now),
+    )
+    return {"kakao": new_kakao, "tg": new_tg, "staff_name": new_name, "updated_at": now}
+
+
 @app.get("/api/admin/defaults")
 def admin_defaults():
-    """고객 발급 화면 기본값(직원이 마지막으로 쓴 카톡/텔레그램 링크·담당명) 자동 입력용."""
+    """고객 발급 화면 기본값(직원이 저장한 카톡/텔레그램 링크·담당명) 자동 입력용.
+    우선순위: 1) staff_defaults(영구 저장) 2) 아직 저장 행이 없을 때만 최근 licenses 행 3) 기본 링크.
+    """
     staff_id = unquote(request.headers.get("X-Staff-Id", ""))
     passcode = request.headers.get("X-Staff-Pass", "")
     auth = verify_staff_or_master(staff_id, passcode)
     if not auth:
         return jsonify(ok=False, error="직원 인증이 만료되었거나 차단되었습니다."), 401
     conn = get_db()
+    sd = _staff_defaults_row(conn, auth["staffId"])
     prev = conn.execute(
         "SELECT * FROM licenses WHERE created_by = ? ORDER BY updated_at DESC LIMIT 1",
         (auth["staffId"],),
     ).fetchone()
     conn.close()
+    if sd is not None:
+        kakao = (sd["kakao"] or "").strip() or DEFAULT_KAKAO
+        tg = (sd["tg"] or "").strip() or DEFAULT_TG
+        staff_name = (sd["staff_name"] or "").strip() or (
+            prev["staff_name"] if prev is not None and prev["staff_name"] else "GSI 전담팀"
+        )
+        saved = True
+        updated_at = sd["updated_at"] or ""
+    else:
+        kakao = prev["kakao"] if prev is not None and prev["kakao"] else DEFAULT_KAKAO
+        tg = prev["tg"] if prev is not None and prev["tg"] else DEFAULT_TG
+        staff_name = prev["staff_name"] if prev is not None and prev["staff_name"] else "GSI 전담팀"
+        saved = False
+        updated_at = ""
     return jsonify(
         ok=True,
-        kakao=(prev["kakao"] if prev is not None and prev["kakao"] else DEFAULT_KAKAO),
-        tg=(prev["tg"] if prev is not None and prev["tg"] else DEFAULT_TG),
-        staffName=(prev["staff_name"] if prev is not None and prev["staff_name"] else "GSI 전담팀"),
+        kakao=kakao,
+        tg=tg,
+        staffName=staff_name,
         preset=(prev["preset"] if prev is not None and prev["preset"] else "alphaview"),
+        saved=saved,
+        updatedAt=updated_at,
+    )
+
+
+@app.post("/api/admin/defaults")
+def admin_defaults_save():
+    """직원 각자 카톡/텔레그램 기본 링크 영구 저장(staff_defaults).
+    - 직원·마스터 인증(X-Staff-Id/Pass 헤더 또는 body staffId/passcode)
+    - 빈 값 허용(기본 링크로 되돌림), http(s) 주소만 허용(javascript: 등 400)
+    - 부분 저장 지원(kakao 만 / tg 만 보내도 나머지는 기존 값 유지)
+    """
+    data = request.get_json(silent=True) or {}
+    staff_id = unquote(request.headers.get("X-Staff-Id", "")).strip() or str(data.get("staffId") or "").strip()
+    passcode = request.headers.get("X-Staff-Pass", "").strip() or str(data.get("passcode") or "").strip()
+    auth = verify_staff_or_master(staff_id, passcode)
+    if not auth:
+        return jsonify(ok=False, error="직원 인증이 만료되었거나 차단되었습니다."), 401
+    has_kakao = "kakao" in data
+    has_tg = "tg" in data
+    if not has_kakao and not has_tg:
+        return jsonify(ok=False, error="저장할 카카오톡/텔레그램 링크를 입력해 주세요."), 400
+    kakao_val = None
+    tg_val = None
+    if has_kakao:
+        ok_link, val, err = _validate_staff_link(data.get("kakao"), "카카오톡 상담 링크")
+        if not ok_link:
+            return jsonify(ok=False, error=err), 400
+        kakao_val = val
+    if has_tg:
+        ok_link, val, err = _validate_staff_link(data.get("tg"), "텔레그램 채널 링크")
+        if not ok_link:
+            return jsonify(ok=False, error=err), 400
+        tg_val = val
+    conn = get_db()
+    try:
+        res = _upsert_staff_defaults(
+            conn, auth["staffId"], staff_name=auth.get("staffName") or "", kakao=kakao_val, tg=tg_val
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    log_activity(auth["staffId"], auth["staffName"], "기본 링크 저장", "카톡/텔레그램 기본 링크 저장")
+    return jsonify(
+        ok=True,
+        kakao=res["kakao"] or DEFAULT_KAKAO,
+        tg=res["tg"] or DEFAULT_TG,
+        staffName=res["staff_name"] or auth.get("staffName") or "GSI 전담팀",
+        updatedAt=res["updated_at"],
+        saved=True,
     )
 
 
@@ -981,13 +1145,42 @@ def admin_save():
     conn = get_db()
     staff_name = str(data.get("staffName") or "").strip()
     if not staff_name:
+        sd_prev = _staff_defaults_row(conn, auth["staffId"])
+        if sd_prev is not None and (sd_prev["staff_name"] or "").strip():
+            staff_name = sd_prev["staff_name"].strip()
+    if not staff_name:
         prev = conn.execute(
             "SELECT staff_name FROM licenses WHERE created_by = ? AND staff_name != '' ORDER BY updated_at DESC LIMIT 1",
             (auth["staffId"],),
         ).fetchone()
         staff_name = (prev["staff_name"] if prev is not None else "") or "GSI 전담팀"
-    kakao = str(data.get("kakao") or "").strip() or DEFAULT_KAKAO
-    tg = str(data.get("tg") or "").strip() or DEFAULT_TG
+    # 카톡/텔레그램 링크: 명시값이 있으면 검증 후 사용 + 직원 기본 링크로 자동 기억(staff_defaults)
+    # 빈 값이면 1) 직원이 저장한 기본 링크(staff_defaults) 2) 기본 링크 순으로 채운다.
+    sd_row = _staff_defaults_row(conn, auth["staffId"])
+    raw_kakao = str(data.get("kakao") or "").strip()
+    raw_tg = str(data.get("tg") or "").strip()
+    if raw_kakao:
+        ok_link, raw_kakao, err = _validate_staff_link(raw_kakao, "카카오톡 상담 링크")
+        if not ok_link:
+            conn.close()
+            return jsonify(ok=False, error=err), 400
+    if raw_tg:
+        ok_link, raw_tg, err = _validate_staff_link(raw_tg, "텔레그램 채널 링크")
+        if not ok_link:
+            conn.close()
+            return jsonify(ok=False, error=err), 400
+    if raw_kakao:
+        kakao = raw_kakao
+    elif sd_row is not None and (sd_row["kakao"] or "").strip():
+        kakao = sd_row["kakao"].strip()
+    else:
+        kakao = DEFAULT_KAKAO
+    if raw_tg:
+        tg = raw_tg
+    elif sd_row is not None and (sd_row["tg"] or "").strip():
+        tg = sd_row["tg"].strip()
+    else:
+        tg = DEFAULT_TG
     preset = str(data.get("preset") or "").strip() or "alphaview"
 
     now = datetime.now(KST)
@@ -1014,6 +1207,15 @@ def admin_save():
             "INSERT INTO licenses (uid, staff_name, kakao, tg, preset, custom_ind, goal_lots, cur_lots, expires_at, locked, created_by, updated_at, display_name, phone_last4, ib_email) "
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?, ?, ?, '')",
             (uid, staff_name, kakao, tg, preset, "{}", 100.0, 0.0, expires_at, auth["staffId"], now.isoformat(), display_name, phone_last4),
+        )
+    # 발급 시 명시한 카톡/텔레그램 링크는 직원 기본 링크(staff_defaults)로 자동 기억 — 이후 시간이 지나도 되돌아가지 않는다.
+    if raw_kakao or raw_tg:
+        _upsert_staff_defaults(
+            conn,
+            auth["staffId"],
+            staff_name=staff_name,
+            kakao=raw_kakao if raw_kakao else None,
+            tg=raw_tg if raw_tg else None,
         )
     conn.commit()
     row = conn.execute("SELECT * FROM licenses WHERE uid = ?", (uid,)).fetchone()
@@ -2211,6 +2413,8 @@ def _radar_read_guard():
         return {
             "role": "customer", "uid": uid, "master": False,
             "vip": bool(lic.get("vip")), "curLots": lic.get("curLots", 0.0),
+            "ownerStaff": row["created_by"] if "created_by" in row.keys() else "",
+            "displayName": lic.get("displayName", ""),
         }, None
     return None, (jsonify(ok=False, error="인증이 필요합니다."), 401)
 
@@ -2251,8 +2455,10 @@ MASTER_ALERT_MARKETS = ("kr", "coin", "futures", "system")
 MASTER_ALERT_BOTH_LABEL = "both"
 
 
-def _master_alert_inbox_add(market, title, body, url="/", tag=""):
-    """마스터 알림함에 1건 적재. 실패해도 원래 알림 발송을 막지 않는다."""
+def _master_alert_inbox_add(market, title, body, url="/", tag="", audience="master", target_uid="", meta=None):
+    """알림함에 1건 적재. 실패해도 원래 알림 발송을 막지 않는다.
+    audience: master(기존 마스터 전용) | public(전 직원·전 활성 고객 공개) | staff | direct(target_uid 고객 1명)
+    """
     m = str(market or "system").strip().lower()
     if m == "both":
         m = "system"
@@ -2264,12 +2470,23 @@ def _master_alert_inbox_add(market, title, body, url="/", tag=""):
         return None
     u = str(url or "/").strip()[:300] or "/"
     tg = str(tag or "").strip()[:120]
+    aud = str(audience or "master").strip().lower()
+    if aud not in ("master", "public", "staff", "direct"):
+        aud = "master"
+    tgt = str(target_uid or "").strip()[:120]
+    if aud == "direct" and not tgt:
+        aud = "master"
+    try:
+        meta_json = json.dumps(meta or {}, ensure_ascii=False)[:20000]
+    except Exception:
+        meta_json = "{}"
     try:
         conn = get_db()
         try:
             cur = conn.execute(
-                "INSERT INTO master_alert_inbox (market, title, body, url, tag, is_read, created_at) VALUES (?, ?, ?, ?, ?, 0, ?)",
-                (m, t, b, u, tg, datetime.now(KST).isoformat(timespec="seconds")),
+                "INSERT INTO master_alert_inbox (market, title, body, url, tag, is_read, created_at, audience, target_uid, meta_json) "
+                "VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?, ?)",
+                (m, t, b, u, tg, datetime.now(KST).isoformat(timespec="seconds"), aud, tgt, meta_json),
             )
             conn.commit()
             return cur.lastrowid
@@ -2294,10 +2511,14 @@ def _push_watcher_record_futures_inbox(actor, sym, tf_item, sig_key, title, body
 
 
 def _master_alert_counts(conn):
-    """알림함 안 읽은 수: 전체 + 시장별(kr/coin/futures)."""
-    total = conn.execute("SELECT COUNT(*) FROM master_alert_inbox WHERE is_read=0").fetchone()[0]
+    """알림함 안 읽은 수(마스터 화면): 전체 + 시장별(kr/coin/futures). 고객 지정(direct) 알림은 제외."""
+    total = conn.execute(
+        "SELECT COUNT(*) FROM master_alert_inbox WHERE is_read=0 AND COALESCE(audience,'master') != 'direct'"
+    ).fetchone()[0]
     by = {"kr": 0, "coin": 0, "futures": 0}
-    for row in conn.execute("SELECT market, COUNT(*) AS c FROM master_alert_inbox WHERE is_read=0 GROUP BY market").fetchall():
+    for row in conn.execute(
+        "SELECT market, COUNT(*) AS c FROM master_alert_inbox WHERE is_read=0 AND COALESCE(audience,'master') != 'direct' GROUP BY market"
+    ).fetchall():
         if row["market"] in by:
             by[row["market"]] = row["c"]
     return total, by
@@ -3278,20 +3499,26 @@ def _radar_attach_locked(payload, kind):
     return payload
 
 
-def _radar_finish(payload, kind, attach_locked, customer_vip, master=False):
+def _radar_finish(payload, kind, attach_locked, customer_vip, master=False, include_stable=False, customer_view=False):
     # 캐시 원본을 절대 변형하지 않도록 방어적 복사 후 마스터 전용 필드를 붙인다.
     payload = copy.deepcopy(payload)
     if attach_locked:
         payload = _radar_attach_locked(payload, kind)
     # 내부용 안정형 미리보기·vp는 원본 응답에서 항상 분리
     sp = payload.pop("_stablePreviewInternal", None)
+    # 2026-12-23 S~D 진입 등급: 마스터·직원·프리뷰·고객 모두 카드에 표시(고객은 배지+한 줄 코멘트만, 내부 수치 reason 비노출)
     for it in payload.get("items") or []:
         vp = it.pop("_vp", None)
-        if master and vp is not None:
-            it["entryGrade"] = _radar_entry_grade(kind, it, vp)
-        else:
-            it.pop("entryGrade", None)
-    if master:
+        if vp is not None:
+            eg = _radar_entry_grade(kind, it, vp)
+            if customer_view:
+                eg = {"grade": eg.get("grade"), "label": eg.get("label"), "comment": eg.get("comment")}
+            it["entryGrade"] = eg
+        elif "entryGrade" in it and customer_view:
+            eg = it.get("entryGrade") or {}
+            it["entryGrade"] = {k: eg.get(k) for k in ("grade", "label", "comment")}
+    # stablePreview(안정형 테스트 토글 데이터)는 마스터·직원·프리뷰에만 (고객 비노출)
+    if master or include_stable:
         if sp is not None:
             sp.setdefault("existingGrades", {})
             sp.setdefault("gradesBySymbol", {})
@@ -3309,9 +3536,11 @@ def _radar_finish(payload, kind, attach_locked, customer_vip, master=False):
     return payload
 
 
-def _radar_respond(kind, master=False, attach_locked=None, customer_vip=None):
+def _radar_respond(kind, master=False, attach_locked=None, customer_vip=None, include_stable=None, customer_view=False):
     if attach_locked is None:
         attach_locked = master
+    if include_stable is None:
+        include_stable = master
     mode = request.args.get("mode", "day")
     if mode not in ("day", "close"):
         mode = "day"
@@ -3326,7 +3555,7 @@ def _radar_respond(kind, master=False, attach_locked=None, customer_vip=None):
         if age < ttl and not (force and age >= RADAR_FORCE_MIN_GAP):
             payload = dict(cached["payload"])
             payload["cached"] = True
-            payload = _radar_finish(payload, kind, attach_locked, customer_vip, master=master)
+            payload = _radar_finish(payload, kind, attach_locked, customer_vip, master=master, include_stable=include_stable, customer_view=customer_view)
             return jsonify(payload)
     now = datetime.now(KST)
     try:
@@ -3338,7 +3567,7 @@ def _radar_respond(kind, master=False, attach_locked=None, customer_vip=None):
             payload["cached"] = True
             payload["stale"] = True
             payload["notice"] = "일시적으로 새 시세를 받지 못해 직전 조회 데이터를 표시합니다. (" + str(payload.get("fetchedAtKst", "")) + " 조회)"
-            payload = _radar_finish(payload, kind, attach_locked, customer_vip, master=master)
+            payload = _radar_finish(payload, kind, attach_locked, customer_vip, master=master, include_stable=include_stable, customer_view=customer_view)
             return jsonify(payload)
         notice = (
             "국내주식 실시간 시세를 현재 서버에서 불러오지 못했습니다. KIS API 키 연동 시 실시간 전환됩니다. (가짜 예시 데이터로 표시하지 않습니다)"
@@ -3348,7 +3577,7 @@ def _radar_respond(kind, master=False, attach_locked=None, customer_vip=None):
         payload = _radar_fail_payload(kind, mode, notice, now)
     with RADAR_CACHE_LOCK:
         RADAR_CACHE[key] = {"ts": time.time(), "payload": payload}
-    payload = _radar_finish(payload, kind, attach_locked, customer_vip, master=master)
+    payload = _radar_finish(payload, kind, attach_locked, customer_vip, master=master, include_stable=include_stable, customer_view=customer_view)
     return jsonify(payload)
 
 
@@ -3357,8 +3586,14 @@ def public_radar_coin():
     auth, denied = _radar_read_guard()
     if denied:
         return denied
-    is_vip = True if auth.get("role") != "customer" else bool(auth.get("vip"))
-    return _radar_respond("coin", attach_locked=True, customer_vip=is_vip)
+    role = auth.get("role")
+    is_customer = role == "customer"
+    is_vip = True if not is_customer else bool(auth.get("vip"))
+    return _radar_respond(
+        "coin", attach_locked=True, customer_vip=is_vip,
+        include_stable=(role in ("master", "staff")), customer_view=is_customer,
+        master=(role == "master"),
+    )
 
 
 @app.get("/api/radar/kr")
@@ -3366,8 +3601,14 @@ def public_radar_kr():
     auth, denied = _radar_read_guard()
     if denied:
         return denied
-    is_vip = True if auth.get("role") != "customer" else bool(auth.get("vip"))
-    return _radar_respond("kr", attach_locked=True, customer_vip=is_vip)
+    role = auth.get("role")
+    is_customer = role == "customer"
+    is_vip = True if not is_customer else bool(auth.get("vip"))
+    return _radar_respond(
+        "kr", attach_locked=True, customer_vip=is_vip,
+        include_stable=(role in ("master", "staff")), customer_view=is_customer,
+        master=(role == "master"),
+    )
 
 
 @app.get("/api/master/radar/coin")
@@ -3713,7 +3954,7 @@ def preview_radar_coin():
     denied = _preview_guard()
     if denied:
         return denied
-    return _radar_respond("coin")
+    return _radar_respond("coin", include_stable=True)
 
 
 @app.get("/api/preview/radar/kr")
@@ -3721,7 +3962,7 @@ def preview_radar_kr():
     denied = _preview_guard()
     if denied:
         return denied
-    return _radar_respond("kr")
+    return _radar_respond("kr", include_stable=True)
 
 
 # ===========================================================================
@@ -4238,6 +4479,13 @@ def _report_conn():
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
     conn.execute(REPORT_TABLE_SQL)
+    # 2026-12-23 역할별 종목진단 분리: 고객(owner_uid)·담당 직원(owner_staff) 소유자 컬럼 안전 추가
+    cols = [r[1] for r in conn.execute("PRAGMA table_info(stock_reports)").fetchall()]
+    if "owner_uid" not in cols:
+        conn.execute("ALTER TABLE stock_reports ADD COLUMN owner_uid TEXT NOT NULL DEFAULT ''")
+    if "owner_staff" not in cols:
+        conn.execute("ALTER TABLE stock_reports ADD COLUMN owner_staff TEXT NOT NULL DEFAULT ''")
+    conn.commit()
     return conn
 
 
@@ -4408,6 +4656,38 @@ def master_radar_notify_test():
     )
 
 
+def _alert_push_meta_items(market):
+    """공개 알림(장전 시황·TOP 3)에 포함된 종목 목록을 메타로 확보 — 비VIP 고객 마스킹용.
+    우선순위: 오늘 고정 픽(radar_daily_picks) → 실시간 레이더 캐시(RADAR_CACHE)."""
+    kinds = ["kr", "coin"] if market in ("both", "system") else ([market] if market in ("kr", "coin") else [])
+    items = []
+    for k in kinds:
+        try:
+            row = _radar_locked_picks_row(k)
+            if row:
+                for it in json.loads(row["items_json"] or "[]"):
+                    items.append({
+                        "market": k, "rank": it.get("rank"), "name": it.get("name"),
+                        "code": it.get("code"), "refPriceText": it.get("refPriceText"),
+                    })
+                continue
+        except Exception:
+            pass
+        try:
+            with RADAR_CACHE_LOCK:
+                cached = RADAR_CACHE.get(f"{k}:day")
+            if cached and cached.get("payload"):
+                for it in (cached["payload"].get("items") or []):
+                    items.append({
+                        "market": k, "rank": it.get("rank"), "name": it.get("name"),
+                        "code": it.get("code"), "priceText": it.get("priceText"),
+                        "basePriceText": it.get("basePriceText"),
+                    })
+        except Exception:
+            pass
+    return items
+
+
 @app.post("/api/master/radar/alert/push")
 def master_radar_alert_push():
     """마스터 전용 동시 알림: 웹푸시(actor='MASTER' 기기 전체) + 캡틴 텔레그램.
@@ -4451,8 +4731,15 @@ def master_radar_alert_push():
     tg_text = _radar_append_disclaimer(tg_text, limit=4000)
 
     out = {"pushAttempted": 0, "pushSent": 0, "pushFailed": 0, "pushReason": ""}
-    # 마스터 전용 알림함에 호출 1회당 1건 자동 적재 (kr→kr, coin→coin, both→system, 본문은 tg_body=body[:1000])
-    _master_alert_inbox_add(market, title, tg_body, url=url, tag=tag)
+    # 마스터 동시 알림 호출(장전 시황·TOP 3 등)은 전 직원·전 활성 고객 사서함에 공개(audience='public')로 적재한다.
+    # 비VIP 고객에게는 2·3위 잠금 종목이 마스킹되도록 meta(종목 목록)를 함께 저장한다.
+    meta_items = data.get("items")
+    if not (isinstance(meta_items, list) and meta_items):
+        meta_items = _alert_push_meta_items(market)
+    _master_alert_inbox_add(
+        market, title, tg_body, url=url, tag=tag,
+        audience="public", meta={"items": meta_items[:10] if isinstance(meta_items, list) else []},
+    )
     if market == "kr":
         sub_where = "actor='MASTER' AND enabled=1 AND COALESCE(kr_enabled,1)=1"
     elif market == "coin":
@@ -4529,11 +4816,12 @@ def master_alerts_list():
         unread_total, by_market = _master_alert_counts(conn)
         if market == "all":
             rows = conn.execute(
-                "SELECT * FROM master_alert_inbox ORDER BY id DESC LIMIT ?", (limit,)
+                "SELECT * FROM master_alert_inbox WHERE COALESCE(audience,'master') != 'direct' ORDER BY id DESC LIMIT ?", (limit,)
             ).fetchall()
         else:
             rows = conn.execute(
-                "SELECT * FROM master_alert_inbox WHERE market=? ORDER BY id DESC LIMIT ?", (market, limit)
+                "SELECT * FROM master_alert_inbox WHERE market=? AND COALESCE(audience,'master') != 'direct' ORDER BY id DESC LIMIT ?",
+                (market, limit),
             ).fetchall()
     finally:
         conn.close()
@@ -4825,6 +5113,20 @@ def master_radar_report_status():
     finally:
         conn.close()
     item = _report_row_dict(row)
+    # 고객이 접수한 진단 요청이 알림완료되면 그 고객 사서함(direct)으로 1건 적재 (다른 고객에는 절대 비노출)
+    if status == "알림완료" and prev_status != "알림완료":
+        try:
+            owner_uid_val = (row["owner_uid"] or "").strip() if "owner_uid" in row.keys() else ""
+            if owner_uid_val:
+                note_txt = (row["expert_note"] or "").strip()
+                _master_alert_inbox_add(
+                    "system",
+                    f"📊 종목진단 결과 도착 · {row['symbol_name']}",
+                    note_txt[:900] or "요청하신 종목의 전문가 시나리오 브리핑이 등록되었습니다. 사서함에서 확인해 주세요.",
+                    url="/", tag=f"gsi-diag-{rid}", audience="direct", target_uid=owner_uid_val,
+                )
+        except Exception:
+            pass
     push_info = {"pushAttempted": 0, "pushSent": 0, "pushFailed": 0, "pushReason": ""}
     if status == "알림완료":
         force_push = bool(data.get("force_push") or data.get("forcePush") or data.get("resend_push"))
@@ -4855,6 +5157,383 @@ def master_radar_report_delete():
     finally:
         conn.close()
     return jsonify(ok=True, message="요청이 삭제되었습니다.", deleted=rid)
+
+
+# ============================================================================
+# 역할별 사서함(📬) · 종목진단(📊) — MASTER / STAFF / 활성 CUSTOMER 분리
+# - 기존 /api/master/* 엔드포인트는 마스터 전용 그대로 유지 (기존 UI·보안 테스트 불변)
+# - 직원·고객은 아래 역할별 엔드포인트를 사용한다.
+#   1) 사서함(고객): 공개(public) 알림 + 본인에게 지정된(direct, target_uid==uid) 알림만.
+#      다른 고객의 UID/진단/메시지·마스터 전용(master: IB/DB 로그·해외선물 타점 등) 알림 절대 비노출.
+#      비VIP 고객에게는 2·3위 잠금 종목(이름·코드·가격문)이 본문에 남지 않도록 마스킹.
+#   2) 사서함(직원): 공개(public) + staff 공개 알림만 (다른 팀 고객의 direct 알림·마스터 전용 비노출).
+#   3) 종목진단(고객): 본인(owner_uid==uid) 요청 내역만 조회·접수. 관리(상태 변경·메모·삭제) 불가.
+#      일일 한도는 서버 DB 랏수 기준: 회원(Lv.1) 1회 / 거래회원(curLots>0, Lv.2) 2회 / VIP(100랏+, Lv.3) 3회.
+#   4) 종목진단(직원): owner_staff == 직원ID 로만 범위 제한(다른 팀 고객 리드 비노출).
+# ============================================================================
+
+def _inbox_actor_key(auth):
+    role = auth.get("role")
+    if role == "customer":
+        return "CUST:" + str(auth.get("uid") or "")
+    if role == "staff":
+        return "STAFF:" + str(auth.get("staffId") or "")
+    return "MASTER"
+
+
+def _inbox_visibility(auth, market="all"):
+    role = auth.get("role")
+    if role == "customer":
+        where = "(COALESCE(audience,'master') = 'public' OR (COALESCE(audience,'master') = 'direct' AND target_uid = ?))"
+        params = [auth.get("uid") or ""]
+    elif role == "staff":
+        where = "COALESCE(audience,'master') IN ('public','staff')"
+        params = []
+    else:
+        where = "COALESCE(audience,'master') != 'direct'"
+        params = []
+    if market and market != "all":
+        where += " AND market = ?"
+        params.append(market)
+    return where, params
+
+
+def _inbox_unread_counts(conn, where, params, actor):
+    unread_total = conn.execute(
+        f"SELECT COUNT(*) FROM master_alert_inbox WHERE {where} AND NOT EXISTS "
+        "(SELECT 1 FROM alert_reads r WHERE r.actor = ? AND r.alert_id = master_alert_inbox.id)",
+        (*params, actor),
+    ).fetchone()[0]
+    by = {"kr": 0, "coin": 0, "futures": 0, "system": 0}
+    for row in conn.execute(
+        f"SELECT market, COUNT(*) AS c FROM master_alert_inbox WHERE {where} AND NOT EXISTS "
+        "(SELECT 1 FROM alert_reads r WHERE r.actor = ? AND r.alert_id = master_alert_inbox.id) GROUP BY market",
+        (*params, actor),
+    ).fetchall():
+        by[row["market"]] = row["c"]
+    return unread_total, by
+
+
+def _inbox_mask_targets_for_customer(rows):
+    """비VIP 고객 사서함에서 마스킹할 2·3위 잠금 종목(이름·코드·가격문) 목록."""
+    targets = set()
+    for kind in ("kr", "coin"):
+        try:
+            row = _radar_locked_picks_row(kind)
+            if row:
+                for it in json.loads(row["items_json"] or "[]"):
+                    if int(it.get("rank") or 0) == 1:
+                        continue
+                    for k in ("name", "code", "refPriceText"):
+                        v = it.get(k)
+                        if v:
+                            targets.add(str(v))
+        except Exception:
+            pass
+        try:
+            with RADAR_CACHE_LOCK:
+                cached = RADAR_CACHE.get(f"{kind}:day")
+            if cached and cached.get("payload"):
+                for it in (cached["payload"].get("items") or []):
+                    if int(it.get("rank") or 0) == 1:
+                        continue
+                    for k in ("name", "code", "priceText", "basePriceText", "peakPriceText"):
+                        v = it.get(k)
+                        if v:
+                            targets.add(str(v))
+        except Exception:
+            pass
+    for r in rows or []:
+        try:
+            meta = json.loads(r["meta_json"] or "{}")
+        except Exception:
+            meta = {}
+        for it in (meta.get("items") or []):
+            try:
+                rk = int(it.get("rank") or 0)
+            except Exception:
+                rk = 0
+            if rk == 1:
+                continue
+            for k in ("name", "code", "refPriceText", "priceText", "basePriceText"):
+                v = it.get(k)
+                if v:
+                    targets.add(str(v))
+    return sorted([t for t in targets if t and len(t) >= 2], key=len, reverse=True)
+
+
+def _mask_inbox_text(text, targets):
+    out = str(text or "")
+    for t in targets or []:
+        if t and len(t) >= 2:
+            out = out.replace(t, "🔒 VIP 공개")
+    return out
+
+
+@app.get("/api/inbox/alerts")
+def inbox_alerts_list():
+    """직원·고객용 역할별 사서함 조회 (마스터는 /api/master/alerts 유지)."""
+    auth, denied = _radar_read_guard()
+    if denied:
+        return denied
+    role = auth.get("role")
+    if role == "master":
+        return jsonify(ok=False, error="마스터는 마스터 알림함 API를 사용해 주세요."), 400
+    market = (request.args.get("market") or "all").strip().lower()
+    if market not in ("all", "kr", "coin", "futures", "system"):
+        return jsonify(ok=False, error="market은 all, kr, coin, futures 중 하나여야 합니다."), 400
+    try:
+        limit = int(request.args.get("limit") or 50)
+    except Exception:
+        limit = 50
+    limit = max(1, min(limit, 200))
+    actor = _inbox_actor_key(auth)
+    conn = get_db()
+    try:
+        where, params = _inbox_visibility(auth, market)
+        rows = conn.execute(
+            f"SELECT * FROM master_alert_inbox WHERE {where} ORDER BY id DESC LIMIT ?", (*params, limit)
+        ).fetchall()
+        all_where, all_params = _inbox_visibility(auth, "all")
+        unread_total, unread_by = _inbox_unread_counts(conn, all_where, all_params, actor)
+        read_ids = set()
+        if rows:
+            ids = [r["id"] for r in rows]
+            qmarks = ",".join("?" for _ in ids)
+            for rr in conn.execute(
+                f"SELECT alert_id FROM alert_reads WHERE actor = ? AND alert_id IN ({qmarks})", (actor, *ids)
+            ).fetchall():
+                read_ids.add(rr["alert_id"])
+    finally:
+        conn.close()
+    mask_targets = []
+    if role == "customer" and not auth.get("vip"):
+        mask_targets = _inbox_mask_targets_for_customer(rows)
+    items = []
+    for r in rows:
+        title = r["title"]
+        body = r["body"]
+        if mask_targets:
+            title = _mask_inbox_text(title, mask_targets)
+            body = _mask_inbox_text(body, mask_targets)
+        items.append({
+            "id": r["id"], "market": r["market"], "title": title, "body": body,
+            "url": r["url"] or "/", "tag": r["tag"] or "",
+            "isRead": (r["id"] in read_ids), "createdAt": r["created_at"],
+        })
+    return jsonify(ok=True, unreadCount=unread_total, unreadByMarket=unread_by, items=items)
+
+
+@app.post("/api/inbox/alerts/read")
+def inbox_alerts_read():
+    """직원·고객용 사서함 읽음 처리 (actor 별 alert_reads 기록 — 마스터 is_read와 분리)."""
+    auth, denied = _radar_read_guard()
+    if denied:
+        return denied
+    role = auth.get("role")
+    if role == "master":
+        return jsonify(ok=False, error="마스터는 마스터 알림함 API를 사용해 주세요."), 400
+    data = request.get_json(silent=True) or {}
+    read_all = bool(data.get("all"))
+    read_market = str(data.get("market") or "").strip().lower()
+    if read_all:
+        if read_market and read_market not in ("all", "kr", "coin", "futures", "system"):
+            return jsonify(ok=False, error="market은 all, kr, coin, futures 중 하나여야 합니다."), 400
+    elif data.get("id") is None:
+        return jsonify(ok=False, error="id 또는 all:true 가 필요합니다."), 400
+    else:
+        try:
+            alert_id = int(data.get("id"))
+        except Exception:
+            return jsonify(ok=False, error="id가 올바르지 않습니다."), 400
+    actor = _inbox_actor_key(auth)
+    now_iso = datetime.now(KST).isoformat(timespec="seconds")
+    conn = get_db()
+    try:
+        if read_all:
+            where, params = _inbox_visibility(auth, read_market if (read_market and read_market != "all") else "all")
+            ids = [r["id"] for r in conn.execute(
+                f"SELECT id FROM master_alert_inbox WHERE {where} AND NOT EXISTS "
+                "(SELECT 1 FROM alert_reads r WHERE r.actor = ? AND r.alert_id = master_alert_inbox.id)",
+                (*params, actor),
+            ).fetchall()]
+            for i in ids:
+                conn.execute(
+                    "INSERT OR IGNORE INTO alert_reads (actor, alert_id, read_at) VALUES (?, ?, ?)",
+                    (actor, i, now_iso),
+                )
+        else:
+            where, params = _inbox_visibility(auth, "all")
+            row = conn.execute(
+                f"SELECT id FROM master_alert_inbox WHERE id = ? AND {where}", (alert_id, *params)
+            ).fetchone()
+            if not row:
+                return jsonify(ok=False, error="해당 알림을 찾을 수 없습니다."), 404
+            conn.execute(
+                "INSERT OR IGNORE INTO alert_reads (actor, alert_id, read_at) VALUES (?, ?, ?)",
+                (actor, alert_id, now_iso),
+            )
+        conn.commit()
+        all_where, all_params = _inbox_visibility(auth, "all")
+        unread_total, by = _inbox_unread_counts(conn, all_where, all_params, actor)
+    finally:
+        conn.close()
+    return jsonify(ok=True, unreadCount=unread_total, unreadByMarket=by)
+
+
+def _customer_report_level_id(auth):
+    """고객 진단 일일 한도 등급: VIP(100랏+) Lv.3 3회 / 거래회원(curLots>0) Lv.2 2회 / 회원 Lv.1 1회."""
+    cur = float(auth.get("curLots") or 0.0)
+    if cur >= 100.0:
+        return "Lv.3"
+    if cur > 0:
+        return "Lv.2"
+    return "Lv.1"
+
+
+@app.get("/api/diag/reports")
+def role_diag_reports():
+    """직원·고객용 역할별 종목진단 내역 조회.
+    - 고객: owner_uid == 본인 uid 요청만 (다른 고객 요청·관리 필드 절대 비노출)
+    - 직원: owner_staff == 본인 staffId 요청만 (다른 팀 고객 리드 비노출)
+    """
+    auth, denied = _radar_read_guard()
+    if denied:
+        return denied
+    role = auth.get("role")
+    if role == "master":
+        return jsonify(ok=False, error="마스터는 마스터 종목진단 API를 사용해 주세요."), 400
+    date_kst = datetime.now(KST).strftime("%Y-%m-%d")
+    is_customer = role == "customer"
+    conn = _report_conn()
+    try:
+        if is_customer:
+            uid = auth["uid"]
+            level_id = _customer_report_level_id(auth)
+            limit = int(RADAR_QUEST_BY_ID[level_id]["reportLimit"])
+            rows = conn.execute(
+                "SELECT * FROM stock_reports WHERE owner_uid = ? ORDER BY id DESC LIMIT 30", (uid,)
+            ).fetchall()
+            today_count = conn.execute(
+                "SELECT COUNT(*) FROM stock_reports WHERE date_kst = ? AND owner_uid = ?", (date_kst, uid)
+            ).fetchone()[0]
+            total = conn.execute(
+                "SELECT COUNT(*) FROM stock_reports WHERE owner_uid = ?", (uid,)
+            ).fetchone()[0]
+        else:
+            sid = auth["staffId"]
+            level_id = _radar_level_id(request.args.get("simulatedLevel"), default="Lv.3")
+            limit = int(RADAR_QUEST_BY_ID[level_id]["reportLimit"])
+            rows = conn.execute(
+                "SELECT * FROM stock_reports WHERE owner_staff = ? ORDER BY id DESC LIMIT 30", (sid,)
+            ).fetchall()
+            today_count = conn.execute(
+                "SELECT COUNT(*) FROM stock_reports WHERE date_kst = ? AND owner_staff = ? AND COALESCE(owner_uid,'') = ''",
+                (date_kst, sid),
+            ).fetchone()[0]
+            total = conn.execute(
+                "SELECT COUNT(*) FROM stock_reports WHERE owner_staff = ?", (sid,)
+            ).fetchone()[0]
+    finally:
+        conn.close()
+    return jsonify(
+        ok=True, items=[_report_row_dict(r) for r in rows], total=total, todayCount=today_count,
+        dateKst=date_kst, level=level_id, limit=limit, remaining=max(0, limit - today_count),
+        statuses=list(REPORT_STATUSES), disclaimer=REPORT_DISCLAIMER, message=REPORT_DONE_MSG,
+    )
+
+
+@app.post("/api/diag/report")
+def role_diag_report_create():
+    """직원·고객용 종목진단 요청 접수.
+    - 고객: 일일 한도를 서버가 DB 랏수로 계산(클라이언트 simulatedLevel 무시) · owner_uid/owner_staff 기록
+    - 직원: owner_staff = 본인 staffId (다른 팀 리드와 격리)
+    """
+    auth, denied = _radar_read_guard()
+    if denied:
+        return denied
+    role = auth.get("role")
+    if role == "master":
+        return jsonify(ok=False, error="마스터는 마스터 종목진단 API를 사용해 주세요."), 400
+    data = request.get_json(silent=True) or {}
+    market_raw = str(data.get("market") or "").strip().lower()
+    if market_raw in ("kr", "국내주식", "주식", "stock"):
+        market = "kr"
+    elif market_raw in ("coin", "코인", "crypto"):
+        market = "coin"
+    else:
+        return jsonify(ok=False, error="시장은 국내주식(kr) 또는 코인(coin) 중에서 선택해 주세요."), 400
+    name = str(data.get("symbol_name") if data.get("symbol_name") is not None else (data.get("symbolName") or "")).strip()
+    if not name:
+        return jsonify(ok=False, error="종목명을 입력해 주세요."), 400
+    if len(name) > 60:
+        return jsonify(ok=False, error="종목명은 60자 이하로 입력해 주세요."), 400
+    avg = _radar_num(data.get("avg_price") if data.get("avg_price") is not None else data.get("avgPrice"))
+    qty = _radar_num(data.get("qty"))
+    amount = _radar_num(data.get("amount"))
+    if avg is None or avg <= 0:
+        return jsonify(ok=False, error="매수가는 0보다 큰 숫자로 입력해 주세요."), 400
+    if qty is None or qty <= 0:
+        return jsonify(ok=False, error="수량은 0보다 큰 숫자로 입력해 주세요."), 400
+    if amount is None or amount <= 0:
+        amount = avg * qty
+    avg = round(avg, 4)
+    qty = round(qty, 4)
+    amount = round(amount, 2)
+    now = datetime.now(KST)
+    date_kst = now.strftime("%Y-%m-%d")
+    created_at = now.strftime("%Y-%m-%d %H:%M:%S KST")
+    is_customer = role == "customer"
+    if is_customer:
+        uid = auth["uid"]
+        level_id = _customer_report_level_id(auth)
+        owner_uid = uid
+        owner_staff = auth.get("ownerStaff") or ""
+    else:
+        uid = ""
+        level_id = _radar_level_id(
+            data.get("simulatedLevel") if data.get("simulatedLevel") is not None else data.get("level"),
+            default="Lv.3",
+        )
+        owner_uid = ""
+        owner_staff = auth["staffId"]
+    limit = int(RADAR_QUEST_BY_ID[level_id]["reportLimit"])
+    conn = _report_conn()
+    try:
+        if is_customer:
+            used = conn.execute(
+                "SELECT COUNT(*) FROM stock_reports WHERE date_kst = ? AND owner_uid = ?", (date_kst, uid)
+            ).fetchone()[0]
+        else:
+            used = conn.execute(
+                "SELECT COUNT(*) FROM stock_reports WHERE date_kst = ? AND owner_staff = ? AND COALESCE(owner_uid,'') = ''",
+                (date_kst, owner_staff),
+            ).fetchone()[0]
+        if used >= limit:
+            return jsonify(
+                ok=False, code="daily_limit", level=level_id, limit=limit, used=used, remaining=0,
+                error=f"오늘 방향성 브리핑 요청 한도({limit}건)를 모두 사용했습니다. " + _report_next_hint(level_id),
+            ), 429
+        cur3 = conn.execute(
+            "INSERT INTO stock_reports (market, symbol_name, avg_price, qty, amount, status, expert_note, created_at_kst, date_kst, owner_uid, owner_staff) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (market, name, avg, qty, amount, REPORT_STATUSES[0], "", created_at, date_kst, owner_uid, owner_staff),
+        )
+        conn.commit()
+        row = conn.execute("SELECT * FROM stock_reports WHERE id = ?", (cur3.lastrowid,)).fetchone()
+        item = _report_row_dict(row)
+        used_after = used + 1
+    finally:
+        conn.close()
+    try:
+        _master_telegram_notify_report(item)
+    except Exception:
+        pass
+    return jsonify(
+        ok=True, message=REPORT_DONE_MSG, item=item,
+        level=level_id, limit=limit, used=used_after, remaining=max(0, limit - used_after),
+        todayCount=used_after, dateKst=date_kst, disclaimer=REPORT_DISCLAIMER,
+    )
 
 
 # ---------------------------------------------------------------------------
