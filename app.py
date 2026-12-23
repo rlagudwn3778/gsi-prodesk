@@ -296,6 +296,66 @@ def get_db():
         )
         """
     )
+    # 2026-12-23 마스터 전용 이벤트(🎁): 오늘의 맞히기 · 행운의 룰렛 · 주간 미션 · 지급 관리(미리보기)
+    # - event_predictions: actor, day_kst, asset(btc|ndx100) 하루 1회 예측 (중복 차단 UNIQUE)
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS event_predictions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            actor TEXT NOT NULL,
+            day_kst TEXT NOT NULL,
+            asset TEXT NOT NULL,
+            pick TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            UNIQUE(actor, day_kst, asset)
+        )
+        """
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_event_predictions_day ON event_predictions (day_kst, asset)"
+    )
+    # - event_spins: 서버가 고른 룰렛 조각(0~5)과 당첨 라벨 기록 (actor, day_kst, spin_at)
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS event_spins (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            actor TEXT NOT NULL,
+            day_kst TEXT NOT NULL,
+            spin_at TEXT NOT NULL,
+            slice_idx INTEGER NOT NULL,
+            prize TEXT NOT NULL
+        )
+        """
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_event_spins_actor_day ON event_spins (actor, day_kst)"
+    )
+    # - event_tickets: 티켓 원장(+1 예측 참여 · +1 마스터 테스트 · -1 스핀 · +1 보너스 스핀)
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS event_tickets (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            actor TEXT NOT NULL,
+            day_kst TEXT NOT NULL,
+            delta INTEGER NOT NULL,
+            reason TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        )
+        """
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_event_tickets_actor ON event_tickets (actor)"
+    )
+    # - event_claims: 지급 관리(미리보기) '지급 완료' 토글 상태
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS event_claims (
+            claim_key TEXT PRIMARY KEY,
+            paid INTEGER NOT NULL DEFAULT 0,
+            updated_at TEXT NOT NULL
+        )
+        """
+    )
     conn.commit()
     return conn
 
@@ -442,6 +502,8 @@ def home():
             'href="' + html_escape(link_href, quote=True) + '"',
             1,
         )
+        # 마스터 전용 이벤트(🎁) 버튼·모달은 고객 화면 HTML에서 완전히 제거(비노출)
+        html = _strip_master_event_html(html)
     if preview_ok:
         # 회의용 읽기 전용 미리보기(?preview=유효 토큰)일 때만 본문 마커 주입 + 요청 폼/게이트 제거
         html = _apply_preview_mode_html(html)
@@ -2599,10 +2661,27 @@ PREVIEW_BRIEF_EXAMPLE_HTML = '''
     </div>'''
 
 
+MASTER_EVENT_BTN_RE = re.compile(r'<button[^>]*id="masterEventBtn".*?</button>\s*', re.S)
+MASTER_EVENT_MODAL_RE = re.compile(
+    r'<!-- ===== 마스터 전용 이벤트 모달.*?(?=<div class="modal-bg" id="installModal")',
+    re.S,
+)
+
+
+def _strip_master_event_html(html):
+    """마스터 전용 이벤트(🎁) 버튼·모달 마크업을 HTML에서 완전히 제거한다.
+    고객(?uid=)·회의용 미리보기(?preview=) 응답에는 흔적조차 남기지 않는다."""
+    html = MASTER_EVENT_BTN_RE.sub("", html, count=1)
+    html = MASTER_EVENT_MODAL_RE.sub("", html, count=1)
+    return html
+
+
 def _apply_preview_mode_html(html):
     """프리뷰 HTML: 본문 마커 + 직원 게이트/브리핑 요청 폼·마스터 큐 마크업 제거(읽기 전용).
     요청 폼·마스터 큐 대신 읽기 전용 예시 브리핑 카드(트론)를 정적으로 심는다."""
     html = html.replace("<body>", '<body class="preview-mode" data-preview-mode="1">', 1)
+    # 마스터 전용 이벤트(🎁) 버튼·모달: 프리뷰 HTML에서 완전 제외(마스터 기능 비노출)
+    html = _strip_master_event_html(html)
     # 임직원 로그인 게이트: 내용 제거하고 inert placeholder만 유지
     html = re.sub(
         r'<div class="lock-overlay" id="staffGateOverlay".*?(?=<div class="lock-overlay" id="lockOverlay">)',
@@ -5834,6 +5913,396 @@ def customer_telegram_webhook():
             if not reply_ok:
                 app.logger.warning("customer telegram webhook reply failed: %s (cmd=%s)", reply_reason, cmd)
     return jsonify(ok=True, handled=True, replied=bool(reply_ok), replyReason=reply_reason)
+
+
+# ===========================================================================
+# MASTER-ONLY 이벤트(🎁): 오늘의 맞히기 · 행운의 룰렛 · 주간 미션 · 지급 관리(미리보기)
+# - 전 화면·전 API 100% 마스터 전용: 모든 API 첫 줄에서 _radar_guard() (X-Master-Pin == MASTER_PIN)
+#   -> 고객(X-Customer-Uid)·직원(X-Staff-Id/Pass)·미리보기 토큰 모두 401
+# - 금액($)·랏수 숫자 없는 라벨만 사용 · 시연 데이터는 '시연 데이터 포함' · '시안 예시' 로 명시
+# ===========================================================================
+EVENT_ACTOR_MASTER = "MASTER"
+EVENT_ASSETS = {
+    "btc": {"key": "btc", "label": "비트코인"},
+    "ndx100": {"key": "ndx100", "label": "나스닥100"},
+}
+EVENT_SLICES = [
+    {"idx": 0, "key": "diag", "label": "종목 진단 +1회"},
+    {"idx": 1, "key": "vip1d", "label": "VIP 1일 체험"},
+    {"idx": 2, "key": "bonus", "label": "보너스 스핀"},
+    {"idx": 3, "key": "special", "label": "특별 혜택"},
+    {"idx": 4, "key": "small", "label": "소액 리워드"},
+    {"idx": 5, "key": "streak", "label": "연승 부스터"},
+]
+# 마스터 테스트 미리보기용 시연 기준값(실투표에 합산 · 라벨 '시연 데이터 포함')
+# 비트코인: 기준 상승 71 · 하락 27(98표 → 72%·28%) + 상승 1표 => 상승 73% · 하락 27%
+EVENT_SAMPLE_BASELINE = {
+    "btc": {"up": 71, "down": 27},
+    "ndx100": {"up": 64, "down": 35},
+}
+EVENT_WEEKLY_TOP_SAMPLE = [
+    {"rank": 1, "name": "김**", "streak": 5},
+    {"rank": 2, "name": "박**", "streak": 4},
+    {"rank": 3, "name": "이**", "streak": 3},
+]
+EVENT_ADMIN_SAMPLE_ROWS = [
+    {"key": "sample:1", "uid": "g8f2c1a9", "name": "김**", "staff": "제주01",
+     "kind": "오늘의 맞히기", "detail": "비트코인 ▲ 상승 · 나스닥100 ▼ 하락"},
+    {"key": "sample:2", "uid": "g4d7e2b3", "name": "박**", "staff": "골드스탁04",
+     "kind": "행운의 룰렛", "detail": "종목 진단 +1회"},
+    {"key": "sample:3", "uid": "g1a9c6f0", "name": "이**", "staff": "제주03",
+     "kind": "행운의 룰렛", "detail": "VIP 1일 체험"},
+    {"key": "sample:4", "uid": "g5b8d3e7", "name": "최**", "staff": "제주02",
+     "kind": "주간 미션", "detail": "출석 3일 달성"},
+]
+
+
+def _event_today_kst():
+    return datetime.now(KST).strftime("%Y-%m-%d")
+
+
+def _event_norm_day(day):
+    day = (day or "").strip()
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
+        try:
+            datetime.strptime(day, "%Y-%m-%d")
+            return day
+        except Exception:
+            return _event_today_kst()
+    return _event_today_kst()
+
+
+def _event_ticket_balance(conn, actor):
+    row = conn.execute(
+        "SELECT COALESCE(SUM(delta), 0) AS b FROM event_tickets WHERE actor = ?", (actor,)
+    ).fetchone()
+    return int(row["b"] or 0)
+
+
+def _event_streak_days(conn, actor, day):
+    """연승 불꽃 🔥: 오늘(미참여면 어제)부터 거슬러 연속으로 예측에 참여한 KST 일수."""
+    rows = conn.execute(
+        "SELECT DISTINCT day_kst FROM event_predictions WHERE actor = ? ORDER BY day_kst DESC", (actor,)
+    ).fetchall()
+    days = set(r["day_kst"] for r in rows)
+    if not days:
+        return 0
+    cur = datetime.strptime(day, "%Y-%m-%d").date()
+    if day not in days:
+        cur = cur - timedelta(days=1)
+    n = 0
+    while cur.isoformat() in days:
+        n += 1
+        cur = cur - timedelta(days=1)
+    return n
+
+
+def _event_week_bounds(day):
+    d = datetime.strptime(day, "%Y-%m-%d").date()
+    start = d - timedelta(days=d.weekday())
+    end = start + timedelta(days=6)
+    return start.isoformat(), end.isoformat()
+
+
+def _event_sentiment(conn, asset, day):
+    base = EVENT_SAMPLE_BASELINE.get(asset, {"up": 50, "down": 50})
+    up = int(base["up"])
+    down = int(base["down"])
+    real_up = real_down = 0
+    for r in conn.execute(
+        "SELECT pick, COUNT(*) AS c FROM event_predictions WHERE day_kst = ? AND asset = ? GROUP BY pick",
+        (day, asset),
+    ).fetchall():
+        if r["pick"] == "up":
+            real_up = int(r["c"])
+        elif r["pick"] == "down":
+            real_down = int(r["c"])
+    total = up + down + real_up + real_down
+    up_pct = int(round((up + real_up) * 100.0 / total)) if total > 0 else 50
+    up_pct = max(0, min(100, up_pct))
+    return {
+        "upPct": up_pct,
+        "downPct": 100 - up_pct,
+        "totalVotes": total,
+        "realVotes": real_up + real_down,
+        "sampleVotes": up + down,
+        "sampleIncluded": True,
+        "sampleLabel": "시연 데이터 포함",
+    }
+
+
+def _event_admin_rows(conn, actor, day):
+    claims = {
+        r["claim_key"]: bool(r["paid"])
+        for r in conn.execute("SELECT claim_key, paid FROM event_claims").fetchall()
+    }
+    rows = []
+    for r in conn.execute(
+        "SELECT * FROM event_predictions WHERE actor = ? ORDER BY id DESC LIMIT 10", (actor,)
+    ).fetchall():
+        a = EVENT_ASSETS.get(r["asset"], {"label": r["asset"]})
+        key = "pred:%d" % r["id"]
+        rows.append({
+            "key": key,
+            "uid": "MASTER(테스트)",
+            "name": "캡틴",
+            "staff": "마스터",
+            "kind": "오늘의 맞히기",
+            "detail": "%s · %s · %s" % (a["label"], "▲ 상승" if r["pick"] == "up" else "▼ 하락", r["day_kst"]),
+            "paid": claims.get(key, False),
+            "sample": False,
+        })
+    for r in conn.execute(
+        "SELECT * FROM event_spins WHERE actor = ? ORDER BY id DESC LIMIT 10", (actor,)
+    ).fetchall():
+        key = "spin:%d" % r["id"]
+        rows.append({
+            "key": key,
+            "uid": "MASTER(테스트)",
+            "name": "캡틴",
+            "staff": "마스터",
+            "kind": "행운의 룰렛",
+            "detail": "%s · %s" % (r["prize"], r["day_kst"]),
+            "paid": claims.get(key, False),
+            "sample": False,
+        })
+    for s in EVENT_ADMIN_SAMPLE_ROWS:
+        rows.append({
+            "key": s["key"],
+            "uid": s["uid"],
+            "name": s["name"],
+            "staff": s["staff"],
+            "kind": s["kind"],
+            "detail": s["detail"],
+            "paid": claims.get(s["key"], False),
+            "sample": True,
+        })
+    return rows
+
+
+def _event_state(conn, actor, day):
+    day = _event_norm_day(day)
+    predictions = {k: None for k in EVENT_ASSETS}
+    for r in conn.execute(
+        "SELECT asset, pick FROM event_predictions WHERE actor = ? AND day_kst = ?", (actor, day)
+    ).fetchall():
+        if r["asset"] in predictions:
+            predictions[r["asset"]] = r["pick"]
+    voted_today = any(v is not None for v in predictions.values())
+    streak = _event_streak_days(conn, actor, day)
+    tsum = conn.execute(
+        "SELECT COALESCE(SUM(CASE WHEN delta > 0 THEN delta ELSE 0 END), 0) AS earned, "
+        "COALESCE(SUM(CASE WHEN delta < 0 THEN -delta ELSE 0 END), 0) AS spent "
+        "FROM event_tickets WHERE actor = ?",
+        (actor,),
+    ).fetchone()
+    test_tickets = conn.execute(
+        "SELECT COUNT(*) AS c FROM event_tickets WHERE actor = ? AND reason = 'master_test'", (actor,)
+    ).fetchone()["c"] or 0
+    week_start, week_end = _event_week_bounds(day)
+    attend_days = conn.execute(
+        "SELECT COUNT(DISTINCT day_kst) AS c FROM event_predictions WHERE actor = ? AND day_kst >= ? AND day_kst <= ?",
+        (actor, week_start, week_end),
+    ).fetchone()["c"] or 0
+    diag_week = 0
+    try:
+        conn.execute(REPORT_TABLE_SQL)
+        diag_week = conn.execute(
+            "SELECT COUNT(*) AS c FROM stock_reports WHERE date_kst >= ? AND date_kst <= ?",
+            (week_start, week_end),
+        ).fetchone()["c"] or 0
+    except Exception:
+        diag_week = 0
+    steps = [
+        {"idx": 1, "label": "오늘 예측 참여", "done": bool(voted_today),
+         "hint": "오늘의 맞히기 참여 완료" if voted_today else "비트코인 · 나스닥100 중 선택"},
+        {"idx": 2, "label": "출석 3일", "done": int(attend_days) >= 3,
+         "hint": "%d/3일" % min(int(attend_days), 3)},
+        {"idx": 3, "label": "종목 진단 1회", "done": int(diag_week) >= 1,
+         "hint": "이번 주 %d회" % int(diag_week) if int(diag_week) >= 1 else "📊 종목진단 1회 이용"},
+    ]
+    done_count = sum(1 for s in steps if s["done"])
+    spins = []
+    for r in conn.execute(
+        "SELECT id, day_kst, spin_at, slice_idx, prize FROM event_spins WHERE actor = ? ORDER BY id DESC LIMIT 6",
+        (actor,),
+    ).fetchall():
+        spins.append({
+            "id": r["id"], "dayKst": r["day_kst"], "spinAt": r["spin_at"],
+            "sliceIdx": int(r["slice_idx"]), "prize": r["prize"],
+        })
+    return {
+        "dayKst": day,
+        "actor": actor,
+        "assets": [EVENT_ASSETS[k] for k in EVENT_ASSETS],
+        "predictions": predictions,
+        "votedToday": bool(voted_today),
+        "sentiment": {k: _event_sentiment(conn, k, day) for k in EVENT_ASSETS},
+        "streak": int(streak),
+        "weeklyTop": EVENT_WEEKLY_TOP_SAMPLE,
+        "weeklyTopLabel": "시안 예시",
+        "tickets": {
+            "balance": _event_ticket_balance(conn, actor),
+            "earned": int(tsum["earned"] or 0),
+            "spent": int(tsum["spent"] or 0),
+            "testTickets": int(test_tickets),
+        },
+        "spins": spins,
+        "slices": EVENT_SLICES,
+        "mission": {"steps": steps, "doneCount": done_count, "progressPct": int(round(done_count * 100.0 / 3))},
+        "sampleLabel": "시연 데이터 포함",
+    }
+
+
+@app.get("/api/master/event/state")
+def api_master_event_state():
+    g = _radar_guard()
+    if g is not None:
+        return g
+    day = _event_norm_day(request.args.get("day"))
+    actor = EVENT_ACTOR_MASTER
+    conn = get_db()
+    try:
+        data = _event_state(conn, actor, day)
+        data["adminRows"] = _event_admin_rows(conn, actor, day)
+    finally:
+        conn.close()
+    return jsonify(ok=True, **data)
+
+
+@app.post("/api/master/event/predict")
+def api_master_event_predict():
+    g = _radar_guard()
+    if g is not None:
+        return g
+    body = request.get_json(silent=True) or {}
+    asset = str(body.get("asset") or "").strip().lower()
+    pick = str(body.get("pick") or "").strip().lower()
+    if asset not in EVENT_ASSETS:
+        return jsonify(ok=False, error="지원하지 않는 종목입니다."), 400
+    if pick not in ("up", "down"):
+        return jsonify(ok=False, error="상승 또는 하락을 선택해 주세요."), 400
+    actor = EVENT_ACTOR_MASTER
+    day = _event_today_kst()
+    now_iso = datetime.now(KST).isoformat(timespec="seconds")
+    conn = get_db()
+    try:
+        dup = conn.execute(
+            "SELECT id FROM event_predictions WHERE actor = ? AND day_kst = ? AND asset = ?",
+            (actor, day, asset),
+        ).fetchone()
+        if dup:
+            data = _event_state(conn, actor, day)
+            data["adminRows"] = _event_admin_rows(conn, actor, day)
+            return jsonify(ok=False, duplicate=True, error="이미 오늘 예측에 참여했습니다. 하루 1회만 참여할 수 있습니다.", **data), 409
+        had_any_today = conn.execute(
+            "SELECT COUNT(*) AS c FROM event_predictions WHERE actor = ? AND day_kst = ?", (actor, day)
+        ).fetchone()["c"] > 0
+        conn.execute(
+            "INSERT INTO event_predictions (actor, day_kst, asset, pick, created_at) VALUES (?, ?, ?, ?, ?)",
+            (actor, day, asset, pick, now_iso),
+        )
+        ticket_granted = False
+        if not had_any_today:
+            conn.execute(
+                "INSERT INTO event_tickets (actor, day_kst, delta, reason, created_at) VALUES (?, ?, 1, 'daily_prediction', ?)",
+                (actor, day, now_iso),
+            )
+            ticket_granted = True
+        conn.commit()
+        data = _event_state(conn, actor, day)
+        data["adminRows"] = _event_admin_rows(conn, actor, day)
+    finally:
+        conn.close()
+    return jsonify(ok=True, asset=asset, pick=pick, ticketGranted=ticket_granted, **data)
+
+
+@app.post("/api/master/event/test-ticket")
+def api_master_event_test_ticket():
+    g = _radar_guard()
+    if g is not None:
+        return g
+    actor = EVENT_ACTOR_MASTER
+    day = _event_today_kst()
+    now_iso = datetime.now(KST).isoformat(timespec="seconds")
+    conn = get_db()
+    try:
+        conn.execute(
+            "INSERT INTO event_tickets (actor, day_kst, delta, reason, created_at) VALUES (?, ?, 1, 'master_test', ?)",
+            (actor, day, now_iso),
+        )
+        conn.commit()
+        data = _event_state(conn, actor, day)
+        data["adminRows"] = _event_admin_rows(conn, actor, day)
+    finally:
+        conn.close()
+    return jsonify(ok=True, testTicketAdded=1, **data)
+
+
+@app.post("/api/master/event/spin")
+def api_master_event_spin():
+    g = _radar_guard()
+    if g is not None:
+        return g
+    actor = EVENT_ACTOR_MASTER
+    day = _event_today_kst()
+    now_iso = datetime.now(KST).isoformat(timespec="seconds")
+    conn = get_db()
+    try:
+        if _event_ticket_balance(conn, actor) <= 0:
+            data = _event_state(conn, actor, day)
+            data["adminRows"] = _event_admin_rows(conn, actor, day)
+            return jsonify(ok=False, error="보유 티켓이 없습니다. 오늘 예측에 참여하거나 테스트 티켓을 받아 주세요.", **data), 400
+        slice_idx = secrets.randbelow(len(EVENT_SLICES))
+        slice_def = EVENT_SLICES[slice_idx]
+        conn.execute(
+            "INSERT INTO event_tickets (actor, day_kst, delta, reason, created_at) VALUES (?, ?, -1, 'spin', ?)",
+            (actor, day, now_iso),
+        )
+        cur = conn.execute(
+            "INSERT INTO event_spins (actor, day_kst, spin_at, slice_idx, prize) VALUES (?, ?, ?, ?, ?)",
+            (actor, day, now_iso, slice_idx, slice_def["label"]),
+        )
+        spin_id = cur.lastrowid
+        bonus_spin = False
+        if slice_def["key"] == "bonus":
+            conn.execute(
+                "INSERT INTO event_tickets (actor, day_kst, delta, reason, created_at) VALUES (?, ?, 1, 'bonus_spin', ?)",
+                (actor, day, now_iso),
+            )
+            bonus_spin = True
+        conn.commit()
+        data = _event_state(conn, actor, day)
+        data["adminRows"] = _event_admin_rows(conn, actor, day)
+    finally:
+        conn.close()
+    return jsonify(
+        ok=True, spinId=spin_id, sliceIdx=slice_idx, prize=slice_def["label"],
+        sliceKey=slice_def["key"], bonusSpin=bonus_spin, **data,
+    )
+
+
+@app.post("/api/master/event/claim-toggle")
+def api_master_event_claim_toggle():
+    g = _radar_guard()
+    if g is not None:
+        return g
+    body = request.get_json(silent=True) or {}
+    key = str(body.get("key") or "").strip()[:120]
+    if not key:
+        return jsonify(ok=False, error="key가 필요합니다."), 400
+    paid = 1 if body.get("paid") else 0
+    now_iso = datetime.now(KST).isoformat(timespec="seconds")
+    conn = get_db()
+    try:
+        conn.execute(
+            "INSERT OR REPLACE INTO event_claims (claim_key, paid, updated_at) VALUES (?, ?, ?)",
+            (key, paid, now_iso),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    return jsonify(ok=True, key=key, paid=bool(paid))
 
 
 if not os.environ.get("GSI_DISABLE_WATCHER"):

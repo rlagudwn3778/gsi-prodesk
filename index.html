@@ -833,6 +833,95 @@
   .vip-avoid-hd { font-size: 11.5px; font-weight: 900; color: #fca5a5; margin-bottom: 3px; }
   .vip-avoid-txt { font-size: 12.5px; font-weight: 800; color: #ffe4e6; }
   .vip-pop-foot { text-align: center; font-size: 10.5px; font-weight: 800; color: var(--gold-strong); padding-top: 8px; margin-top: 2px; border-top: 1px solid rgba(255,255,255,0.06); line-height: 1.4; }
+  /* ===== 마스터 전용 이벤트(🎁) — 100% 마스터 전용 (고객·직원·미리보기 비노출) ===== */
+  #masterEventBtn { position: relative; }
+  #masterEventBtn .mi-btn-label { font-size: 11px; font-weight: 800; letter-spacing: -0.3px; white-space: nowrap; }
+  .preview-mode #masterEventBtn { display: none !important; }
+  .preview-mode #masterEventModal { display: none !important; }
+  @media (max-width: 470px) {
+    #masterEventBtn { padding: 4px 7px !important; font-size: 11px !important; white-space: nowrap; }
+    #masterEventBtn .mi-btn-label { display: inline; font-size: 11px; font-weight: 800; white-space: nowrap; }
+  }
+  .ev-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .ev-head-title { flex: 1; min-width: 0; font-size: 15px; font-weight: 900; color: var(--gold-strong); letter-spacing: -0.2px; white-space: nowrap; }
+  .ev-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 9px; }
+  .ev-tab { padding: 8px 3px; border-radius: 10px; border: 1px solid var(--border); background: rgba(255,255,255,0.03); color: var(--muted); font-size: 10.5px; font-weight: 800; cursor: pointer; white-space: nowrap; letter-spacing: -0.4px; }
+  .ev-tab.active { background: linear-gradient(135deg, rgba(229,193,88,0.22), rgba(229,193,88,0.08)); color: var(--gold-strong); border-color: var(--gold-border); box-shadow: inset 0 1px 0 rgba(255,255,255,0.06); }
+  .ev-panel { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+  .ev-panel[hidden] { display: none !important; }
+  .ev-card { border-radius: 14px; padding: 12px; background: linear-gradient(145deg, rgba(18,26,44,0.98), rgba(11,16,28,0.98)); border: 1px solid var(--border); word-break: keep-all; }
+  .ev-card.gold { border-color: var(--gold-border); background: linear-gradient(145deg, rgba(229,193,88,0.12), rgba(13,19,32,0.96) 55%, rgba(229,193,88,0.05)); }
+  .ev-card-hd { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 8px; }
+  .ev-card-title { font-size: 12.5px; font-weight: 900; color: #f6e7b0; letter-spacing: -0.2px; word-break: keep-all; }
+  .ev-chip { font-size: 9.5px; font-weight: 800; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--gold-border); background: var(--gold-dim); color: var(--gold-strong); white-space: nowrap; }
+  .ev-chip.muted { border-color: var(--border); background: rgba(255,255,255,0.04); color: var(--muted); }
+  .ev-assets { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .ev-asset { padding: 9px 8px; border-radius: 11px; border: 1px solid var(--border); background: rgba(255,255,255,0.03); color: var(--muted); font-size: 12px; font-weight: 800; cursor: pointer; text-align: center; white-space: nowrap; }
+  .ev-asset.active { color: #f6e7b0; border-color: var(--gold-border); background: linear-gradient(135deg, rgba(229,193,88,0.18), rgba(229,193,88,0.05)); }
+  .ev-votes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .ev-vote { position: relative; padding: 13px 8px; border-radius: 13px; border: 1px solid transparent; font-size: 14px; font-weight: 900; cursor: pointer; transition: transform .12s, box-shadow .2s, opacity .2s; letter-spacing: -0.2px; }
+  .ev-vote.up { color: #d1fae5; background: linear-gradient(160deg, rgba(16,185,129,0.35), rgba(6,95,70,0.55)); border-color: rgba(16,185,129,0.55); }
+  .ev-vote.down { color: #ffe4e6; background: linear-gradient(160deg, rgba(244,63,94,0.35), rgba(136,19,55,0.5)); border-color: rgba(244,63,94,0.5); }
+  .ev-vote.picked.up { box-shadow: 0 0 0 2px #10b981 inset, 0 6px 18px rgba(16,185,129,0.25); }
+  .ev-vote.picked.down { box-shadow: 0 0 0 2px #f43f5e inset, 0 6px 18px rgba(244,63,94,0.25); }
+  .ev-vote:disabled { cursor: default; opacity: 0.5; }
+  .ev-vote:disabled.picked { opacity: 1; }
+  .ev-sent { margin-top: 10px; }
+  .ev-sent-hd { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 11px; font-weight: 800; margin-bottom: 5px; }
+  .ev-sent-pct { font-size: 12px; font-weight: 900; }
+  .ev-sent-pct .up { color: #34d399; }
+  .ev-sent-pct .down { color: #fb7185; }
+  .ev-sent-track { position: relative; height: 12px; border-radius: 999px; overflow: hidden; background: rgba(255,255,255,0.06); border: 1px solid var(--border); display: flex; }
+  .ev-sent-up { height: 100%; background: linear-gradient(90deg, #059669, #34d399); transition: width .7s cubic-bezier(.22,.9,.28,1); }
+  .ev-sent-down { height: 100%; background: linear-gradient(90deg, #fb7185, #be123c); transition: width .7s cubic-bezier(.22,.9,.28,1); }
+  .ev-streak-badge { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 900; color: #fde68a; background: linear-gradient(135deg, rgba(245,158,11,0.22), rgba(180,83,9,0.2)); border: 1px solid rgba(245,158,11,0.45); white-space: nowrap; }
+  .ev-streak-badge.fire { animation: evFirePulse 1.8s ease-in-out infinite; }
+  @keyframes evFirePulse { 0%, 100% { box-shadow: 0 0 0 rgba(245,158,11,0); } 50% { box-shadow: 0 0 14px rgba(245,158,11,0.45); } }
+  .ev-top3 { display: flex; flex-direction: column; gap: 5px; }
+  .ev-top3-row { display: flex; align-items: center; gap: 7px; padding: 7px 9px; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); font-size: 11.5px; }
+  .ev-top3-rank { flex: 0 0 auto; width: 20px; height: 20px; border-radius: 7px; display: inline-flex; align-items: center; justify-content: center; font-size: 10.5px; font-weight: 900; background: var(--gold-dim); color: var(--gold-strong); border: 1px solid var(--gold-border); }
+  .ev-top3-name { font-weight: 800; color: var(--text); }
+  .ev-top3-streak { margin-left: auto; color: var(--gold-strong); font-weight: 800; font-size: 11px; }
+  .ev-ticket-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; padding: 10px 12px; border-radius: 12px; background: linear-gradient(135deg, rgba(229,193,88,0.14), rgba(12,18,31,0.9)); border: 1px solid var(--gold-border); }
+  .ev-ticket-count { font-size: 12.5px; font-weight: 900; color: #f6e7b0; white-space: nowrap; }
+  .ev-ticket-count b { font-size: 16px; color: var(--gold-strong); margin: 0 2px; }
+  .ev-test-ticket-btn { padding: 7px 10px; border-radius: 9px; border: 1px dashed var(--gold-border); background: rgba(229,193,88,0.08); color: var(--gold-strong); font-size: 10.5px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+  .ev-wheel-wrap { position: relative; width: min(270px, 78vw); margin: 6px auto 2px; aspect-ratio: 1 / 1; }
+  .ev-wheel-pointer { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); z-index: 3; width: 0; height: 0; border-left: 10px solid transparent; border-right: 10px solid transparent; border-top: 18px solid #f6d878; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6)); }
+  .ev-wheel-hub { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f6e7b0, #b98a1e 70%, #7a5a10); border: 2px solid #f6d878; box-shadow: 0 3px 12px rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; font-size: 17px; z-index: 2; }
+  .ev-wheel-svg { width: 100%; height: 100%; display: block; transition: transform 3.8s cubic-bezier(0.16, 0.82, 0.2, 1); will-change: transform; filter: drop-shadow(0 8px 22px rgba(0,0,0,0.45)); }
+  .ev-spin-btn { width: 100%; padding: 12px; border-radius: 12px; border: 1px solid var(--gold-border); background: linear-gradient(120deg, #8a6a1a 0%, #d4af37 45%, #f6d878 100%); color: #1a1305; font-size: 13.5px; font-weight: 900; cursor: pointer; letter-spacing: -0.2px; }
+  .ev-spin-btn:disabled { opacity: 0.5; cursor: default; }
+  .ev-spin-result { margin-top: 8px; padding: 11px 12px; border-radius: 11px; text-align: center; font-size: 13px; font-weight: 900; color: #1a1305; background: linear-gradient(120deg, #f6d878, #d4af37); border: 1px solid #f6d878; animation: evResultPop .45s cubic-bezier(.2,1.4,.4,1); }
+  .ev-spin-result[hidden] { display: none !important; }
+  @keyframes evResultPop { 0% { transform: scale(.86); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+  .ev-mission-step { display: flex; align-items: center; gap: 9px; padding: 9px 10px; border-radius: 11px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); margin-bottom: 6px; }
+  .ev-mission-step.done { border-color: rgba(16,185,129,0.4); background: rgba(16,185,129,0.08); }
+  .ev-stamp { flex: 0 0 auto; width: 26px; height: 26px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 12.5px; font-weight: 900; border: 1.5px dashed var(--border); color: var(--muted); background: rgba(0,0,0,0.2); }
+  .ev-mission-step.done .ev-stamp { border-style: solid; border-color: var(--gold-border); color: #1a1305; background: linear-gradient(135deg, #f6d878, #d4af37); }
+  .ev-mission-lbl { font-size: 12px; font-weight: 800; color: var(--text); word-break: keep-all; }
+  .ev-mission-hint { margin-left: auto; font-size: 10px; font-weight: 800; color: var(--muted); white-space: nowrap; }
+  .ev-mission-step.done .ev-mission-hint { color: var(--gold-strong); }
+  .ev-progress { height: 10px; border-radius: 999px; background: rgba(255,255,255,0.06); border: 1px solid var(--border); overflow: hidden; margin-top: 8px; }
+  .ev-progress-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #b98a1e, #f6d878 60%, #ffe9a8); transition: width .6s cubic-bezier(.22,.9,.28,1); }
+  .ev-progress-txt { margin-top: 5px; font-size: 10.5px; font-weight: 800; color: var(--gold-strong); text-align: right; }
+  .ev-admin-row { display: flex; flex-direction: column; gap: 5px; padding: 9px 10px; border-radius: 11px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); margin-bottom: 6px; }
+  .ev-admin-top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .ev-admin-uid { font-size: 11px; font-weight: 800; color: #e8edf5; }
+  .ev-admin-name { font-size: 11px; font-weight: 800; color: var(--gold-strong); }
+  .ev-admin-staff { font-size: 10px; font-weight: 800; color: var(--muted); padding: 1px 6px; border-radius: 6px; border: 1px solid var(--border); }
+  .ev-admin-detail { font-size: 11.5px; color: var(--text); line-height: 1.5; word-break: keep-all; overflow-wrap: anywhere; }
+  .ev-admin-foot { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .ev-admin-kind { font-size: 10px; font-weight: 800; color: var(--muted); }
+  .ev-paid-btn { padding: 4px 9px; border-radius: 8px; border: 1px solid var(--border); background: rgba(255,255,255,0.03); color: var(--muted); font-size: 10px; font-weight: 800; cursor: pointer; white-space: nowrap; }
+  .ev-paid-btn.paid { border-color: rgba(16,185,129,0.45); background: rgba(16,185,129,0.14); color: #6ee7b7; }
+  .ev-sample-badge { font-size: 9px; font-weight: 800; padding: 1px 6px; border-radius: 999px; border: 1px solid var(--border); color: var(--muted); background: rgba(255,255,255,0.04); white-space: nowrap; }
+  .ev-foot-note { font-size: 10px; color: var(--muted); line-height: 1.5; text-align: center; margin-top: 2px; word-break: keep-all; }
+  .ev-toast { margin-top: 6px; padding: 8px 10px; border-radius: 9px; font-size: 11px; font-weight: 800; text-align: center; background: rgba(255,255,255,0.04); border: 1px solid var(--border); color: var(--muted); word-break: keep-all; }
+  .ev-toast[hidden] { display: none !important; }
+  .ev-toast.ok { background: rgba(16,185,129,0.12); border-color: rgba(16,185,129,0.4); color: #6ee7b7; }
+  .ev-toast.err { background: rgba(244,63,94,0.12); border-color: rgba(244,63,94,0.4); color: #fda4af; }
+  .ev-empty { font-size: 11px; color: var(--muted); text-align: center; padding: 8px; }
 </style>
 </head>
 <body>
@@ -875,6 +964,7 @@
       <button class="gear-btn" id="pushBtn" onclick="openPushModal()" title="백그라운드 타점 알림" style="font-size:11px; padding:5px 8px; width:auto; display:none; border-color:var(--gold-border); color:var(--gold-strong);">🔔 알림</button>
       <button class="gear-btn" id="masterInboxBtn" onclick="openMasterInbox()" title="사서함 (알림 내역)" style="position:relative; font-size:11px; padding:5px 8px; width:auto; display:none; border-color:var(--gold-border); color:var(--gold-strong);">📬<span class="mi-btn-label"> 사서함</span><i class="mi-badge" id="masterInboxBadge" hidden>!</i></button>
       <button class="gear-btn" id="masterDiagBtn" onclick="openMasterDiag()" title="종목진단 및 분석" style="position:relative; font-size:11px; padding:5px 8px; width:auto; display:none; border-color:var(--gold-border); color:var(--gold-strong);">📊<span class="mi-btn-label"> 종목진단</span><i class="mi-badge" id="masterDiagBadge" hidden>!</i></button>
+      <button class="gear-btn" id="masterEventBtn" onclick="openMasterEvent()" title="이벤트 (마스터 전용)" style="position:relative; font-size:11px; padding:5px 8px; width:auto; display:none; border-color:var(--gold-border); color:var(--gold-strong);">🎁<span class="mi-btn-label"> 이벤트</span></button>
       <button class="gear-btn" id="installBtn" onclick="openInstallModal()" title="바탕화면 앱 추가" style="font-size:11px; padding:5px 8px; width:auto; display:none;">📲 앱 추가</button>
       <span class="pill-uid" id="uidPill">STAFF</span>
       <button class="gear-btn" id="gearBtn" onclick="openStaffModal()" title="팀장 관리자" style="display:none;">⚙️</button>
@@ -1534,6 +1624,124 @@
         <button class="mini-btn" id="mdSeenAllBtn" onclick="mdMarkAllSeen()">모두 확인</button>
       </div>
       <div id="mdList" class="mi-list"><div class="radar-empty">진단 내역을 불러오는 중...</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ===== 마스터 전용 이벤트 모달 (🎁 오늘의 맞히기 · 행운의 룰렛 · 주간 미션 · 지급 관리 미리보기) ===== -->
+<div class="modal-bg" id="masterEventModal" onclick="if(event.target===this)closeMasterEvent()">
+  <div class="modal" style="max-width:430px; max-height:92vh; overflow-y:auto;">
+    <div class="ev-head">
+      <button class="btn-soft" onclick="closeMasterEvent()" style="width:auto; white-space:nowrap; padding:6px 10px; font-size:11px;">← 돌아가기</button>
+      <div class="ev-head-title">🎁 이벤트</div>
+      <button class="btn-soft" onclick="closeMasterEvent()" style="width:auto; white-space:nowrap; padding:6px 10px; font-size:11px;">✕ 닫기</button>
+    </div>
+    <div class="ev-tabs" id="evTabs">
+      <button class="ev-tab active" id="evTab-predict" onclick="switchEventTab('predict')">오늘의 맞히기</button>
+      <button class="ev-tab" id="evTab-roulette" onclick="switchEventTab('roulette')">행운의 룰렛</button>
+      <button class="ev-tab" id="evTab-mission" onclick="switchEventTab('mission')">주간 미션</button>
+      <button class="ev-tab" id="evTab-admin" onclick="switchEventTab('admin')">지급 관리</button>
+    </div>
+
+    <!-- Tab 1: 오늘의 맞히기 -->
+    <div class="ev-panel" id="evPanel-predict">
+      <div class="ev-card">
+        <div class="ev-card-hd">
+          <div class="ev-card-title">오늘의 맞히기 <span style="font-weight:700; color:var(--muted); font-size:10px;">· KST 하루 1회</span></div>
+          <span class="ev-chip" id="evDayChip">--</span>
+        </div>
+        <div class="ev-assets" id="evAssets">
+          <button class="ev-asset active" id="evAsset-btc" onclick="selectEventAsset('btc')">비트코인</button>
+          <button class="ev-asset" id="evAsset-ndx100" onclick="selectEventAsset('ndx100')">나스닥100</button>
+        </div>
+        <div class="ev-votes">
+          <button class="ev-vote up" id="evVoteUp" onclick="submitEventVote('up')">▲ 상승</button>
+          <button class="ev-vote down" id="evVoteDown" onclick="submitEventVote('down')">▼ 하락</button>
+        </div>
+        <div class="ev-toast" id="evVoteMsg" hidden></div>
+        <div class="ev-sent">
+          <div class="ev-sent-hd">
+            <span style="color:var(--muted);">실시간 투표 반응</span>
+            <span class="ev-chip muted" id="evSampleChip">시연 데이터 포함</span>
+          </div>
+          <div class="ev-sent-hd" style="margin-bottom:4px;">
+            <span class="ev-sent-pct" id="evSentPct"><span class="up">상승 --%</span> · <span class="down">하락 --%</span></span>
+            <span style="font-size:10px; color:var(--muted); font-weight:700;" id="evSentMeta"></span>
+          </div>
+          <div class="ev-sent-track" aria-hidden="true">
+            <div class="ev-sent-up" id="evSentUp" style="width:50%"></div>
+            <div class="ev-sent-down" id="evSentDown" style="width:50%"></div>
+          </div>
+        </div>
+      </div>
+      <div class="ev-card gold">
+        <div class="ev-card-hd">
+          <div class="ev-card-title">🔥 연승 불꽃</div>
+          <span class="ev-streak-badge" id="evStreakBadge">현재 0연승</span>
+        </div>
+        <div style="font-size:10.5px; color:var(--muted); line-height:1.5; word-break:keep-all;">오늘 예측에 참여하면 연승이 이어지고 티켓 1장이 쌓입니다.</div>
+      </div>
+      <div class="ev-card">
+        <div class="ev-card-hd">
+          <div class="ev-card-title">주간 예측 왕 TOP 3</div>
+          <span class="ev-chip muted">시안 예시</span>
+        </div>
+        <div class="ev-top3" id="evWeeklyTop"></div>
+      </div>
+      <div class="ev-foot-note">※ 마스터 전용 테스트 미리보기 · 투자 참고용이며 수익을 보장하지 않습니다.</div>
+    </div>
+
+    <!-- Tab 2: 행운의 룰렛 -->
+    <div class="ev-panel" id="evPanel-roulette" hidden>
+      <div class="ev-ticket-bar">
+        <div class="ev-ticket-count">보유 티켓 <b id="evTicketCount">0</b>장</div>
+        <button class="ev-test-ticket-btn" id="evTestTicketBtn" onclick="addEventTestTicket()">테스트 티켓 +1</button>
+      </div>
+      <div class="ev-card gold">
+        <div class="ev-wheel-wrap">
+          <div class="ev-wheel-pointer"></div>
+          <div class="ev-wheel-hub">🎁</div>
+          <svg class="ev-wheel-svg" id="evWheelSvg" viewBox="0 0 300 300" aria-label="행운의 룰렛"></svg>
+        </div>
+        <button class="ev-spin-btn" id="evSpinBtn" onclick="spinEventWheel()">🎲 룰렛 돌리기 (티켓 1장)</button>
+        <div class="ev-spin-result" id="evSpinResult" hidden></div>
+        <div class="ev-toast" id="evSpinMsg" hidden></div>
+      </div>
+      <div class="ev-card">
+        <div class="ev-card-hd">
+          <div class="ev-card-title">최근 당첨 내역</div>
+          <span class="ev-chip muted" id="evSpinCountChip">0회</span>
+        </div>
+        <div id="evSpinHistory"><div class="ev-empty">아직 룰렛을 돌리지 않았습니다.</div></div>
+      </div>
+      <div class="ev-foot-note">※ 티켓은 오늘 예측 참여로 1장 적립 · 마스터 테스트용 티켓으로 미리 체험할 수 있습니다.</div>
+    </div>
+
+    <!-- Tab 3: 주간 미션 -->
+    <div class="ev-panel" id="evPanel-mission" hidden>
+      <div class="ev-card gold">
+        <div class="ev-card-hd">
+          <div class="ev-card-title">주간 미션 · 3단계 스탬프</div>
+          <span class="ev-chip" id="evMissionDoneChip">0/3 완료</span>
+        </div>
+        <div id="evMissionSteps"></div>
+        <div class="ev-progress"><div class="ev-progress-fill" id="evMissionFill" style="width:0%"></div></div>
+        <div class="ev-progress-txt" id="evMissionPct">0%</div>
+      </div>
+      <div class="ev-foot-note">※ 1단계는 오늘의 맞히기에 참여하면 자동으로 스탬프가 찍힙니다.</div>
+    </div>
+
+    <!-- Tab 4: 지급 관리 (미리보기) -->
+    <div class="ev-panel" id="evPanel-admin" hidden>
+      <div class="ev-card">
+        <div class="ev-card-hd">
+          <div class="ev-card-title">지급 관리 (미리보기)</div>
+          <span class="ev-chip muted">샘플 예시 포함</span>
+        </div>
+        <div class="ev-toast" style="margin-top:0; margin-bottom:8px; text-align:left;">고객에게 정식 오픈하면 아래처럼 <b>uid · 이름 · 담당 팀장 · 참여·당첨 내용 · 지급 완료</b>를 한 화면에서 관리합니다. 지금은 마스터 테스트 참여 내역 + <b>샘플 예시</b> 행으로 미리 보여 드립니다.</div>
+        <div id="evAdminRows"></div>
+      </div>
+      <div class="ev-foot-note">※ 모든 행은 마스터 전용 테스트 데이터이며 실제 고객 정보가 아닙니다.</div>
     </div>
   </div>
 </div>
@@ -4175,6 +4383,13 @@ function syncMasterRadarLock() {
       refreshMasterDiag();
     }
   }
+  /* 마스터 전용 이벤트(🎁): 마스터 로그인(role=master, !uid, !preview)일 때만 노출 · 그 외 100% 숨김 */
+  const evBtn0 = document.getElementById('masterEventBtn');
+  const canEvent = canUseMasterEvent();
+  if (evBtn0) {
+    evBtn0.style.display = canEvent ? 'inline-flex' : 'none';
+    if (!canEvent) closeMasterEvent();
+  }
   const tabs = document.getElementById('masterCatTabs');
   const view = document.getElementById('masterRadarView');
   const fut = document.getElementById('futuresView');
@@ -5722,6 +5937,394 @@ setInterval(() => { if (canUseDiagBtn()) refreshMasterDiag(); }, 60000);
 document.addEventListener('visibilitychange', function() {
   if (!document.hidden && canUseDiagBtn()) refreshMasterDiag();
 });
+
+/* ======================================================================
+   MASTER-ONLY 이벤트(🎁): 오늘의 맞히기 · 행운의 룰렛 · 주간 미션 · 지급 관리(미리보기)
+   - 100% 마스터 전용: canUseMasterEvent() = isMasterRadarAllowed() && !state.uid && !isPreviewMode()
+   - 고객(?uid=)·직원(role='staff')·미리보기(?preview=)에는 버튼·모달 100% 비노출 + API 401
+   - 서버 API: api/master/event/{state|predict|test-ticket|spin|claim-toggle} (전부 X-Master-Pin 필수)
+   ====================================================================== */
+const EV_TABS = ['predict', 'roulette', 'mission', 'admin'];
+const EV_SLICE_LABELS = ['종목 진단 +1회', 'VIP 1일 체험', '보너스 스핀', '특별 혜택', '소액 리워드', '연승 부스터'];
+const masterEventState = { tab: 'predict', asset: 'btc', data: null, spinning: false, wheelBuilt: false, wheelRot: 0 };
+
+function canUseMasterEvent() {
+  return isMasterRadarAllowed() && !state.uid && !isPreviewMode();
+}
+
+function evEsc(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function evAssetLabel(asset) {
+  const list = (masterEventState.data && masterEventState.data.assets) || [];
+  for (let i = 0; i < list.length; i++) { if (list[i].key === asset) return list[i].label; }
+  return asset === 'ndx100' ? '나스닥100' : '비트코인';
+}
+
+async function evApi(path, opts) {
+  const o = opts || {};
+  const headers = { 'X-Master-Pin': state.passcode || '' };
+  if (o.body) headers['Content-Type'] = 'application/json';
+  return fetch('api/master/event/' + path, {
+    method: o.method || 'GET',
+    headers: headers,
+    body: o.body ? JSON.stringify(o.body) : undefined
+  });
+}
+
+function evShowToast(id, kind, text) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (!text) { el.hidden = true; el.textContent = ''; return; }
+  el.hidden = false;
+  el.className = 'ev-toast ' + (kind || '');
+  el.textContent = text;
+}
+
+function openMasterEvent() {
+  if (!canUseMasterEvent()) { syncMasterRadarLock(); return; }
+  const m = document.getElementById('masterEventModal');
+  if (m) m.classList.add('show');
+  masterEventState.tab = 'predict';
+  switchEventTab('predict');
+  loadMasterEventState(true);
+}
+
+function closeMasterEvent() {
+  const m = document.getElementById('masterEventModal');
+  if (m) m.classList.remove('show');
+}
+
+function switchEventTab(tab) {
+  if (!canUseMasterEvent()) { syncMasterRadarLock(); return; }
+  const t = EV_TABS.indexOf(tab) >= 0 ? tab : 'predict';
+  masterEventState.tab = t;
+  for (let i = 0; i < EV_TABS.length; i++) {
+    const x = EV_TABS[i];
+    const b = document.getElementById('evTab-' + x);
+    const p = document.getElementById('evPanel-' + x);
+    if (b) b.classList.toggle('active', x === t);
+    if (p) p.hidden = x !== t;
+  }
+  if (t === 'roulette') evRenderWheel();
+  if (masterEventState.data) evApplyState(masterEventState.data);
+}
+
+function selectEventAsset(asset) {
+  masterEventState.asset = asset === 'ndx100' ? 'ndx100' : 'btc';
+  evRenderAssetUI();
+}
+
+async function loadMasterEventState(showErr) {
+  if (!canUseMasterEvent()) return;
+  try {
+    const res = await evApi('state');
+    if (res.status === 401 || res.status === 403) { syncMasterRadarLock(); return; }
+    const d = await res.json();
+    if (d && d.ok) evApplyState(d);
+  } catch (e) {
+    if (showErr) evShowToast('evVoteMsg', 'err', '⚠️ 이벤트 데이터를 불러오지 못했습니다.');
+  }
+}
+
+function evApplyState(d) {
+  if (!d || !d.ok) return;
+  masterEventState.data = d;
+  const dc = document.getElementById('evDayChip');
+  if (dc) dc.textContent = String(d.dayKst || '').slice(5).replace('-', '.') + ' KST';
+  evRenderAssetUI();
+  evRenderTickets();
+  evRenderStreakAndTop();
+  evRenderMission();
+  evRenderAdmin();
+  evRenderSpinHistory();
+  evRenderWheel();
+}
+
+function evRenderAssetUI() {
+  const d = masterEventState.data;
+  if (!d) return;
+  const asset = masterEventState.asset;
+  ['btc', 'ndx100'].forEach(a => {
+    const b = document.getElementById('evAsset-' + a);
+    if (b) b.classList.toggle('active', a === asset);
+  });
+  const picked = (d.predictions && d.predictions[asset]) || null;
+  const up = document.getElementById('evVoteUp');
+  const dn = document.getElementById('evVoteDown');
+  if (up) {
+    up.disabled = !!picked || masterEventState.spinning;
+    up.classList.toggle('picked', picked === 'up');
+  }
+  if (dn) {
+    dn.disabled = !!picked || masterEventState.spinning;
+    dn.classList.toggle('picked', picked === 'down');
+  }
+  const s = (d.sentiment && d.sentiment[asset]) || { upPct: 50, downPct: 50, totalVotes: 0, realVotes: 0, sampleVotes: 0 };
+  const pct = document.getElementById('evSentPct');
+  if (pct) pct.innerHTML = '<span class="up">상승 ' + Number(s.upPct) + '%</span> · <span class="down">하락 ' + Number(s.downPct) + '%</span>';
+  const upBar = document.getElementById('evSentUp');
+  const dnBar = document.getElementById('evSentDown');
+  if (upBar) upBar.style.width = Number(s.upPct) + '%';
+  if (dnBar) dnBar.style.width = Number(s.downPct) + '%';
+  const meta = document.getElementById('evSentMeta');
+  if (meta) meta.textContent = '참여 ' + Number(s.realVotes || 0) + '표 · 시연 ' + Number(s.sampleVotes || 0) + '표';
+  const chip = document.getElementById('evSampleChip');
+  if (chip) chip.textContent = d.sampleLabel || '시연 데이터 포함';
+}
+
+function evRenderTickets() {
+  const d = masterEventState.data;
+  if (!d) return;
+  const n = Number((d.tickets && d.tickets.balance) || 0);
+  const el = document.getElementById('evTicketCount');
+  if (el) el.textContent = String(n);
+  const btn = document.getElementById('evSpinBtn');
+  if (btn) {
+    btn.disabled = n <= 0 || masterEventState.spinning;
+    btn.textContent = masterEventState.spinning ? '🎲 룰렛 돌아가는 중...' : '🎲 룰렛 돌리기 (티켓 1장)';
+  }
+}
+
+function evRenderStreakAndTop() {
+  const d = masterEventState.data;
+  if (!d) return;
+  const n = Number(d.streak || 0);
+  const badge = document.getElementById('evStreakBadge');
+  if (badge) {
+    badge.textContent = '🔥 현재 ' + n + '연승';
+    badge.classList.toggle('fire', n > 0);
+  }
+  const box = document.getElementById('evWeeklyTop');
+  if (box) {
+    box.innerHTML = (d.weeklyTop || []).map(t =>
+      '<div class="ev-top3-row"><span class="ev-top3-rank">' + Number(t.rank) + '</span>' +
+      '<span class="ev-top3-name">' + evEsc(t.name) + '</span>' +
+      '<span class="ev-top3-streak">🔥 ' + Number(t.streak) + '연승</span></div>'
+    ).join('') || '<div class="ev-empty">표시할 순위가 없습니다.</div>';
+  }
+}
+
+function evRenderMission() {
+  const d = masterEventState.data;
+  if (!d) return;
+  const m = d.mission || { steps: [], doneCount: 0, progressPct: 0 };
+  const box = document.getElementById('evMissionSteps');
+  if (box) {
+    box.innerHTML = (m.steps || []).map(s =>
+      '<div class="ev-mission-step' + (s.done ? ' done' : '') + '">' +
+      '<span class="ev-stamp">' + (s.done ? '✓' : String(s.idx)) + '</span>' +
+      '<span class="ev-mission-lbl">' + evEsc(s.label) + '</span>' +
+      '<span class="ev-mission-hint">' + evEsc(s.hint || '') + '</span></div>'
+    ).join('');
+  }
+  const pct = Math.max(0, Math.min(100, Number(m.progressPct || 0)));
+  const fill = document.getElementById('evMissionFill');
+  if (fill) fill.style.width = pct + '%';
+  const pctEl = document.getElementById('evMissionPct');
+  if (pctEl) pctEl.textContent = pct + '%';
+  const chip = document.getElementById('evMissionDoneChip');
+  if (chip) chip.textContent = Number(m.doneCount || 0) + '/3 완료';
+}
+
+function evRenderAdmin() {
+  const d = masterEventState.data;
+  if (!d) return;
+  const box = document.getElementById('evAdminRows');
+  if (!box) return;
+  const rows = d.adminRows || [];
+  box.innerHTML = rows.map(r =>
+    '<div class="ev-admin-row">' +
+      '<div class="ev-admin-top">' +
+        '<span class="ev-admin-uid">' + evEsc(r.uid) + '</span>' +
+        '<span class="ev-admin-name">' + evEsc(r.name) + '</span>' +
+        '<span class="ev-admin-staff">' + evEsc(r.staff) + '</span>' +
+        (r.sample ? '<span class="ev-sample-badge">샘플 예시</span>' : '') +
+      '</div>' +
+      '<div class="ev-admin-detail">' + evEsc(r.detail) + '</div>' +
+      '<div class="ev-admin-foot">' +
+        '<span class="ev-admin-kind">' + evEsc(r.kind) + '</span>' +
+        '<button class="ev-paid-btn' + (r.paid ? ' paid' : '') + '" onclick="toggleEventClaim(\'' + evEsc(r.key) + '\', ' + (r.paid ? 'true' : 'false') + ')">' +
+          (r.paid ? '✓ 지급 완료' : '지급 대기 · 완료 처리') +
+        '</button>' +
+      '</div>' +
+    '</div>'
+  ).join('') || '<div class="ev-empty">표시할 내역이 없습니다.</div>';
+}
+
+function evRenderSpinHistory() {
+  const d = masterEventState.data;
+  if (!d) return;
+  const box = document.getElementById('evSpinHistory');
+  const chip = document.getElementById('evSpinCountChip');
+  const spins = d.spins || [];
+  if (chip) chip.textContent = spins.length + '회';
+  if (!box) return;
+  if (!spins.length) {
+    box.innerHTML = '<div class="ev-empty">아직 룰렛을 돌리지 않았습니다.</div>';
+    return;
+  }
+  box.innerHTML = spins.map(s =>
+    '<div class="ev-top3-row"><span class="ev-top3-rank">🎁</span>' +
+    '<span class="ev-top3-name">' + evEsc(s.prize) + '</span>' +
+    '<span class="ev-top3-streak">' + evEsc(String(s.dayKst || '').slice(5).replace('-', '.')) + '</span></div>'
+  ).join('');
+}
+
+function evRenderWheel() {
+  const svg = document.getElementById('evWheelSvg');
+  if (!svg) return;
+  if (!masterEventState.wheelBuilt) {
+    const hasSlices = masterEventState.data && masterEventState.data.slices && masterEventState.data.slices.length;
+    const labels = hasSlices ? masterEventState.data.slices.map(s => s.label) : EV_SLICE_LABELS;
+    const cx = 150, cy = 150, r = 140;
+    let out = '<circle cx="150" cy="150" r="140" fill="#0d1424" stroke="rgba(246,216,120,0.85)" stroke-width="3"/>';
+    for (let i = 0; i < 6; i++) {
+      const a0 = (-90 + i * 60) * Math.PI / 180;
+      const a1 = (-90 + (i + 1) * 60) * Math.PI / 180;
+      const x0 = cx + r * Math.cos(a0), y0 = cy + r * Math.sin(a0);
+      const x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+      const fill = i % 2 === 0 ? '#1a2742' : '#101a2e';
+      out += '<path d="M ' + cx + ' ' + cy + ' L ' + x0.toFixed(1) + ' ' + y0.toFixed(1) +
+        ' A ' + r + ' ' + r + ' 0 0 1 ' + x1.toFixed(1) + ' ' + y1.toFixed(1) +
+        ' Z" fill="' + fill + '" stroke="rgba(229,193,88,0.5)" stroke-width="1.4"/>';
+      const mid = -90 + i * 60 + 30;
+      const rad = mid * Math.PI / 180;
+      const left = Math.cos(rad) < -0.01;
+      const deg = left ? mid + 180 : mid;
+      const tx = left ? cx - 88 : cx + 88;
+      out += '<text x="' + tx + '" y="' + cy + '" transform="rotate(' + deg + ' ' + cx + ' ' + cy + ')" ' +
+        'text-anchor="middle" dominant-baseline="middle" fill="#f6e7b0" font-size="10.5" font-weight="800" ' +
+        'font-family="Noto Sans KR, sans-serif">' + evEsc(labels[i] || '') + '</text>';
+    }
+    out += '<circle cx="150" cy="150" r="18" fill="#0d1424" stroke="rgba(246,216,120,0.6)" stroke-width="1.5"/>';
+    svg.innerHTML = out;
+    svg.style.transform = 'rotate(' + masterEventState.wheelRot + 'deg)';
+    masterEventState.wheelBuilt = true;
+  }
+  evRenderTickets();
+}
+
+async function submitEventVote(pick) {
+  if (!canUseMasterEvent()) { syncMasterRadarLock(); return; }
+  if (masterEventState.spinning) return;
+  const asset = masterEventState.asset || 'btc';
+  const cur = masterEventState.data;
+  if (cur && cur.predictions && cur.predictions[asset]) {
+    evShowToast('evVoteMsg', 'err', '이미 오늘 ' + evAssetLabel(asset) + ' 예측에 참여했습니다.');
+    return;
+  }
+  const up = document.getElementById('evVoteUp');
+  const dn = document.getElementById('evVoteDown');
+  if (up) up.disabled = true;
+  if (dn) dn.disabled = true;
+  try {
+    const res = await evApi('predict', { method: 'POST', body: { asset: asset, pick: pick } });
+    if (res.status === 401 || res.status === 403) { syncMasterRadarLock(); return; }
+    const d = await res.json();
+    if (res.status === 409 || (d && d.duplicate)) {
+      if (d) evApplyState(d);
+      evShowToast('evVoteMsg', 'err', '⚠️ ' + ((d && d.error) || '이미 오늘 예측에 참여했습니다.'));
+      return;
+    }
+    if (d && d.ok) {
+      evApplyState(d);
+      let msg = '✅ ' + evAssetLabel(asset) + ' ' + (pick === 'up' ? '▲ 상승' : '▼ 하락') + ' 선택 완료!';
+      if (d.ticketGranted) msg += ' · 🎟️ 티켓 1장 적립';
+      evShowToast('evVoteMsg', 'ok', msg);
+    } else {
+      evShowToast('evVoteMsg', 'err', '⚠️ ' + ((d && d.error) || '예측을 저장하지 못했습니다.'));
+      evRenderAssetUI();
+    }
+  } catch (e) {
+    evShowToast('evVoteMsg', 'err', '⚠️ 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+    evRenderAssetUI();
+  }
+}
+
+async function addEventTestTicket() {
+  if (!canUseMasterEvent()) { syncMasterRadarLock(); return; }
+  try {
+    const res = await evApi('test-ticket', { method: 'POST', body: {} });
+    if (res.status === 401 || res.status === 403) { syncMasterRadarLock(); return; }
+    const d = await res.json();
+    if (d && d.ok) {
+      evApplyState(d);
+      evShowToast('evSpinMsg', 'ok', '✅ 테스트 티켓 1장이 추가되었습니다. (보유 ' + Number(d.tickets.balance) + '장)');
+    } else {
+      evShowToast('evSpinMsg', 'err', '⚠️ ' + ((d && d.error) || '테스트 티켓을 추가하지 못했습니다.'));
+    }
+  } catch (e) {
+    evShowToast('evSpinMsg', 'err', '⚠️ 서버에 연결하지 못했습니다.');
+  }
+}
+
+async function spinEventWheel() {
+  if (!canUseMasterEvent()) { syncMasterRadarLock(); return; }
+  if (masterEventState.spinning) return;
+  const d0 = masterEventState.data || {};
+  if (!d0.tickets || Number(d0.tickets.balance) <= 0) {
+    evShowToast('evSpinMsg', 'err', '보유 티켓이 없습니다. 오늘 예측에 참여하거나 테스트 티켓을 받아 주세요.');
+    return;
+  }
+  evShowToast('evSpinMsg', '', '');
+  const rr = document.getElementById('evSpinResult');
+  if (rr) rr.hidden = true;
+  try {
+    const res = await evApi('spin', { method: 'POST', body: {} });
+    if (res.status === 401 || res.status === 403) { syncMasterRadarLock(); return; }
+    const d = await res.json();
+    if (!d || !d.ok) {
+      if (d) evApplyState(d);
+      evShowToast('evSpinMsg', 'err', '⚠️ ' + ((d && d.error) || '룰렛을 돌리지 못했습니다.'));
+      evRenderTickets();
+      return;
+    }
+    masterEventState.spinning = true;
+    evApplyState(d);
+    const idx = Number(d.sliceIdx);
+    const targetMod = ((330 - idx * 60) % 360 + 360) % 360;
+    const cur = Number(masterEventState.wheelRot) || 0;
+    const curMod = ((cur % 360) + 360) % 360;
+    let delta = (targetMod - curMod + 360) % 360;
+    if (delta < 45) delta += 360;
+    const next = cur + 360 * 5 + delta;
+    masterEventState.wheelRot = next;
+    const svg = document.getElementById('evWheelSvg');
+    if (svg) svg.style.transform = 'rotate(' + next + 'deg)';
+    setTimeout(() => {
+      masterEventState.spinning = false;
+      evRenderTickets();
+      evRenderAssetUI();
+      const r = document.getElementById('evSpinResult');
+      if (r) {
+        r.hidden = false;
+        r.innerHTML = '🎉 당첨! <span style="font-weight:900;">' + evEsc(d.prize || '') + '</span>' + (d.bonusSpin ? ' · 티켓 1장 반환' : '');
+      }
+      evRenderSpinHistory();
+    }, 3900);
+  } catch (e) {
+    evShowToast('evSpinMsg', 'err', '⚠️ 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+    evRenderTickets();
+  }
+}
+
+async function toggleEventClaim(key, curPaid) {
+  if (!canUseMasterEvent()) { syncMasterRadarLock(); return; }
+  try {
+    const res = await evApi('claim-toggle', { method: 'POST', body: { key: key, paid: !curPaid } });
+    if (res.status === 401 || res.status === 403) { syncMasterRadarLock(); return; }
+    const d = await res.json();
+    if (d && d.ok) {
+      const rows = (masterEventState.data && masterEventState.data.adminRows) || [];
+      for (let i = 0; i < rows.length; i++) {
+        if (rows[i].key === key) rows[i].paid = !!d.paid;
+      }
+      evRenderAdmin();
+    }
+  } catch (e) {}
+}
 
 (async function init() {
   updateTpSlVisBtn();
