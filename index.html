@@ -188,7 +188,14 @@
     flex: 0 0 auto; display: flex; align-items: center; gap: 5px;
     padding: 6px 8px 8px; border-top: 1px solid rgba(255,255,255,0.1); background: rgba(10,15,26,0.99);
   }
-  #chartFsCtrls .btn-soft { flex: 1 1 0; min-height: 40px; padding: 0 6px; font-size: 12px; white-space: nowrap; }
+  #chartFsCtrls .btn-soft { flex: 0 0 auto; min-height: 40px; padding: 0 8px; font-size: 11.5px; white-space: nowrap; }
+  #chartFsCtrls .fs-preset {
+    flex: 1 1 60px; min-width: 0; height: 40px; padding: 0 8px; border-radius: 10px;
+    border: 1px solid var(--gold-border); background: rgba(0,0,0,0.42); color: var(--gold-strong);
+    font-family: inherit; font-size: 11px; font-weight: 800; outline: none; cursor: pointer;
+    text-overflow: ellipsis; white-space: nowrap;
+  }
+  #chartFsCtrls .fs-preset option { background: #0f172a; color: #f8fafc; }
   /* 세로 잠금 상태에서 90° 합성 회전 → 폰 전체를 가로로 사용 */
   #chartFsModal.fs-landscape { padding: 0; overflow: hidden; }
   #chartFsModal.fs-landscape #chartFsInner {
@@ -1594,6 +1601,7 @@
     </div>
     <div id="chartFsBody"></div>
     <div id="chartFsCtrls">
+      <select id="chartFsPreset" class="fs-preset" aria-label="지표 선택" onchange="onChartFsPresetChange(this)"></select>
       <button type="button" class="btn-soft" id="tpSlVisBtnFs" onclick="toggleChartTpSl()">기준선 ON</button>
       <button type="button" class="btn-soft" onclick="zoomChart(-10)">＋ 확대</button>
       <button type="button" class="btn-soft" onclick="zoomChart(12)">－ 축소</button>
@@ -1748,6 +1756,7 @@ function refreshPresetDropdown() {
   if (cps) cps.innerHTML = html;
   if (!all.some(p => p.id === state.preset)) state.preset = all[0].id;
   document.getElementById('presetSelect').value = state.preset;
+  syncChartFsPreset();
 }
 
 function setPlatform(pf, btn) {
@@ -1971,7 +1980,7 @@ function setTf(tf, btn) {
   fetchQuote();
 }
 
-function onPresetChange() { state.preset = document.getElementById('presetSelect').value; recalc(); renderChart(); }
+function onPresetChange() { state.preset = document.getElementById('presetSelect').value; syncChartFsPreset(); recalc(); renderChart(); }
 
 function setTpSlMode(mode) {
   state.tpSlMode = mode;
@@ -2364,6 +2373,30 @@ function resetChartView() {
 let _chartFsOpen = false, _chartFsLandscape = false, _chartFsPushed = false, _chartFsPrevOverflow = '';
 const CHART_FS_TF_LABELS = { '1m': '1분', '5m': '5분', '15m': '15분', '60m': '60분' };
 
+function syncChartFsPreset() {
+  const fsp = document.getElementById('chartFsPreset');
+  if (!fsp) return;
+  const main = document.getElementById('presetSelect');
+  if (main && main.innerHTML !== fsp.innerHTML) fsp.innerHTML = main.innerHTML;
+  fsp.value = state.preset;
+  const sel = fsp.options ? fsp.options[fsp.selectedIndex] : null;
+  if (sel) fsp.title = sel.textContent;
+}
+
+/* 전체화면 안에서 지표(프리셋) 변경 → 본 화면 #presetSelect 와 state.preset 동기화 후 즉시 재렌더 */
+function onChartFsPresetChange(el) {
+  state.preset = el.value;
+  const main = document.getElementById('presetSelect');
+  if (main) main.value = state.preset;
+  const cps = document.getElementById('cfgPreset');
+  if (cps) cps.value = state.preset;
+  recalc();
+  renderChart();
+  requestAnimationFrame(() => { if (_chartFsOpen) renderChart(); });
+  const sel = el.options ? el.options[el.selectedIndex] : null;
+  if (sel) el.title = sel.textContent;
+}
+
 function updateChartFsHeader() {
   const t = document.getElementById('chartFsTitle');
   if (t) {
@@ -2372,6 +2405,7 @@ function updateChartFsHeader() {
   }
   const rb = document.getElementById('chartFsRotBtn');
   if (rb) rb.textContent = _chartFsLandscape ? '세로 보기' : '가로 보기';
+  syncChartFsPreset();
 }
 
 function fitChartFs() {
@@ -2505,6 +2539,8 @@ function renderChart() {
   } else if (chartSvgEl) {
     chartSvgEl.setAttribute('viewBox', '0 0 400 215');
   }
+  /* 라벨(익절·진입·손절)은 화면 픽셀 크기를 일정하게: 가로 모드처럼 가로 확대가 큰 경우 축소해 겹침 방지 */
+  const lblS = (fsOpen && chartSvgEl && chartSvgEl.clientWidth) ? Math.max(0.55, Math.min(1, 400 / chartSvgEl.clientWidth)) : 1;
   const allCandles = q.raw_candles;
   const total = allCandles.length;
   const allowPan = true;
@@ -2695,12 +2731,18 @@ function renderChart() {
 
   if (showLines) {
     const fmt = v => v.toLocaleString(undefined, { minimumFractionDigits: lvl.dec, maximumFractionDigits: lvl.dec });
+    const k = lblS;
+    const tag = (yc, w, h, bg, col, fw, txt) => {
+      const tw = w * k, th = h * k, tx = 396 - tw;
+      const ty = Math.min(Math.max(2, yc - th / 2), Math.max(2, VBH - 2 - th));
+      return `<rect x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" width="${tw.toFixed(1)}" height="${th.toFixed(1)}" rx="${(4 * k).toFixed(1)}" fill="${bg}"/><text x="${(tx + tw / 2).toFixed(1)}" y="${(ty + th / 2 + 3 * k).toFixed(1)}" text-anchor="middle" fill="${col}" font-size="${(8.8 * k).toFixed(1)}" font-weight="${fw}" font-family="JetBrains Mono">${txt}</text>`;
+    };
     svg += `<line x1="0" y1="${yTp}" x2="400" y2="${yTp}" stroke="#10b981" stroke-width="1.4" stroke-dasharray="4 3"/>`;
-    svg += `<rect x="282" y="${Math.max(2, yTp - 9)}" width="114" height="17" rx="4" fill="#10b981"/><text x="339" y="${Math.max(14, yTp + 3)}" text-anchor="middle" fill="#06120e" font-size="8.8" font-weight="800" font-family="JetBrains Mono">익절 ${fmt(lvl.tp)}</text>`;
+    svg += tag(yTp, 114, 17, '#10b981', '#06120e', 800, `익절 ${fmt(lvl.tp)}`);
     svg += `<line x1="0" y1="${yEn}" x2="400" y2="${yEn}" stroke="#94a3b8" stroke-width="1" stroke-dasharray="2 2"/>`;
-    svg += `<rect x="290" y="${yEn - 8}" width="106" height="15" rx="4" fill="#334155"/><text x="343" y="${yEn + 3}" text-anchor="middle" fill="#f8fafc" font-size="8.8" font-weight="700" font-family="JetBrains Mono">진입 ${fmt(lvl.entry)}</text>`;
+    svg += tag(yEn, 106, 15, '#334155', '#f8fafc', 700, `진입 ${fmt(lvl.entry)}`);
     svg += `<line x1="0" y1="${ySl}" x2="400" y2="${ySl}" stroke="#f43f5e" stroke-width="1.4" stroke-dasharray="4 3"/>`;
-    svg += `<rect x="282" y="${Math.min(VBH - 20, ySl - 9)}" width="114" height="17" rx="4" fill="#f43f5e"/><text x="339" y="${Math.min(VBH - 8, ySl + 3)}" text-anchor="middle" fill="#ffffff" font-size="8.8" font-weight="800" font-family="JetBrains Mono">손절 ${fmt(lvl.sl)}</text>`;
+    svg += tag(ySl, 114, 17, '#f43f5e', '#ffffff', 800, `손절 ${fmt(lvl.sl)}`);
   }
   if (chartSvgEl) chartSvgEl.innerHTML = svg;
 }
@@ -2980,6 +3022,7 @@ async function addNewPreset() {
     const cps2 = document.getElementById('cfgPreset');
     if (cps2) cps2.value = d.item.id;
     state.preset = d.item.id;
+    syncChartFsPreset();
     renderChart();
     switchAdminTab('cust');
   }
