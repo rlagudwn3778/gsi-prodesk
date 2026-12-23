@@ -2577,6 +2577,136 @@ def _radar_score(kind, mode, r, sorted_vals):
     return 0.30 * vp + 0.25 * min(r["rng"], 15) / 15.0 + 0.25 * min(r["chg"], 20) / 20.0 + 0.20 * (r["pos"] / 100.0)
 
 
+# ===========================================================================
+# 마스터 전용 안정형 가중치 · S~D 진입 등급 테스트 (2026-12-23)
+# - 기존 _radar_score / 고객·직원·프리뷰 응답은 그대로 유지한다.
+# - stablePreview / entryGrade 는 마스터 인증(/api/master/radar/*) 응답에만 노출하고
+#   _radar_finish 에서 비마스터 응답·캐시 원본에서는 항상 제거한다.
+# ===========================================================================
+RADAR_ENTRY_GRADE_THRESHOLDS = {
+    "kr": {
+        "s_vp": 0.70, "s_pos": 75.0, "s_chg_lo": 0.5, "s_chg_hi": 7.0, "s_rng": 12.0,
+        "a_vp": 0.50, "a_pos": 60.0, "a_chg_hi": 10.0, "a_rng": 14.0,
+        "b_pos": 45.0, "weak_pos": 35.0,
+        "overheat_chg": 15.0, "overheat_rng": 20.0,
+        "stable_chg_cap": 7.0, "stable_rng_max": 20.0,
+    },
+    "coin": {
+        "s_vp": 0.70, "s_pos": 75.0, "s_chg_lo": 0.5, "s_chg_hi": 8.0, "s_rng": 14.0,
+        "a_vp": 0.50, "a_pos": 60.0, "a_chg_hi": 11.0, "a_rng": 16.0,
+        "b_pos": 45.0, "weak_pos": 35.0,
+        "overheat_chg": 18.0, "overheat_rng": 24.0,
+        "stable_chg_cap": 8.0, "stable_rng_max": 24.0,
+    },
+}
+RADAR_GRADE_ORDER = {"S": 0, "A": 1, "B": 2, "C": 3, "D": 4}
+RADAR_GRADE_LABELS = {
+    "S": "초입 매수 기회",
+    "A": "분할 진입 적합",
+    "B": "눌림 대기",
+    "C": "관망",
+    "D": "진입 비추",
+}
+RADAR_STABLE_PROFILE_LABEL = "안정형 테스트 (S~D 등급)"
+RADAR_STABLE_STANDASIDE_MSG = "오늘은 S·A급 없음 (관망일)"
+
+
+def _radar_grade_metrics(row):
+    """등급 계산용 지표 추출 — 원본 row(chg/rng/pos)와 응답 item(chgPct/rangePct/posPct) 둘 다 허용."""
+    chg = row.get("chg")
+    if chg is None:
+        chg = row.get("chgPct")
+    rng = row.get("rng")
+    if rng is None:
+        rng = row.get("rangePct")
+    pos = row.get("pos")
+    if pos is None:
+        pos = row.get("posPct")
+    return float(chg or 0.0), float(rng or 0.0), float(pos or 0.0)
+
+
+def _radar_entry_grade(kind, row, vp):
+    """진입 등급 S/A/B/C/D — 투명한 규칙 기반.
+    S: 고유동성 + 탄탄한 지지 + 과열되지 않은 초입
+    A: 무난한 유동성·지지 + 안정 흐름
+    B: 방향성 양호, 과열은 아님 → 눌림 대기
+    C: 변동성 크거나 추격 위험 → 관망
+    D: 과열 급등·과변동 추격 또는 약한 지지/하락 → 진입 비추
+    """
+    th = RADAR_ENTRY_GRADE_THRESHOLDS.get(kind) or RADAR_ENTRY_GRADE_THRESHOLDS["coin"]
+    vp = float(vp or 0.0)
+    chg, rng, pos = _radar_grade_metrics(row)
+    reason = (
+        f"거래대금 상위 {int(round(vp * 100))}% · 고점 대비 {pos:.0f}% · "
+        f"전일 대비 {chg:+.1f}% · 변동폭 {rng:.1f}%"
+    )
+
+    def pack(grade, comment):
+        return {
+            "grade": grade,
+            "label": RADAR_GRADE_LABELS[grade],
+            "comment": comment,
+            "reason": reason,
+        }
+
+    # D — 하락/과열 급등/과변동/약한 지지
+    if chg <= 0:
+        return pack("D", "하락 흐름 · 진입 비추")
+    if chg >= th["overheat_chg"] or rng >= th["overheat_rng"]:
+        return pack("D", "과열 추격 위험 · 진입 비추")
+    if pos < th["weak_pos"]:
+        return pack("D", "지지 약함 · 진입 비추")
+    # S — 수급·지지 탄탄, 초입 구간
+    if (vp >= th["s_vp"] and pos >= th["s_pos"]
+            and th["s_chg_lo"] <= chg <= th["s_chg_hi"] and rng <= th["s_rng"]):
+        return pack("S", "수급·지지 탄탄, 초입 구간")
+    # A — 흐름 안정, 분할 진입 무난
+    if (vp >= th["a_vp"] and pos >= th["a_pos"]
+            and chg <= th["a_chg_hi"] and rng <= th["a_rng"]):
+        return pack("A", "흐름 안정, 분할 진입 무난")
+    # B — 방향성은 양호하고 과열은 아님 → 눌림 대기
+    if pos >= th["b_pos"] and chg <= th["a_chg_hi"] and rng <= th["a_rng"]:
+        return pack("B", "눌림 대기 권장")
+    # C — 변동성 크거나 추격 위험
+    return pack("C", "관망 권장")
+
+
+def _radar_stable_score(kind, r, sorted_vals):
+    """안정형 가중치 점수(마스터 테스트용) — 기존 _radar_score 와 별도.
+    유동성(vp) 0.35 + 고점 대비 지지(pos) 0.35 + 절제된 상승탄력(chg, 상한 캡) 0.15
+    + 완만한 변동성(1 - rng/max_rng) 0.15 - 과열 페널티.
+    """
+    th = RADAR_ENTRY_GRADE_THRESHOLDS.get(kind) or RADAR_ENTRY_GRADE_THRESHOLDS["coin"]
+    vp = _radar_asc_pct(sorted_vals, r["value"])
+    pos = max(0.0, min(100.0, float(r.get("pos") or 0.0))) / 100.0
+    chg = max(0.0, float(r.get("chg") or 0.0))
+    rng = max(0.0, float(r.get("rng") or 0.0))
+    chg_cap = th["stable_chg_cap"]
+    if chg <= chg_cap:
+        chg_comp = max(0.0, chg) / chg_cap if chg_cap > 0 else 0.0
+    elif chg <= th["a_chg_hi"]:
+        chg_comp = 1.0  # 건전한 상승 구간까지는 만점(상한 캡)
+    elif chg < th["overheat_chg"]:
+        # 추격 구간: 과열 임계값에 가까울수록 상승탄력 가점을 선형 축소
+        span = max(1e-6, th["overheat_chg"] - th["a_chg_hi"])
+        chg_comp = max(0.0, 1.0 - (chg - th["a_chg_hi"]) / span)
+    else:
+        chg_comp = 0.0
+    max_rng = th["stable_rng_max"]
+    calm_comp = 1.0 - min(rng, max_rng) / max_rng if max_rng > 0 else 0.0
+    score = 0.35 * vp + 0.35 * pos + 0.15 * chg_comp + 0.15 * calm_comp
+    # 과열 페널티 — 추격 급등·과변동 종목은 순위에서 밀어낸다
+    over = 0.0
+    if chg > th["overheat_chg"]:
+        over += min(1.0, (chg - th["overheat_chg"]) / (th["overheat_chg"] * 0.5))
+    if rng > th["overheat_rng"]:
+        over += min(1.0, (rng - th["overheat_rng"]) / (th["overheat_rng"] * 0.5))
+    score -= 0.30 * min(1.0, over)
+    if chg <= 0:
+        score -= 0.20
+    return max(0.0, score)
+
+
 def _radar_filter_rows(kind, mode, rows):
     """매수 가능 종목 필터. (통과 rows, 사유별 제외 수 dict) 반환.
     close(장마감 회고) 모드는 필터 미적용 — 당일 실제 마감 상위 구간 그대로 노출.
@@ -2678,69 +2808,125 @@ def _radar_pick_items(kind, mode, rows, universe_label, market_name):
     if not cand:
         return []
     picked = sorted(cand, key=lambda r: _radar_score(kind, mode, r, sorted_vals), reverse=True)[:3]
-    items = []
-    for i, r in enumerate(picked, 1):
-        vol_rank = 1 + sum(1 for x in all_rows if x["value"] > r["value"])
-        vol_pct = max(1, min(100, int(round(vol_rank / float(len(all_rows)) * 100))))
-        # 포착 기준가 → 최고/현재 상승률: 실제 당일 시가(코인은 09:00 KST 기준) 사용, 없으면 전일종가 폴백
-        base = r.get("open") if (r.get("open") and r.get("open") > 0) else None
-        base_label = "09:00 기준" if kind == "coin" else "시가 기준"
-        if base is None:
-            base = r.get("prevClose") if (r.get("prevClose") and r.get("prevClose") > 0) else None
-            base_label = "전일종가 기준" if base is not None else "기준가 없음"
-        gain_now_pct = round((r["price"] - base) / base * 100.0, 2) if base else None
-        gain_peak_pct = round((r["high"] - base) / base * 100.0, 2) if base else None
-        item = {
-            "rank": i,
-            "code": r["code"],
-            "name": r["name"],
-            "market": r.get("marketName") or market_name,
-            "price": round(r["price"], 4),
-            "priceText": _radar_price_text(r["price"]),
-            "highText": _radar_price_text(r["high"]),
-            "lowText": _radar_price_text(r["low"]),
-            "chgPct": round(r["chg"], 2),
-            "openChgPct": round(r["ochg"], 2),
-            "rangePct": round(r["rng"], 2),
-            "posPct": round(r["pos"], 1),
-            "value": r["value"],
-            "valueText": _radar_eok(r["value"]),
-            "volPct": vol_pct,
-            "score": round(_radar_score(kind, mode, r, sorted_vals), 4),
-            "basePrice": round(base, 4) if base else None,
-            "basePriceText": _radar_price_text(base) if base else "-",
-            "baseLabel": base_label,
-            "gainNowPct": gain_now_pct,
-            "gainPeakPct": gain_peak_pct,
-            "peakPrice": round(r["high"], 4),
-            "peakPriceText": _radar_price_text(r["high"]),
-        }
-        # 포착 기준가 기준 상단 목표 구간(+) / 하단 관리선(-) 실제 가격 계산 (수익비 2:1 예시)
-        plan = RADAR_PLAN.get(kind) or RADAR_PLAN["coin"]
-        item["targetPct"] = plan["targetPct"]
-        item["lowerPct"] = plan["lowerPct"]
-        item["rrRatio"] = plan["rrRatio"]
-        if base:
-            t_price = base * (1.0 + plan["targetPct"] / 100.0)
-            l_price = base * (1.0 + plan["lowerPct"] / 100.0)
-            item["targetPrice"] = round(t_price, 4)
-            item["targetPriceText"] = _radar_price_text(t_price)
-            item["lowerPrice"] = round(l_price, 4)
-            item["lowerPriceText"] = _radar_price_text(l_price)
-        else:
-            item["targetPrice"] = None
-            item["targetPriceText"] = "-"
-            item["lowerPrice"] = None
-            item["lowerPriceText"] = "-"
-        # 통일 표기 필드 — 실제 당일 고가(r['high'] / peakPrice) 기준 장중 최고 도달 · 손절 참고선 -5%
-        item.update(_radar_stop_ref_fields(base))
-        item["entryPrice"] = round(base, 4) if base else None
-        item["entryPriceText"] = _radar_price_text(base) if base else "-"
-        item["maxReachPct"] = gain_peak_pct
-        item["maxReachText"] = _radar_reach_text(gain_peak_pct)
-        item["why"] = _radar_why_lines(kind, item, universe_label)
-        items.append(item)
-    return items
+    return [
+        _radar_make_item(kind, mode, r, all_rows, sorted_vals, i, universe_label, market_name)
+        for i, r in enumerate(picked, 1)
+    ]
+
+
+def _radar_make_item(kind, mode, r, all_rows, sorted_vals, rank, universe_label, market_name):
+    """원본 row → 카드용 item dict (기존 _radar_pick_items 응답 형태 그대로)."""
+    vol_rank = 1 + sum(1 for x in all_rows if x["value"] > r["value"])
+    vol_pct = max(1, min(100, int(round(vol_rank / float(len(all_rows)) * 100))))
+    # 포착 기준가 → 최고/현재 상승률: 실제 당일 시가(코인은 09:00 KST 기준) 사용, 없으면 전일종가 폴백
+    base = r.get("open") if (r.get("open") and r.get("open") > 0) else None
+    base_label = "09:00 기준" if kind == "coin" else "시가 기준"
+    if base is None:
+        base = r.get("prevClose") if (r.get("prevClose") and r.get("prevClose") > 0) else None
+        base_label = "전일종가 기준" if base is not None else "기준가 없음"
+    gain_now_pct = round((r["price"] - base) / base * 100.0, 2) if base else None
+    gain_peak_pct = round((r["high"] - base) / base * 100.0, 2) if base else None
+    item = {
+        "rank": rank,
+        "code": r["code"],
+        "name": r["name"],
+        "market": r.get("marketName") or market_name,
+        "price": round(r["price"], 4),
+        "priceText": _radar_price_text(r["price"]),
+        "highText": _radar_price_text(r["high"]),
+        "lowText": _radar_price_text(r["low"]),
+        "chgPct": round(r["chg"], 2),
+        "openChgPct": round(r["ochg"], 2),
+        "rangePct": round(r["rng"], 2),
+        "posPct": round(r["pos"], 1),
+        "value": r["value"],
+        "valueText": _radar_eok(r["value"]),
+        "volPct": vol_pct,
+        "score": round(_radar_score(kind, mode, r, sorted_vals), 4),
+        "_vp": round(_radar_asc_pct(sorted_vals, r["value"]), 4),
+        "basePrice": round(base, 4) if base else None,
+        "basePriceText": _radar_price_text(base) if base else "-",
+        "baseLabel": base_label,
+        "gainNowPct": gain_now_pct,
+        "gainPeakPct": gain_peak_pct,
+        "peakPrice": round(r["high"], 4),
+        "peakPriceText": _radar_price_text(r["high"]),
+    }
+    # 포착 기준가 기준 상단 목표 구간(+) / 하단 관리선(-) 실제 가격 계산 (수익비 2:1 예시)
+    plan = RADAR_PLAN.get(kind) or RADAR_PLAN["coin"]
+    item["targetPct"] = plan["targetPct"]
+    item["lowerPct"] = plan["lowerPct"]
+    item["rrRatio"] = plan["rrRatio"]
+    if base:
+        t_price = base * (1.0 + plan["targetPct"] / 100.0)
+        l_price = base * (1.0 + plan["lowerPct"] / 100.0)
+        item["targetPrice"] = round(t_price, 4)
+        item["targetPriceText"] = _radar_price_text(t_price)
+        item["lowerPrice"] = round(l_price, 4)
+        item["lowerPriceText"] = _radar_price_text(l_price)
+    else:
+        item["targetPrice"] = None
+        item["targetPriceText"] = "-"
+        item["lowerPrice"] = None
+        item["lowerPriceText"] = "-"
+    # 통일 표기 필드 — 실제 당일 고가(r['high'] / peakPrice) 기준 장중 최고 도달 · 손절 참고선 -5%
+    item.update(_radar_stop_ref_fields(base))
+    item["entryPrice"] = round(base, 4) if base else None
+    item["entryPriceText"] = _radar_price_text(base) if base else "-"
+    item["maxReachPct"] = gain_peak_pct
+    item["maxReachText"] = _radar_reach_text(gain_peak_pct)
+    item["why"] = _radar_why_lines(kind, item, universe_label)
+    return item
+
+
+def _radar_build_stable_preview(kind, mode, rows, universe_label, market_name, existing_items):
+    """마스터 전용 안정형 테스트 미리보기 — 안정형 점수순 상위 3종목 + S~D 등급."""
+    if not rows:
+        return None
+    sorted_vals = sorted(r["value"] for r in rows)
+    passed, _filter_counts = _radar_filter_rows(kind, mode, rows)
+    pool = [
+        r for r in passed
+        if (r.get("chg") or 0.0) > 0 and (r.get("value") or 0.0) > 0 and (r.get("price") or 0.0) > 0
+    ]
+    graded = []
+    for r in pool:
+        vp = _radar_asc_pct(sorted_vals, r["value"])
+        g = _radar_entry_grade(kind, r, vp)
+        s = _radar_stable_score(kind, r, sorted_vals)
+        graded.append((r, vp, g, s))
+    # 등급 우선(S→A→B→C→D), 같은 등급 안에서는 안정형 점수순
+    graded.sort(key=lambda t: (RADAR_GRADE_ORDER.get(t[2]["grade"], 9), -t[3]))
+    counts = {"S": 0, "A": 0, "B": 0, "C": 0, "D": 0}
+    for _r, _vp, g, _s in graded:
+        counts[g["grade"]] = counts.get(g["grade"], 0) + 1
+    has_sa = (counts.get("S", 0) + counts.get("A", 0)) > 0
+    top3 = []
+    for i, (r, vp, g, s) in enumerate(graded[:3], 1):
+        it = _radar_make_item(kind, mode, r, rows, sorted_vals, i, universe_label, market_name)
+        it["entryGrade"] = g
+        it["stableScore"] = round(s, 4)
+        top3.append(it)
+    grades_by_symbol = {}
+    for r, _vp, g, _s in graded[:30]:
+        grades_by_symbol[str(r["code"])] = g["grade"]
+    for it in (existing_items or []):
+        code = str(it.get("code") or "")
+        if code and code not in grades_by_symbol:
+            vp = it.get("_vp")
+            if vp is None:
+                vp = _radar_asc_pct(sorted_vals, it.get("value") or 0.0)
+            grades_by_symbol[code] = _radar_entry_grade(kind, it, vp)["grade"]
+    return {
+        "profile": "stable",
+        "label": RADAR_STABLE_PROFILE_LABEL,
+        "standAside": not has_sa,
+        "standAsideMsg": RADAR_STABLE_STANDASIDE_MSG if not has_sa else "",
+        "gradeCounts": counts,
+        "gradesBySymbol": grades_by_symbol,
+        "poolSize": len(graded),
+        "top3": top3,
+    }
 
 
 def _build_coin_radar(mode):
@@ -2806,6 +2992,7 @@ def _build_coin_radar(mode):
     for _k, _v in _pick_counts.items():
         filter_counts[_k] = filter_counts.get(_k, 0) + _v
     items = _radar_pick_items("coin", mode, rows, f"KRW 마켓 {len(rows)}종목", "업비트 KRW")
+    stable_preview = _radar_build_stable_preview("coin", mode, rows, f"KRW 마켓 {len(rows)}종목", "업비트 KRW", items)
     latest_ms = max(r["ts"] for r in rows)
     data_time = _radar_kst_str(datetime.fromtimestamp(latest_ms / 1000.0, KST)) if latest_ms else _radar_kst_str(now)
     return {
@@ -2828,6 +3015,7 @@ def _build_coin_radar(mode):
         "filteredCounts": filter_counts,
         "buyableFilter": _radar_buyable_filter_meta("coin", mode, filter_counts),
         "disclaimer": RADAR_DISCLAIMER,
+        "_stablePreviewInternal": stable_preview,
     }
 
 
@@ -2974,6 +3162,7 @@ def _build_kr_radar(mode):
     for _k, _v in _pick_counts.items():
         filter_counts[_k] = filter_counts.get(_k, 0) + _v
     items = _radar_pick_items("kr", mode, rows, f"KOSPI·KOSDAQ {len(rows)}종목", "KRX")
+    stable_preview = _radar_build_stable_preview("kr", mode, rows, f"KOSPI·KOSDAQ {len(rows)}종목", "KRX", items)
     return {
         "ok": True,
         "kind": "kr",
@@ -2994,6 +3183,7 @@ def _build_kr_radar(mode):
         "filteredCounts": filter_counts,
         "buyableFilter": _radar_buyable_filter_meta("kr", mode, filter_counts),
         "disclaimer": RADAR_DISCLAIMER,
+        "_stablePreviewInternal": stable_preview,
     }
 
 
@@ -3041,9 +3231,32 @@ def _radar_attach_locked(payload, kind):
     return payload
 
 
-def _radar_finish(payload, kind, attach_locked, customer_vip):
+def _radar_finish(payload, kind, attach_locked, customer_vip, master=False):
+    # 캐시 원본을 절대 변형하지 않도록 방어적 복사 후 마스터 전용 필드를 붙인다.
+    payload = copy.deepcopy(payload)
     if attach_locked:
-        payload = _radar_attach_locked(dict(payload), kind)
+        payload = _radar_attach_locked(payload, kind)
+    # 내부용 안정형 미리보기·vp는 원본 응답에서 항상 분리
+    sp = payload.pop("_stablePreviewInternal", None)
+    for it in payload.get("items") or []:
+        vp = it.pop("_vp", None)
+        if master and vp is not None:
+            it["entryGrade"] = _radar_entry_grade(kind, it, vp)
+        else:
+            it.pop("entryGrade", None)
+    if master:
+        if sp is not None:
+            sp.setdefault("existingGrades", {})
+            sp.setdefault("gradesBySymbol", {})
+            for it in payload.get("items") or []:
+                eg = it.get("entryGrade")
+                code = str(it.get("code") or "")
+                if eg and code:
+                    sp["gradesBySymbol"][code] = eg.get("grade")
+                    sp["existingGrades"][code] = eg
+            payload["stablePreview"] = sp
+    else:
+        payload.pop("stablePreview", None)
     if customer_vip is False:
         payload = _radar_mask_for_non_vip(payload)
     return payload
@@ -3066,7 +3279,7 @@ def _radar_respond(kind, master=False, attach_locked=None, customer_vip=None):
         if age < ttl and not (force and age >= RADAR_FORCE_MIN_GAP):
             payload = dict(cached["payload"])
             payload["cached"] = True
-            payload = _radar_finish(payload, kind, attach_locked, customer_vip)
+            payload = _radar_finish(payload, kind, attach_locked, customer_vip, master=master)
             return jsonify(payload)
     now = datetime.now(KST)
     try:
@@ -3078,7 +3291,7 @@ def _radar_respond(kind, master=False, attach_locked=None, customer_vip=None):
             payload["cached"] = True
             payload["stale"] = True
             payload["notice"] = "일시적으로 새 시세를 받지 못해 직전 조회 데이터를 표시합니다. (" + str(payload.get("fetchedAtKst", "")) + " 조회)"
-            payload = _radar_finish(payload, kind, attach_locked, customer_vip)
+            payload = _radar_finish(payload, kind, attach_locked, customer_vip, master=master)
             return jsonify(payload)
         notice = (
             "국내주식 실시간 시세를 현재 서버에서 불러오지 못했습니다. KIS API 키 연동 시 실시간 전환됩니다. (가짜 예시 데이터로 표시하지 않습니다)"
@@ -3088,7 +3301,7 @@ def _radar_respond(kind, master=False, attach_locked=None, customer_vip=None):
         payload = _radar_fail_payload(kind, mode, notice, now)
     with RADAR_CACHE_LOCK:
         RADAR_CACHE[key] = {"ts": time.time(), "payload": payload}
-    payload = _radar_finish(payload, kind, attach_locked, customer_vip)
+    payload = _radar_finish(payload, kind, attach_locked, customer_vip, master=master)
     return jsonify(payload)
 
 
