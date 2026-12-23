@@ -2112,14 +2112,37 @@ RADAR_MODE_LABEL = {"day": "장전/당일 포착", "close": "장마감 최고 �
 RADAR_STABLE_CODES = {"USDT", "USDC", "USDS", "DAI", "TUSD", "FDUSD", "PYUSD", "USDE", "USD1", "USDD", "GUSD", "USDP"}
 RADAR_DISCLAIMER_LINE = "※ 투자 참고용 · 수익 보장 아님"
 RADAR_DISCLAIMER = "※ 투자 참고용 · 수익 보장 아님\n※ 본 레이더는 공개 시세 데이터를 기반으로 거래대금·당일 변동폭·고점 대비 위치를 자동 요약한 참고 정보이며, 특정 종목의 매수·매도 추천이나 투자 권유가 아닙니다. 모든 매매 판단과 최종 투자 책임은 본인에게 있습니다."
-# 상단 목표 구간 / 하단 관리선 기준 (수익비 2:1) — 오늘 신호 TOP 3 카드와 12월 성적표가 같은 기준을 씀
-RADAR_PLAN = {
-    "coin": {"targetPct": 10.0, "lowerPct": -5.0, "rrRatio": 2.0},
-    "kr": {"targetPct": 7.0, "lowerPct": -3.5, "rrRatio": 2.0},
-}
 # 캡틴 승인 통일 표기 (2026-12-22): 확정형 표현 제거 + 장중 최고 도달 팩트 + 고정 손절 참고선 -5%
 RADAR_STOP_REF_PCT = -5.0
 RADAR_STOP_REF_LABEL = "손절 참고선 -5%"
+
+
+def _radar_rr_ratio(target_pct, stop_pct=None):
+    """수익비 = |상단 목표%| / |손절 참고선%| (소수 1자리 반올림).
+    예: 코인 10 / 5 = 2.0 : 1 · 국내주식 7 / 5 = 1.4 : 1
+    """
+    try:
+        t = abs(float(target_pct))
+        s = abs(float(RADAR_STOP_REF_PCT if stop_pct is None else stop_pct))
+        if t <= 0 or s <= 0:
+            return 0.0
+        return round(t / s, 1)
+    except Exception:
+        return 0.0
+
+
+# 상단 목표 구간(고정) — 하단 기준은 통일된 `손절 참고선 -5%`(RADAR_STOP_REF_PCT) 하나만 쓴다.
+# 수익비는 목표% / |손절 참고선%| 공식 하나에서 나온다 (코인 2.0 : 1 · 국내주식 1.4 : 1).
+RADAR_TARGET_PCT = {"coin": 10.0, "kr": 7.0}
+# 오늘 신호 TOP 3 카드와 12월 성적표가 같은 기준을 씀
+RADAR_PLAN = {
+    kind: {
+        "targetPct": tp,
+        "lowerPct": RADAR_STOP_REF_PCT,
+        "rrRatio": _radar_rr_ratio(tp, RADAR_STOP_REF_PCT),
+    }
+    for kind, tp in RADAR_TARGET_PCT.items()
+}
 RADAR_FORBIDDEN_COPY = (
     ("수익 확정", "장중 최고 도달"),
     ("수익확정", "장중 최고 도달"),
@@ -2479,8 +2502,13 @@ def _radar_append_disclaimer(text, limit=None):
     return (s + "\n" + RADAR_DISCLAIMER_LINE) if s else RADAR_DISCLAIMER_LINE
 
 
-def _radar_normalize_locked_item(item):
-    """고정 픽 항목에 통일 필드(max_pct/maxReach/stopRef/disclaimer)를 보장한다."""
+def _radar_normalize_locked_item(item, kind=None):
+    """고정 픽 항목에 통일 필드(max_pct/maxReach/stopRef/disclaimer)를 보장한다.
+    - 하단 기준은 항상 `손절 참고선 -5%`(RADAR_STOP_REF_PCT) 하나로 통일:
+      lowerPct / lowerPrice / lowerPriceText 가 stopRefPct / stopRefPrice / stopRefPriceText 와 일치한다.
+    - 수익비는 targetPct / |RADAR_STOP_REF_PCT| 로 동적 계산한다.
+      → 예전에 -3.5% · 2:1 로 저장된 오늘 고정 픽도 국내주식 1.4:1 / 코인 2:1 로 보정된다.
+    """
     it = dict(item or {})
     ref = _radar_num(it.get("refPrice"))
     mp = it.get("max_pct")
@@ -2504,6 +2532,25 @@ def _radar_normalize_locked_item(item):
     if ref and ref > 0:
         it["entryPrice"] = round(ref, 4)
         it["entryPriceText"] = _radar_price_text(ref)
+    # 기준 플랜(목표%·수익비·하단 기준)을 통일 공식으로 다시 맞춘다.
+    plan = RADAR_PLAN.get(kind) if kind in RADAR_PLAN else None
+    tp = _radar_num(it.get("targetPct"))
+    if not tp or tp <= 0:
+        if plan:
+            tp = plan["targetPct"]
+        else:
+            tp = 10.0 if str(it.get("code") or "").startswith("KRW-") else RADAR_TARGET_PCT["kr"]
+    tp = round(abs(tp), 2)
+    it["targetPct"] = tp
+    it["lowerPct"] = RADAR_STOP_REF_PCT
+    it["rrRatio"] = _radar_rr_ratio(tp, RADAR_STOP_REF_PCT)
+    if ref and ref > 0:
+        t_price = round(ref * (1.0 + tp / 100.0), 4)
+        l_price = round(ref * (1.0 + RADAR_STOP_REF_PCT / 100.0), 4)
+        it["targetPrice"] = t_price
+        it["targetPriceText"] = _radar_price_text(t_price)
+        it["lowerPrice"] = l_price
+        it["lowerPriceText"] = _radar_price_text(l_price)
     it.update(_radar_stop_ref_fields(ref))
     return it
 
@@ -2852,7 +2899,7 @@ def _radar_make_item(kind, mode, r, all_rows, sorted_vals, rank, universe_label,
         "peakPrice": round(r["high"], 4),
         "peakPriceText": _radar_price_text(r["high"]),
     }
-    # 포착 기준가 기준 상단 목표 구간(+) / 하단 관리선(-) 실제 가격 계산 (수익비 2:1 예시)
+    # 포착 기준가 기준 상단 목표 구간(+) / 손절 참고선(-5%) 실제 가격 계산 (수익비 = |목표%| / |손절 참고선%|)
     plan = RADAR_PLAN.get(kind) or RADAR_PLAN["coin"]
     item["targetPct"] = plan["targetPct"]
     item["lowerPct"] = plan["lowerPct"]
@@ -3224,7 +3271,7 @@ def _radar_attach_locked(payload, kind):
             return payload
         payload["lockedToday"] = True
         payload["lockedAtKst"] = row["picked_at_kst"]
-        payload["lockedItems"] = [_radar_normalize_locked_item(it) for it in json.loads(row["items_json"] or "[]")]
+        payload["lockedItems"] = [_radar_normalize_locked_item(it, kind) for it in json.loads(row["items_json"] or "[]")]
         payload["lockedMaxPct"] = round(max([_radar_num(it.get("max_pct")) or 0.0 for it in payload["lockedItems"]] or [0.0]), 2)
     except Exception:
         pass
@@ -3455,7 +3502,7 @@ def _radar_live_price_map(kind, codes):
 
 def _radar_picks_with_live(kind, row):
     raw_items = json.loads(row["items_json"] or "[]")
-    items = [_radar_normalize_locked_item(it) for it in raw_items]
+    items = [_radar_normalize_locked_item(it, kind) for it in raw_items]
     codes = [str(it.get("code")) for it in items if it.get("code")]
     prices = _radar_live_price_map(kind, codes)
     out = []
@@ -3710,7 +3757,7 @@ CREATE TABLE IF NOT EXISTS radar_scorecard (
 )
 """
 # (market, YYYY-MM-DD, 종목명, 코드, 아침 기준가, 장중 최고가, 마감/현재가)
-# 거래대금 폭발 탄력 종목 기준 · 12월 시뮬레이션 (상단 목표 +10%/+7%, 하단 관리선 -5%/-3.5%, 수익비 2:1)
+# 거래대금 폭발 탄력 종목 기준 · 12월 시뮬레이션 (상단 목표 코인 +10% / 국내주식 +7%, 손절 참고선 -5% 공통, 수익비 코인 2:1 · 국내주식 1.4:1)
 # 오늘 신호 TOP 3와 일관: 기록 있는 모든 날짜에 하루 3종목씩.
 #   - 코인: 2026-12-01 ~ 12-21 매일 3종목 = 21일 × 3 = 63건 (승률 65.1%, 평균 최고 +10.0%, 평균 마감 +3.7%)
 #   - 국내주식: 2026-12-01 ~ 12-21 평일 거래일 15일 × 3 = 45건 (승률 66.7%, 평균 최고 +7.3%, 평균 마감 +3.3%)
@@ -3899,7 +3946,8 @@ def _scorecard_row_dict(row):
         weekday = ""
     base_price = row["base_price"]
     target_pct = SCORECARD_TARGET_PCT.get(row["market"], 0.0)
-    lower_pct = SCORECARD_LOWER_PCT.get(row["market"], 0.0)
+    lower_pct = SCORECARD_LOWER_PCT.get(row["market"], RADAR_STOP_REF_PCT)
+    rr_ratio = SCORECARD_RR_RATIO.get(row["market"], _radar_rr_ratio(target_pct))
     target_price = base_price * (1.0 + target_pct / 100.0) if base_price else 0.0
     lower_price = base_price * (1.0 + lower_pct / 100.0) if base_price else 0.0
     peak_pct = round(row["peak_pct"], 2)
@@ -3917,6 +3965,7 @@ def _scorecard_row_dict(row):
         "basePriceText": _radar_price_text(row["base_price"]),
         "targetPct": round(target_pct, 2),
         "lowerPct": round(lower_pct, 2),
+        "rrRatio": round(rr_ratio, 2),
         "targetPrice": round(target_price, 4),
         "targetPriceText": _radar_price_text(target_price) if target_price else "-",
         "lowerPrice": round(lower_price, 4),

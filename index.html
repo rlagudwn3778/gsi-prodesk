@@ -4303,7 +4303,12 @@ function renderRadar(kind) {
       const lPct = Number(it.lowerPct);
       const tPctTxt = isFinite(tPct) ? ((tPct >= 0 ? '+' : '') + tPct.toFixed(1) + '%') : '-';
       const lPctTxt = isFinite(lPct) ? ((lPct >= 0 ? '+' : '') + lPct.toFixed(1) + '%') : '-';
-      const rrNum = Number(it.rrRatio);
+      // 수익비는 표시 중인 상단 목표%와 통일 손절 참고선(-5%)에서 동적으로 계산 (서버 rrRatio는 폴백)
+      const stopPctRaw = Number(it.stopRefPct);
+      const stopAbs = (isFinite(stopPctRaw) && stopPctRaw !== 0) ? Math.abs(stopPctRaw) : 5;
+      const rrNum = (isFinite(tPct) && Math.abs(tPct) > 0 && stopAbs > 0)
+        ? Math.abs(tPct) / stopAbs
+        : Number(it.rrRatio);
       const rrTxt = isFinite(rrNum) && rrNum > 0 ? String(Number(rrNum.toFixed(1))) : '2';
       const stopRefTxt = it.stopRefPriceText || it.lowerPriceText || '-';
       const planHtml = `<div class="radar-plan">
