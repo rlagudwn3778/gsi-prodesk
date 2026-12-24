@@ -3015,6 +3015,9 @@ def _radar_normalize_locked_item(item, kind=None):
       → 예전에 -3.5% · 2:1 로 저장된 오늘 고정 픽도 국내주식 1.4:1 / 코인 2:1 로 보정된다.
     """
     it = dict(item or {})
+    # 종목 등급(entryGrade) 표기 제거 — 오전에 저장된 고정 픽 items_json 에 남아 있어도 응답에서 뺀다 (2026-12-24)
+    it.pop("entryGrade", None)
+    it.pop("_vp", None)
     ref = _radar_num(it.get("refPrice"))
     mp = it.get("max_pct")
     if mp is None:
@@ -3130,97 +3133,25 @@ def _radar_score(kind, mode, r, sorted_vals):
 
 
 # ===========================================================================
-# 마스터 전용 안정형 가중치 · S~D 진입 등급 테스트 (2026-12-23)
+# 마스터 전용 안정형 가중치 테스트 (2026-12-23)
 # - 기존 _radar_score / 고객·직원·프리뷰 응답은 그대로 유지한다.
-# - stablePreview / entryGrade 는 마스터 인증(/api/master/radar/*) 응답에만 노출하고
+# - stablePreview 는 마스터 인증(/api/master/radar/*) 응답에만 노출하고
 #   _radar_finish 에서 비마스터 응답·캐시 원본에서는 항상 제거한다.
+# - 2026-12-24 캡틴 지시: 종목 등급 표기 제거 (안정형 점수 정렬만 유지)
 # ===========================================================================
-RADAR_ENTRY_GRADE_THRESHOLDS = {
+RADAR_STABLE_THRESHOLDS = {
     "kr": {
-        "s_vp": 0.70, "s_pos": 75.0, "s_chg_lo": 0.5, "s_chg_hi": 7.0, "s_rng": 12.0,
-        "a_vp": 0.50, "a_pos": 60.0, "a_chg_hi": 10.0, "a_rng": 14.0,
-        "b_pos": 45.0, "weak_pos": 35.0,
+        "a_chg_hi": 10.0,
         "overheat_chg": 15.0, "overheat_rng": 20.0,
         "stable_chg_cap": 7.0, "stable_rng_max": 20.0,
     },
     "coin": {
-        "s_vp": 0.70, "s_pos": 75.0, "s_chg_lo": 0.5, "s_chg_hi": 8.0, "s_rng": 14.0,
-        "a_vp": 0.50, "a_pos": 60.0, "a_chg_hi": 11.0, "a_rng": 16.0,
-        "b_pos": 45.0, "weak_pos": 35.0,
+        "a_chg_hi": 11.0,
         "overheat_chg": 18.0, "overheat_rng": 24.0,
         "stable_chg_cap": 8.0, "stable_rng_max": 24.0,
     },
 }
-RADAR_GRADE_ORDER = {"S": 0, "A": 1, "B": 2, "C": 3, "D": 4}
-RADAR_GRADE_LABELS = {
-    "S": "초입 매수 기회",
-    "A": "분할 진입 적합",
-    "B": "눌림 대기",
-    "C": "관망",
-    "D": "진입 비추",
-}
-RADAR_STABLE_PROFILE_LABEL = "안정형 테스트 (S~D 등급)"
-RADAR_STABLE_STANDASIDE_MSG = "오늘은 S·A급 없음 (관망일)"
-
-
-def _radar_grade_metrics(row):
-    """등급 계산용 지표 추출 — 원본 row(chg/rng/pos)와 응답 item(chgPct/rangePct/posPct) 둘 다 허용."""
-    chg = row.get("chg")
-    if chg is None:
-        chg = row.get("chgPct")
-    rng = row.get("rng")
-    if rng is None:
-        rng = row.get("rangePct")
-    pos = row.get("pos")
-    if pos is None:
-        pos = row.get("posPct")
-    return float(chg or 0.0), float(rng or 0.0), float(pos or 0.0)
-
-
-def _radar_entry_grade(kind, row, vp):
-    """진입 등급 S/A/B/C/D — 투명한 규칙 기반.
-    S: 고유동성 + 탄탄한 지지 + 과열되지 않은 초입
-    A: 무난한 유동성·지지 + 안정 흐름
-    B: 방향성 양호, 과열은 아님 → 눌림 대기
-    C: 변동성 크거나 추격 위험 → 관망
-    D: 과열 급등·과변동 추격 또는 약한 지지/하락 → 진입 비추
-    """
-    th = RADAR_ENTRY_GRADE_THRESHOLDS.get(kind) or RADAR_ENTRY_GRADE_THRESHOLDS["coin"]
-    vp = float(vp or 0.0)
-    chg, rng, pos = _radar_grade_metrics(row)
-    reason = (
-        f"거래대금 상위 {int(round(vp * 100))}% · 고점 대비 {pos:.0f}% · "
-        f"전일 대비 {chg:+.1f}% · 변동폭 {rng:.1f}%"
-    )
-
-    def pack(grade, comment):
-        return {
-            "grade": grade,
-            "label": RADAR_GRADE_LABELS[grade],
-            "comment": comment,
-            "reason": reason,
-        }
-
-    # D — 하락/과열 급등/과변동/약한 지지
-    if chg <= 0:
-        return pack("D", "하락 흐름 · 진입 비추")
-    if chg >= th["overheat_chg"] or rng >= th["overheat_rng"]:
-        return pack("D", "과열 추격 위험 · 진입 비추")
-    if pos < th["weak_pos"]:
-        return pack("D", "지지 약함 · 진입 비추")
-    # S — 수급·지지 탄탄, 초입 구간
-    if (vp >= th["s_vp"] and pos >= th["s_pos"]
-            and th["s_chg_lo"] <= chg <= th["s_chg_hi"] and rng <= th["s_rng"]):
-        return pack("S", "수급·지지 탄탄, 초입 구간")
-    # A — 흐름 안정, 분할 진입 무난
-    if (vp >= th["a_vp"] and pos >= th["a_pos"]
-            and chg <= th["a_chg_hi"] and rng <= th["a_rng"]):
-        return pack("A", "흐름 안정, 분할 진입 무난")
-    # B — 방향성은 양호하고 과열은 아님 → 눌림 대기
-    if pos >= th["b_pos"] and chg <= th["a_chg_hi"] and rng <= th["a_rng"]:
-        return pack("B", "눌림 대기 권장")
-    # C — 변동성 크거나 추격 위험
-    return pack("C", "관망 권장")
+RADAR_STABLE_PROFILE_LABEL = "안정형 테스트"
 
 
 def _radar_stable_score(kind, r, sorted_vals):
@@ -3228,7 +3159,7 @@ def _radar_stable_score(kind, r, sorted_vals):
     유동성(vp) 0.35 + 고점 대비 지지(pos) 0.35 + 절제된 상승탄력(chg, 상한 캡) 0.15
     + 완만한 변동성(1 - rng/max_rng) 0.15 - 과열 페널티.
     """
-    th = RADAR_ENTRY_GRADE_THRESHOLDS.get(kind) or RADAR_ENTRY_GRADE_THRESHOLDS["coin"]
+    th = RADAR_STABLE_THRESHOLDS.get(kind) or RADAR_STABLE_THRESHOLDS["coin"]
     vp = _radar_asc_pct(sorted_vals, r["value"])
     pos = max(0.0, min(100.0, float(r.get("pos") or 0.0))) / 100.0
     chg = max(0.0, float(r.get("chg") or 0.0))
@@ -3432,7 +3363,7 @@ def _radar_make_item(kind, mode, r, all_rows, sorted_vals, rank, universe_label,
 
 
 def _radar_build_stable_preview(kind, mode, rows, universe_label, market_name, existing_items):
-    """마스터 전용 안정형 테스트 미리보기 — 안정형 점수순 상위 3종목 + S~D 등급."""
+    """마스터 전용 안정형 테스트 미리보기 — 안정형 점수순 상위 3종목."""
     if not rows:
         return None
     sorted_vals = sorted(r["value"] for r in rows)
@@ -3441,42 +3372,22 @@ def _radar_build_stable_preview(kind, mode, rows, universe_label, market_name, e
         r for r in passed
         if (r.get("chg") or 0.0) > 0 and (r.get("value") or 0.0) > 0 and (r.get("price") or 0.0) > 0
     ]
-    graded = []
+    scored = []
     for r in pool:
-        vp = _radar_asc_pct(sorted_vals, r["value"])
-        g = _radar_entry_grade(kind, r, vp)
         s = _radar_stable_score(kind, r, sorted_vals)
-        graded.append((r, vp, g, s))
-    # 등급 우선(S→A→B→C→D), 같은 등급 안에서는 안정형 점수순
-    graded.sort(key=lambda t: (RADAR_GRADE_ORDER.get(t[2]["grade"], 9), -t[3]))
-    counts = {"S": 0, "A": 0, "B": 0, "C": 0, "D": 0}
-    for _r, _vp, g, _s in graded:
-        counts[g["grade"]] = counts.get(g["grade"], 0) + 1
-    has_sa = (counts.get("S", 0) + counts.get("A", 0)) > 0
+        scored.append((r, s))
+    # 안정형 점수순 정렬 (종목 등급 표기 제거 — 2026-12-24)
+    scored.sort(key=lambda t: -t[1])
     top3 = []
-    for i, (r, vp, g, s) in enumerate(graded[:3], 1):
+    for i, (r, s) in enumerate(scored[:3], 1):
         it = _radar_make_item(kind, mode, r, rows, sorted_vals, i, universe_label, market_name)
-        it["entryGrade"] = g
+        it.pop("_vp", None)
         it["stableScore"] = round(s, 4)
         top3.append(it)
-    grades_by_symbol = {}
-    for r, _vp, g, _s in graded[:30]:
-        grades_by_symbol[str(r["code"])] = g["grade"]
-    for it in (existing_items or []):
-        code = str(it.get("code") or "")
-        if code and code not in grades_by_symbol:
-            vp = it.get("_vp")
-            if vp is None:
-                vp = _radar_asc_pct(sorted_vals, it.get("value") or 0.0)
-            grades_by_symbol[code] = _radar_entry_grade(kind, it, vp)["grade"]
     return {
         "profile": "stable",
         "label": RADAR_STABLE_PROFILE_LABEL,
-        "standAside": not has_sa,
-        "standAsideMsg": RADAR_STABLE_STANDASIDE_MSG if not has_sa else "",
-        "gradeCounts": counts,
-        "gradesBySymbol": grades_by_symbol,
-        "poolSize": len(graded),
+        "poolSize": len(scored),
         "top3": top3,
     }
 
@@ -3790,29 +3701,13 @@ def _radar_finish(payload, kind, attach_locked, customer_vip, master=False, incl
         payload = _radar_attach_locked(payload, kind)
     # 내부용 안정형 미리보기·vp는 원본 응답에서 항상 분리
     sp = payload.pop("_stablePreviewInternal", None)
-    # 2026-12-23 S~D 진입 등급: 마스터·직원·프리뷰·고객 모두 카드에 표시(고객은 배지+한 줄 코멘트만, 내부 수치 reason 비노출)
+    # 종목 등급(entryGrade) 표기는 2026-12-24 캡틴 지시로 제거 — 내부 수치(_vp)만 분리한다.
     for it in payload.get("items") or []:
-        vp = it.pop("_vp", None)
-        if vp is not None:
-            eg = _radar_entry_grade(kind, it, vp)
-            if customer_view:
-                eg = {"grade": eg.get("grade"), "label": eg.get("label"), "comment": eg.get("comment")}
-            it["entryGrade"] = eg
-        elif "entryGrade" in it and customer_view:
-            eg = it.get("entryGrade") or {}
-            it["entryGrade"] = {k: eg.get(k) for k in ("grade", "label", "comment")}
+        it.pop("_vp", None)
+        it.pop("entryGrade", None)
     # stablePreview(안정형 테스트 토글 데이터)는 마스터·직원·프리뷰에만 (고객 비노출)
-    if master or include_stable:
-        if sp is not None:
-            sp.setdefault("existingGrades", {})
-            sp.setdefault("gradesBySymbol", {})
-            for it in payload.get("items") or []:
-                eg = it.get("entryGrade")
-                code = str(it.get("code") or "")
-                if eg and code:
-                    sp["gradesBySymbol"][code] = eg.get("grade")
-                    sp["existingGrades"][code] = eg
-            payload["stablePreview"] = sp
+    if (master or include_stable) and sp is not None:
+        payload["stablePreview"] = sp
     else:
         payload.pop("stablePreview", None)
     if customer_vip is False:

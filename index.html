@@ -385,28 +385,9 @@
   .pf-bar > i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #d4af37, #f6d878); }
   .pf-pct { font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 800; color: var(--gold-strong); font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; }
   .pf-note { margin-top: 8px; font-size: 9.5px; color: var(--muted); line-height: 1.45; opacity: 0.85; }
-  /* 마스터 전용 안정형 테스트(S~D 등급) 토글·등급 배지·관망 배너 */
+  /* 마스터 전용 안정형 테스트 토글 */
   .radar-profile-row { margin-top: 2px; }
   .radar-profile-row .seg-btn { white-space: nowrap; padding: 8px 4px; font-size: 11.5px; }
-  .grade-badge { display: inline-flex; align-items: center; justify-content: center; padding: 1px 6px; border-radius: 6px; font-size: 9.5px; font-weight: 800; line-height: 1.5; border: 1px solid transparent; white-space: nowrap; vertical-align: middle; font-family: inherit; letter-spacing: 0.1px; }
-  .grade-badge.g-s { background: linear-gradient(135deg, rgba(229,193,88,0.24), rgba(16,185,129,0.20)); color: #f6d878; border-color: rgba(229,193,88,0.55); }
-  .grade-badge.g-a { background: rgba(45,212,191,0.16); color: #2dd4bf; border-color: rgba(45,212,191,0.42); }
-  .grade-badge.g-b { background: rgba(245,158,11,0.16); color: #fbbf24; border-color: rgba(245,158,11,0.42); }
-  .grade-badge.g-c { background: rgba(148,163,184,0.14); color: #cbd5e1; border-color: rgba(148,163,184,0.36); }
-  .grade-badge.g-d { background: rgba(244,63,94,0.16); color: #fb7185; border-color: rgba(244,63,94,0.42); }
-  .radar-grade-line { display: flex; align-items: flex-start; gap: 5px; margin-top: 5px; word-break: keep-all; }
-  .radar-grade-line > div { min-width: 0; }
-  .radar-grade-comment { display: block; font-size: 10.5px; font-weight: 800; color: var(--text); line-height: 1.4; }
-  .radar-grade-reason { display: block; font-size: 9px; font-weight: 600; color: var(--muted); line-height: 1.4; font-family: 'JetBrains Mono', monospace; }
-  .radar-standaside { padding: 9px 11px; border-radius: 10px; background: rgba(244,63,94,0.09); border: 1px solid rgba(244,63,94,0.32); color: #fb7185; font-size: 12px; font-weight: 800; margin-bottom: 8px; text-align: center; word-break: keep-all; line-height: 1.45; }
-  .radar-standaside.ok { background: rgba(16,185,129,0.09); border-color: rgba(16,185,129,0.34); color: #34d399; }
-  .radar-grade-counts { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px; }
-  .radar-grade-counts .gc { font-size: 10px; font-weight: 800; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
-  .radar-grade-counts .gc.g-s { color: #f6d878; border-color: rgba(229,193,88,0.45); }
-  .radar-grade-counts .gc.g-a { color: #2dd4bf; border-color: rgba(45,212,191,0.38); }
-  .radar-grade-counts .gc.g-b { color: #fbbf24; border-color: rgba(245,158,11,0.38); }
-  .radar-grade-counts .gc.g-c { color: #cbd5e1; }
-  .radar-grade-counts .gc.g-d { color: #fb7185; border-color: rgba(244,63,94,0.38); }
   .radar-profile-hint { font-size: 9.5px; color: var(--muted); line-height: 1.45; margin: 0 0 8px; word-break: keep-all; opacity: 0.9; }
   /* 종목 카드 3칸 기준선 바: 상단 목표 구간 | 포착 기준가 | 하단 관리선 + 수익비 칩 */
   .radar-plan { margin-bottom: 9px; padding: 8px 9px 7px; border-radius: 10px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.07); }
@@ -1077,7 +1058,7 @@
         </div>
         <div class="seg-row radar-profile-row" id="radarKrProfileRow" hidden>
           <button class="seg-btn active" id="radarKrProfilePickBtn" onclick="setRadarProfile('kr','pick')">기존 픽</button>
-          <button class="seg-btn" id="radarKrProfileStableBtn" onclick="setRadarProfile('kr','stable')">안정형 테스트 (S~D)</button>
+          <button class="seg-btn" id="radarKrProfileStableBtn" onclick="setRadarProfile('kr','stable')">안정형 테스트</button>
         </div>
         <div id="radarKrList"><div class="radar-empty">레이더 데이터를 불러오는 중...</div></div>
         <div class="radar-legend">※ 거래대금 쏠림과 당일 탄력으로 추린 상위 3종목 참고 목록이며, 표기는 기준가 대비 장중 최고 도달 기준입니다. 손절 참고선 -5%</div>
@@ -1105,7 +1086,7 @@
         </div>
         <div class="seg-row radar-profile-row" id="radarCoinProfileRow" hidden>
           <button class="seg-btn active" id="radarCoinProfilePickBtn" onclick="setRadarProfile('coin','pick')">기존 픽</button>
-          <button class="seg-btn" id="radarCoinProfileStableBtn" onclick="setRadarProfile('coin','stable')">안정형 테스트 (S~D)</button>
+          <button class="seg-btn" id="radarCoinProfileStableBtn" onclick="setRadarProfile('coin','stable')">안정형 테스트</button>
         </div>
         <div id="radarCoinList"><div class="radar-empty">레이더 데이터를 불러오는 중...</div></div>
         <div class="radar-legend">※ 거래대금 쏠림과 당일 탄력으로 추린 상위 3종목 참고 목록이며, 표기는 기준가 대비 장중 최고 도달 기준입니다. 손절 참고선 -5%</div>
@@ -4346,7 +4327,7 @@ function syncMasterRadarLock() {
     /* 직원·고객도 📬·📊 버튼이 보일 때 390px 모바일 헤더 2단 정렬(body.role-ui) */
     document.body.classList.toggle('role-ui', !miOn && (canInbox || canDiag));
   }
-  // 안정형 테스트 토글은 마스터·직원·프리뷰에게 노출 (고객은 토글 대신 카드에 S~D 등급 배지 직접 표시)
+  // 안정형 테스트 토글은 마스터·직원·프리뷰에게 노출
   const canStableTest = miOn || isAuthenticatedStaff() || isPreviewMode() || !!state.preview;
   ['radarKrProfileRow', 'radarCoinProfileRow'].forEach(id => {
     const rowEl = document.getElementById(id);
@@ -4838,13 +4819,12 @@ function renderRadar(kind) {
   const closeBtn = document.getElementById(p + 'ModeCloseBtn');
   if (dayBtn) dayBtn.classList.toggle('active', slot.mode === 'day');
   if (closeBtn) closeBtn.classList.toggle('active', slot.mode === 'close');
-  // 안정형 테스트 토글은 마스터·직원·프리뷰에만 (고객은 토글 없이 카드에 S~D 등급 배지 직접 표시)
+  // 안정형 테스트 토글은 마스터·직원·프리뷰에만 (고객 비노출)
   // (renderRadar 단독 실행 테스트에서도 동작하도록 state/body 만으로 판정)
   const previewNow = state.preview || !!(document.body && document.body.dataset && document.body.dataset.previewMode === '1');
   const isMasterTest = state.role === 'master' && !state.uid && !!state.passcode && !previewNow;
   const isStaffTest = state.role === 'staff' && !state.uid && !!state.staffId && !!state.passcode && !previewNow;
   const canStableProfile = isMasterTest || isStaffTest || previewNow;
-  const isCustomerTest = !!state.uid;
   const profile = (canStableProfile && state.radarProfile && state.radarProfile[kind] === 'stable') ? 'stable' : 'pick';
   const profileRow = document.getElementById(p + 'ProfileRow');
   if (profileRow) profileRow.hidden = !canStableProfile;
@@ -4906,15 +4886,7 @@ function renderRadar(kind) {
       reveal = [Number(cardItems[cardItems.length - 1].rank)];
     }
     if (useStable) {
-      const gc = sp.gradeCounts || {};
-      const gcHtml = ['S', 'A', 'B', 'C', 'D'].map(g => `<span class="gc g-${g.toLowerCase()}">${g} ${Number(gc[g] || 0)}</span>`).join('');
-      if (sp.standAside) {
-        html += `<div class="radar-standaside">⚠️ 오늘은 S·A급 없음 · 관망 권장일</div>`;
-      } else {
-        html += `<div class="radar-standaside ok">✅ 오늘 S·A급 후보 있음 · 안정형 상위 3선</div>`;
-      }
-      html += `<div class="radar-grade-counts">${gcHtml}</div>`;
-      html += `<div class="radar-profile-hint">※ 안정형 테스트 화면입니다. 등급(S~D)은 참고용이며 매매 추천이 아닙니다.</div>`;
+      html += `<div class="radar-profile-hint">※ 안정형 테스트 화면입니다. 참고용이며 매매 추천이 아닙니다.</div>`;
     }
     // 상단 요약: 오늘 핵심 3종목의 기준가 대비 평균 최고 상승률 / 최고 1위
     const topBaseLabel = (cardItems.find(x => x && x.baseLabel) || {}).baseLabel || (isKr ? '시가 기준' : '09:00 기준');
@@ -4958,16 +4930,6 @@ function renderRadar(kind) {
       const up = Number(it.chgPct) >= 0;
       const chgTxt = (up ? '+' : '') + Number(it.chgPct).toFixed(2) + '%';
       const isLocked = !reveal.includes(Number(it.rank));
-      const eg = it.entryGrade || null;
-      const egG = eg && eg.grade ? String(eg.grade).toUpperCase() : '';
-      const egCls = ['S', 'A', 'B', 'C', 'D'].indexOf(egG) >= 0 ? egG.toLowerCase() : 'c';
-      // 고객: 등급 배지 + 짧은 한 줄 코멘트만 (내부 수치 reason 비노출) / 직원·마스터·프리뷰: 상세 reason 함께
-      const egDetail = (eg && eg.reason && !isCustomerTest)
-        ? `<span class="radar-grade-reason">${radarEsc(eg.reason)}</span>`
-        : '';
-      const gradeHtml = eg
-        ? `<div class="radar-grade-line"><span class="grade-badge g-${egCls}">${radarEsc(egG)}급</span><div><span class="radar-grade-comment">${radarEsc(eg.comment || eg.label || '')}</span>${egDetail}</div></div>`
-        : '';
       const peak = (it.gainPeakPct === null || it.gainPeakPct === undefined || !isFinite(Number(it.gainPeakPct))) ? null : Number(it.gainPeakPct);
       const nowG = (it.gainNowPct === null || it.gainNowPct === undefined || !isFinite(Number(it.gainNowPct))) ? null : Number(it.gainNowPct);
       const baseLbl = it.baseLabel || (isKr ? '시가 기준' : '09:00 기준');
@@ -5020,7 +4982,6 @@ function renderRadar(kind) {
           <div>
             <div class="radar-rank">TOP ${it.rank} · ${radarEsc(it.market || '')}</div>
             ${nameHtml}
-            ${gradeHtml}
           </div>
           <div style="text-align:right; flex-shrink:0;">
             <div class="radar-rank" style="margin-bottom:2px;">전일 대비</div>
