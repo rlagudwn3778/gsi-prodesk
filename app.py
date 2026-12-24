@@ -356,6 +356,24 @@ def get_db():
         )
         """
     )
+    # - channel_clicks: /yt·/ig·/blog·/tg(및 /<channel>/<tag>) 리다이렉트 클릭 카운터 (2026-12-24)
+    #   IP 등 개인정보 없음 · 통계는 마스터 전용 GET /api/master/channel-clicks
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS channel_clicks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            channel TEXT NOT NULL,
+            code TEXT NOT NULL DEFAULT '',
+            clicked_at_kst TEXT NOT NULL,
+            date_kst TEXT NOT NULL,
+            referer TEXT NOT NULL DEFAULT '',
+            ua_kind TEXT NOT NULL DEFAULT ''
+        )
+        """
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_channel_clicks_date_channel ON channel_clicks (date_kst, channel)"
+    )
     conn.commit()
     return conn
 
@@ -522,8 +540,74 @@ def apply_page():
 # 영문 초단축 유입 링크: /yt · /ig · /blog · /tg → /apply?src=<code>
 SHORT_APPLY_CODES = ("yt", "ig", "blog", "tg")
 
+# 리다이렉트 클릭 카운터(2026-12-24): IP · 개인식별 정보는 저장하지 않는다.
+# 클릭이 들어올 때마다 channel_clicks 에 1행 기록하되, DB 오류가 나도 리다이렉트는 절대 막지 않는다.
+CHANNEL_CLICK_BOT_RE = re.compile(
+    r"(bot|crawl|spider|slurp|curl/|wget|python-requests|httpx|headless|preview|scrap|monitor|uptime|facebookexternalhit|embedly|pinterest)",
+    re.I,
+)
+
+
+def _channel_click_ua_kind(ua):
+    """User-Agent 를 대략 분류(저장용 문자열). 봇/링크 미리보기는 'bot'."""
+    u = (ua or "").lower()
+    if not u:
+        return "other"
+    if CHANNEL_CLICK_BOT_RE.search(u):
+        return "bot"
+    if "youtube" in u:
+        return "youtube"
+    if "instagram" in u:
+        return "instagram"
+    if "kakaotalk" in u:
+        return "kakaotalk"
+    if "telegram" in u:
+        return "telegram"
+    if "iphone" in u or "ipad" in u or "android" in u or "mobile" in u:
+        return "mobile"
+    if "windows" in u or "macintosh" in u or "x11" in u or "linux" in u or "cros" in u:
+        return "pc"
+    return "other"
+
+
+def _record_channel_click(code):
+    """리다이렉트 1건 기록. 실패해도 조용히 넘어감(리다이렉트 무영향)."""
+    try:
+        code = str(code or "").strip().lower()[:40]
+        channel = code.split("-")[0]
+        if channel not in SHORT_APPLY_CODES:
+            return
+        ua = (request.headers.get("User-Agent") or "").strip()
+        ref = (request.headers.get("Referer") or "").strip()[:200]
+        now = datetime.now(KST)
+        conn = sqlite3.connect(DB_PATH, timeout=2.0)
+        try:
+            conn.execute(
+                "CREATE TABLE IF NOT EXISTS channel_clicks ("
+                "id INTEGER PRIMARY KEY AUTOINCREMENT, channel TEXT NOT NULL, code TEXT NOT NULL DEFAULT '', "
+                "clicked_at_kst TEXT NOT NULL, date_kst TEXT NOT NULL, referer TEXT NOT NULL DEFAULT '', "
+                "ua_kind TEXT NOT NULL DEFAULT '')"
+            )
+            conn.execute(
+                "INSERT INTO channel_clicks (channel, code, clicked_at_kst, date_kst, referer, ua_kind) VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    channel,
+                    code,
+                    now.isoformat(timespec="seconds"),
+                    now.strftime("%Y-%m-%d"),
+                    ref,
+                    _channel_click_ua_kind(ua),
+                ),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+    except Exception:
+        pass
+
 
 def _short_apply_redirect(code):
+    _record_channel_click(code)
     resp = app.redirect("/apply?src=" + code, code=302)
     resp.headers["Cache-Control"] = "no-store"
     return resp
@@ -783,6 +867,127 @@ def master_applications():
                 "createdAt": r["created_at"],
             }
             for r in rows
+        ],
+    )
+
+
+# MASTER-ONLY 채널 리다이렉트 클릭 통계 (2026-12-24)
+# - GET /api/master/channel-clicks?days=30
+# - 인증: X-Master-Pin 헤더 == MASTER_PIN (직원 인증 403 · 미인증 401)
+# - 응답: totals(최근 N일, 봇 제외) · allTimeTotals · daily(채널별 일별) · byCode · byUaKind · recent
+CHANNEL_CLICK_DAYS_MAX = 90
+
+
+@app.get("/api/master/channel-clicks")
+def master_channel_clicks():
+    allowed, denied = _master_customer_guard()
+    if not allowed:
+        return denied
+    try:
+        days = int(request.args.get("days") or 30)
+    except Exception:
+        days = 30
+    days = max(1, min(CHANNEL_CLICK_DAYS_MAX, days))
+    today = datetime.now(KST).date()
+    start_date = today - timedelta(days=days - 1)
+    start_s = start_date.isoformat()
+    today_s = today.isoformat()
+    conn = get_db()
+    try:
+        day_rows = conn.execute(
+            "SELECT date_kst, channel, (ua_kind = 'bot') AS is_bot, COUNT(*) AS n "
+            "FROM channel_clicks WHERE date_kst BETWEEN ? AND ? "
+            "GROUP BY date_kst, channel, is_bot",
+            (start_s, today_s),
+        ).fetchall()
+        code_rows = conn.execute(
+            "SELECT channel, code, COUNT(*) AS n, MAX(clicked_at_kst) AS last_click "
+            "FROM channel_clicks WHERE date_kst BETWEEN ? AND ? AND ua_kind != 'bot' "
+            "GROUP BY channel, code ORDER BY n DESC LIMIT 100",
+            (start_s, today_s),
+        ).fetchall()
+        ua_rows = conn.execute(
+            "SELECT ua_kind, COUNT(*) AS n FROM channel_clicks WHERE date_kst BETWEEN ? AND ? "
+            "GROUP BY ua_kind ORDER BY n DESC",
+            (start_s, today_s),
+        ).fetchall()
+        all_rows = conn.execute(
+            "SELECT channel, COUNT(*) AS n FROM channel_clicks WHERE ua_kind != 'bot' GROUP BY channel"
+        ).fetchall()
+        recent_rows = conn.execute(
+            "SELECT channel, code, clicked_at_kst, referer, ua_kind FROM channel_clicks "
+            "WHERE ua_kind != 'bot' ORDER BY id DESC LIMIT 20"
+        ).fetchall()
+    finally:
+        conn.close()
+
+    chans = list(SHORT_APPLY_CODES)
+    daily_list = []
+    daily_map = {}
+    for d in range(days):
+        ds = (start_date + timedelta(days=d)).isoformat()
+        row = {"date": ds, "total": 0}
+        for ch in chans:
+            row[ch] = 0
+        daily_map[ds] = row
+        daily_list.append(row)
+    totals = {ch: 0 for ch in chans}
+    totals["total"] = 0
+    bot_hits = 0
+    bot_hits_today = 0
+    for r in day_rows:
+        ds, ch, is_bot, n = r["date_kst"], r["channel"], r["is_bot"], r["n"]
+        if is_bot:
+            bot_hits += n
+            if ds == today_s:
+                bot_hits_today += n
+            continue
+        row = daily_map.get(ds)
+        if row is None or ch not in chans:
+            continue
+        row[ch] += n
+        row["total"] += n
+        totals[ch] += n
+        totals["total"] += n
+    all_time = {ch: 0 for ch in chans}
+    all_time["total"] = 0
+    for r in all_rows:
+        if r["channel"] in chans:
+            all_time[r["channel"]] = r["n"]
+            all_time["total"] += r["n"]
+    today_row = daily_map.get(today_s) or {"date": today_s, "total": 0, **{ch: 0 for ch in chans}}
+    return jsonify(
+        ok=True,
+        generatedAt=datetime.now(KST).isoformat(timespec="seconds"),
+        days=days,
+        fromDate=start_s,
+        toDate=today_s,
+        channels=chans,
+        totals=totals,
+        today=today_row,
+        allTimeTotals=all_time,
+        botHitsExcluded=bot_hits,
+        botHitsExcludedToday=bot_hits_today,
+        daily=daily_list,
+        byCode=[
+            {
+                "channel": r["channel"],
+                "code": r["code"],
+                "clicks": r["n"],
+                "lastClickKst": r["last_click"],
+            }
+            for r in code_rows
+        ],
+        byUaKind={r["ua_kind"]: r["n"] for r in ua_rows},
+        recent=[
+            {
+                "channel": r["channel"],
+                "code": r["code"],
+                "clickedAtKst": r["clicked_at_kst"],
+                "referer": r["referer"],
+                "uaKind": r["ua_kind"],
+            }
+            for r in recent_rows
         ],
     )
 
