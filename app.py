@@ -759,7 +759,8 @@ def submit_apply():
     if (website is not None and str(website).strip() != "") or elapsed_ms < 3000:
         return jsonify(ok=False, error="비정상적인 접근이 감지되었습니다. 잠시 후 다시 시도해 주세요."), 400
 
-    if not seed or not experience or not symbols or not name or not phone or not agreed:
+    # B안(2026-12-24): 시드·매매경험 문항 제거 → 빈 값 허용. 종목·성함·연락처·동의만 필수.
+    if not symbols or not name or not phone or not agreed:
         return jsonify(ok=False, error="필수 항목을 모두 입력해 주세요."), 400
 
     # 2) 허위 이름·비정상 번호 검증
@@ -838,7 +839,8 @@ def submit_apply():
     except Exception:
         pass
 
-    log_activity("APPLY", "신규 신청", "3일 체험 신청", f"{name} · {seed} · {sym_str}")
+    apply_detail = " · ".join(x for x in (name, seed, sym_str) if x)
+    log_activity("APPLY", "신규 신청", "3일 체험 신청", apply_detail)
     return jsonify(ok=True)
 
 

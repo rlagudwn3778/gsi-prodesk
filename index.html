@@ -3559,7 +3559,7 @@ async function loadOverview() {
             <strong style="color:var(--gold-strong);">${a.name} (${a.phone})</strong>
             <span style="font-size:10px; color:var(--muted);">${a.createdAt}</span>
           </div>
-          <div style="font-size:11px; color:#c7d0de;">시드: ${a.seed} · 경험: ${a.experience} · 종목: ${a.symbols}${a.otherSymbols ? ' (' + a.otherSymbols + ')' : ''}${a.otherInvest ? ' · 다른 투자: ' + a.otherInvest : ''}</div>
+          <div style="font-size:11px; color:#c7d0de;">${a.seed ? '시드: ' + a.seed + ' · ' : ''}${a.experience ? '경험: ' + a.experience + ' · ' : ''}종목: ${a.symbols}${a.otherSymbols ? ' (' + a.otherSymbols + ')' : ''}${a.otherInvest ? ' · 다른 투자: ' + a.otherInvest : ''}</div>
         </div>
       `).join('') : '<div style="font-size:11px;color:var(--muted);">아직 접수된 신청이 없습니다.</div>';
     }
