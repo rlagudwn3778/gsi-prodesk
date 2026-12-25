@@ -4129,6 +4129,120 @@ def master_radar_picks_today():
     )
 
 
+# ---------------------------------------------------------------------------
+# MASTER-ONLY 고정 픽 정리(휴장일 등 잘못 고정된 날짜분만 삭제 · 2026-12-25)
+# - _radar_guard() 401 전용. UI 변경 없음(운영 정리용 API).
+# - GET  /api/master/radar/picks/by-date?date=YYYY-MM-DD[&market=kr|coin] : 날짜별 고정 픽 원본 목록(실시간 조회 없음)
+# - POST /api/master/radar/picks/delete  {date, market?, dryRun?}         : 해당 날짜(및 시장) 고정 픽 행 삭제
+#   date 필수 — 지정한 날짜의 radar_daily_picks 만 대상으로 한다. 다른 날짜는 절대 건드리지 않음.
+# ---------------------------------------------------------------------------
+def _radar_pick_summary(it):
+    if not isinstance(it, dict):
+        return {}
+    return {
+        "rank": it.get("rank"),
+        "name": it.get("name"),
+        "code": it.get("code"),
+        "refPriceText": it.get("refPriceText"),
+    }
+
+
+def _radar_picks_rows_payload(rows):
+    out = []
+    for r in rows:
+        try:
+            raw_items = json.loads(r["items_json"] or "[]")
+        except Exception:
+            raw_items = []
+        out.append({
+            "date": r["pick_date"],
+            "market": r["market"],
+            "pickedAtKst": r["picked_at_kst"],
+            "count": len(raw_items),
+            "picks": [_radar_pick_summary(it) for it in raw_items[:3]],
+            "itemNames": [str(it.get("name") or "") for it in raw_items[:3] if isinstance(it, dict)],
+        })
+    return out
+
+
+@app.get("/api/master/radar/picks/by-date")
+def master_radar_picks_by_date():
+    denied = _radar_guard()
+    if denied:
+        return denied
+    pick_date = _radar_valid_date(request.args.get("date"))
+    if not pick_date:
+        return jsonify(ok=False, error="date는 YYYY-MM-DD 형식이어야 합니다."), 400
+    market = str(request.args.get("market") or "").strip().lower()
+    if market and market not in ("kr", "coin"):
+        return jsonify(ok=False, error="market은 kr 또는 coin이어야 합니다."), 400
+    conn = get_db()
+    try:
+        if market:
+            rows = conn.execute(
+                "SELECT * FROM radar_daily_picks WHERE pick_date=? AND market=? ORDER BY market", (pick_date, market)
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT * FROM radar_daily_picks WHERE pick_date=? ORDER BY market", (pick_date,)
+            ).fetchall()
+    finally:
+        conn.close()
+    items = _radar_picks_rows_payload(rows)
+    return jsonify(ok=True, date=pick_date, market=(market or "all"), total=len(items), items=items)
+
+
+@app.post("/api/master/radar/picks/delete")
+def master_radar_picks_delete():
+    """날짜(YYYY-MM-DD) 고정 픽 삭제 — 마스터 전용.
+    body: {date(필수), market?(kr|coin · 미지정 시 해당 날짜 전 시장), dryRun?}
+    - radar_daily_picks 에서 pick_date == date 인 행만 삭제한다.
+    - dryRun: true 면 삭제하지 않고 대상 목록만 반환.
+    """
+    denied = _radar_guard()
+    if denied:
+        return denied
+    data = request.get_json(silent=True) or {}
+    pick_date = _radar_valid_date(data.get("date"))
+    if not pick_date:
+        return jsonify(ok=False, error="date는 YYYY-MM-DD 형식이어야 합니다."), 400
+    market = str(data.get("market") or "").strip().lower()
+    if market and market not in ("kr", "coin"):
+        return jsonify(ok=False, error="market은 kr 또는 coin이어야 합니다."), 400
+    dry_raw = data.get("dryRun")
+    if isinstance(dry_raw, str):
+        dry_run = dry_raw.strip().lower() in ("1", "true", "yes", "on")
+    else:
+        dry_run = bool(dry_raw)
+    conn = get_db()
+    try:
+        if market:
+            rows = conn.execute(
+                "SELECT * FROM radar_daily_picks WHERE pick_date=? AND market=? ORDER BY market", (pick_date, market)
+            ).fetchall()
+        else:
+            rows = conn.execute(
+                "SELECT * FROM radar_daily_picks WHERE pick_date=? ORDER BY market", (pick_date,)
+            ).fetchall()
+        deleted_items = _radar_picks_rows_payload(rows)
+        if rows and not dry_run:
+            if market:
+                conn.execute("DELETE FROM radar_daily_picks WHERE pick_date=? AND market=?", (pick_date, market))
+            else:
+                conn.execute("DELETE FROM radar_daily_picks WHERE pick_date=?", (pick_date,))
+            conn.commit()
+        remaining = conn.execute(
+            "SELECT COUNT(*) FROM radar_daily_picks WHERE pick_date=?", (pick_date,)
+        ).fetchone()[0]
+    finally:
+        conn.close()
+    return jsonify(
+        ok=True, date=pick_date, market=(market or "all"), dryRun=dry_run,
+        deleted=(not dry_run), deletedCount=(0 if dry_run else len(deleted_items)),
+        candidates=deleted_items, remaining=remaining,
+    )
+
+
 # 회의용 읽기 전용 미리보기 전용 GET (프리뷰 토큰만 허용 · X-Master-Pin 불필요/불허)
 @app.get("/api/preview/radar/coin")
 def preview_radar_coin():
@@ -5058,6 +5172,161 @@ def master_alerts_read():
     finally:
         conn.close()
     return jsonify(ok=True, unreadCount=unread_total, unreadByMarket=by_market)
+
+
+# ---------------------------------------------------------------------------
+# MASTER-ONLY 사서함 정리 API (휴장일 등 잘못 적재된 날짜분만 삭제 · 2026-12-25)
+# - 둘 다 _radar_guard() 401 전용. UI 변경 없음(운영 정리용 API).
+# - GET  /api/master/alerts/by-date?date=YYYY-MM-DD[&market=all|kr|coin|futures|system][&audience=...]
+#        : 해당 KST 날짜(substr(created_at,1,10))의 사서함 알림 전 audience 목록
+# - POST /api/master/alerts/delete {date(필수), ids?, market?, audience?, dryRun?}
+#        : date 에 속한 행만 삭제(ids 지정 시 추가로 그 id 들만). alert_reads 도 함께 정리.
+# - date 는 필수이며 다른 날짜 행은 조건상 절대 대상이 되지 않는다.
+# ---------------------------------------------------------------------------
+MASTER_ALERT_AUDIENCES = ("master", "public", "staff", "direct")
+
+
+def _master_alert_cleanup_items(rows):
+    return [
+        {
+            "id": r["id"],
+            "market": r["market"],
+            "title": r["title"],
+            "body": r["body"],
+            "url": r["url"] or "/",
+            "tag": r["tag"] or "",
+            "audience": (r["audience"] if "audience" in r.keys() else "master") or "master",
+            "targetUid": (r["target_uid"] if "target_uid" in r.keys() else "") or "",
+            "isRead": bool(r["is_read"]),
+            "createdAt": r["created_at"],
+        }
+        for r in rows
+    ]
+
+
+@app.get("/api/master/alerts/by-date")
+def master_alerts_by_date():
+    denied = _radar_guard()
+    if denied:
+        return denied
+    date_kst = _radar_valid_date(request.args.get("date"))
+    if not date_kst:
+        return jsonify(ok=False, error="date는 YYYY-MM-DD 형식이어야 합니다."), 400
+    market = (request.args.get("market") or "all").strip().lower()
+    if market not in ("all", "kr", "coin", "futures", "system"):
+        return jsonify(ok=False, error="market은 all, kr, coin, futures, system 중 하나여야 합니다."), 400
+    audience = (request.args.get("audience") or "all").strip().lower()
+    if audience != "all" and audience not in MASTER_ALERT_AUDIENCES:
+        return jsonify(ok=False, error="audience는 all, master, public, staff, direct 중 하나여야 합니다."), 400
+    try:
+        limit = int(request.args.get("limit") or 200)
+    except Exception:
+        limit = 200
+    limit = max(1, min(limit, 500))
+    where = "substr(created_at,1,10)=?"
+    params = [date_kst]
+    if market != "all":
+        where += " AND market=?"
+        params.append(market)
+    if audience != "all":
+        where += " AND COALESCE(audience,'master')=?"
+        params.append(audience)
+    conn = get_db()
+    try:
+        total = conn.execute(f"SELECT COUNT(*) FROM master_alert_inbox WHERE {where}", tuple(params)).fetchone()[0]
+        rows = conn.execute(
+            f"SELECT * FROM master_alert_inbox WHERE {where} ORDER BY id ASC LIMIT ?", (*params, limit)
+        ).fetchall()
+        by_audience = {}
+        for rr in conn.execute(
+            f"SELECT COALESCE(audience,'master') AS a, COUNT(*) AS c FROM master_alert_inbox WHERE {where} GROUP BY a",
+            tuple(params),
+        ).fetchall():
+            by_audience[rr["a"]] = rr["c"]
+    finally:
+        conn.close()
+    items = _master_alert_cleanup_items(rows)
+    return jsonify(
+        ok=True, date=date_kst, market=market, audience=audience,
+        total=total, count=len(items), byAudience=by_audience, items=items,
+    )
+
+
+@app.post("/api/master/alerts/delete")
+def master_alerts_delete():
+    """날짜(YYYY-MM-DD · KST) 사서함 알림 삭제 — 마스터 전용.
+    body: {date(필수), ids?([int] · 있으면 그 id 중 date 에 속한 행만), market?, audience?, dryRun?}
+    - created_at 의 KST 날짜가 date 인 행만 삭제한다. 다른 날짜는 조건상 대상이 되지 않는다.
+    - 삭제한 알림의 alert_reads(역할별 읽음 기록)도 같은 트랜잭션에서 함께 지운다.
+    - dryRun: true 면 삭제하지 않고 대상 목록만 반환.
+    """
+    denied = _radar_guard()
+    if denied:
+        return denied
+    data = request.get_json(silent=True) or {}
+    date_kst = _radar_valid_date(data.get("date"))
+    if not date_kst:
+        return jsonify(ok=False, error="date는 YYYY-MM-DD 형식이어야 합니다."), 400
+    market = str(data.get("market") or "all").strip().lower()
+    if market not in ("all", "kr", "coin", "futures", "system"):
+        return jsonify(ok=False, error="market은 all, kr, coin, futures, system 중 하나여야 합니다."), 400
+    audience = str(data.get("audience") or "all").strip().lower()
+    if audience != "all" and audience not in MASTER_ALERT_AUDIENCES:
+        return jsonify(ok=False, error="audience는 all, master, public, staff, direct 중 하나여야 합니다."), 400
+    id_list = None
+    if data.get("ids") is not None:
+        raw_ids = data.get("ids")
+        if not isinstance(raw_ids, list) or not raw_ids:
+            return jsonify(ok=False, error="ids는 비어 있지 않은 id 배열이어야 합니다."), 400
+        id_list = []
+        for x in raw_ids:
+            try:
+                id_list.append(int(x))
+            except Exception:
+                return jsonify(ok=False, error="ids에 올바르지 않은 값이 있습니다."), 400
+    dry_raw = data.get("dryRun")
+    if isinstance(dry_raw, str):
+        dry_run = dry_raw.strip().lower() in ("1", "true", "yes", "on")
+    else:
+        dry_run = bool(dry_raw)
+    where = "substr(created_at,1,10)=?"
+    params = [date_kst]
+    if id_list:
+        where += " AND id IN (" + ",".join("?" for _ in id_list) + ")"
+        params.extend(id_list)
+    if market != "all":
+        where += " AND market=?"
+        params.append(market)
+    if audience != "all":
+        where += " AND COALESCE(audience,'master')=?"
+        params.append(audience)
+    conn = get_db()
+    try:
+        rows = conn.execute(
+            f"SELECT * FROM master_alert_inbox WHERE {where} ORDER BY id ASC", tuple(params)
+        ).fetchall()
+        targets = _master_alert_cleanup_items(rows)
+        deleted_reads = 0
+        if rows and not dry_run:
+            target_ids = [r["id"] for r in rows]
+            qmarks = ",".join("?" for _ in target_ids)
+            conn.execute(f"DELETE FROM master_alert_inbox WHERE id IN ({qmarks})", target_ids)
+            try:
+                cur = conn.execute(f"DELETE FROM alert_reads WHERE alert_id IN ({qmarks})", target_ids)
+                deleted_reads = cur.rowcount if cur.rowcount and cur.rowcount > 0 else 0
+            except Exception:
+                deleted_reads = 0
+            conn.commit()
+        remaining = conn.execute(
+            "SELECT COUNT(*) FROM master_alert_inbox WHERE substr(created_at,1,10)=?", (date_kst,)
+        ).fetchone()[0]
+    finally:
+        conn.close()
+    return jsonify(
+        ok=True, date=date_kst, market=market, audience=audience, dryRun=dry_run,
+        deleted=(not dry_run), deletedCount=(0 if dry_run else len(targets)),
+        deletedReads=(0 if dry_run else deleted_reads), targets=targets, remaining=remaining,
+    )
 
 
 # ---------------------------------------------------------------------------
