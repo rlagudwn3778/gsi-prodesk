@@ -2235,7 +2235,9 @@ function setRisk(lotPer1k, lbl, btn) {
   recalc();
 }
 
-async function fetchQuote() {
+async function fetchQuote(force) {
+  // 대역폭 절감: 백그라운드 탭에서는 시세 폴링을 건너뛴다(탭 복귀 시 visibilitychange 가 즉시 호출).
+  if (document.hidden && !force) return;
   if (state.locked) return;
   const pv = isPreviewMode();
   if (!pv && !state.uid && !state.passcode) return;
@@ -5521,7 +5523,7 @@ async function readAllMasterAlerts() {
   renderMasterInboxList();
 }
 
-setInterval(() => { if (canUseInboxBtn()) refreshMasterAlerts(); }, 60000);
+setInterval(() => { if (!document.hidden && canUseInboxBtn()) refreshMasterAlerts(); }, 60000);
 document.addEventListener('visibilitychange', function() {
   if (!document.hidden && canUseInboxBtn()) refreshMasterAlerts();
 });
@@ -5894,7 +5896,7 @@ async function mdDeleteItem(id) {
   }
 }
 
-setInterval(() => { if (canUseDiagBtn()) refreshMasterDiag(); }, 60000);
+setInterval(() => { if (!document.hidden && canUseDiagBtn()) refreshMasterDiag(); }, 60000);
 document.addEventListener('visibilitychange', function() {
   if (!document.hidden && canUseDiagBtn()) refreshMasterDiag();
 });
@@ -6312,7 +6314,7 @@ async function toggleEventClaim(key, curPaid) {
     updateLotsUI();
     selectSym('US100');
     renderNews();
-    setInterval(fetchQuote, 6000);
+    setInterval(fetchQuote, 15000);
     return;
   }
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
@@ -6333,8 +6335,13 @@ async function toggleEventClaim(key, curPaid) {
   updateLotsUI();
   selectSym('US100');
   renderNews();
-  setInterval(fetchQuote, 6000);
+  setInterval(fetchQuote, 15000);
 })();
+
+// 대역폭 절감: 탭/앱이 다시 보일 때 시세를 즉시 한 번 갱신한다(백그라운드에서는 폴링 중단).
+document.addEventListener('visibilitychange', function() {
+  if (!document.hidden) fetchQuote(true);
+});
 </script>
 </body>
 </html>

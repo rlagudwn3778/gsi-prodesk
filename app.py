@@ -482,8 +482,40 @@ def row_to_dict(row, include_private=False):
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 INDEX_HTML_PATH = os.path.join(BASE_DIR, "index.html")
+APPLY_HTML_PATH = os.path.join(BASE_DIR, "apply.html")
 MANIFEST_PATH = os.path.join(BASE_DIR, "manifest.webmanifest")
 INDEX_HTML_CACHE = {"mtime": None, "html": ""}
+_FILE_ETAG_CACHE = {}
+
+
+def _etag_of_bytes(data):
+    """파일 내용 기반 안정적 ETag(32자 hex). 배포로 내용이 바뀌면 값도 바뀐다."""
+    return hashlib.sha256(data).hexdigest()[:32]
+
+
+def _file_etag(path):
+    """mtime/size 기준으로 캐시된 파일 ETag — 파일이 바뀌면 다시 계산한다."""
+    st = os.stat(path)
+    key = (st.st_mtime_ns, st.st_size)
+    cached = _FILE_ETAG_CACHE.get(path)
+    if cached and cached[0] == key:
+        return cached[1]
+    with open(path, "rb") as f:
+        etag = _etag_of_bytes(f.read())
+    _FILE_ETAG_CACHE[path] = (key, etag)
+    return etag
+
+
+def _apply_revalidate_cache(resp, etag):
+    """HTML 문서용: Cache-Control: no-cache + ETag + 조건부 요청(If-None-Match) -> 304.
+
+    no-cache 는 '재검증 후 사용'이라 새 배포가 즉시 반영되면서도,
+    내용이 같으면 본문 없이 304 Not Modified 로 응답한다.
+    """
+    resp.set_etag(etag)
+    resp.headers["Cache-Control"] = "no-cache"
+    resp.make_conditional(request)
+    return resp
 
 
 def _index_html():
@@ -526,15 +558,14 @@ def home():
         # 회의용 읽기 전용 미리보기(?preview=유효 토큰)일 때만 본문 마커 주입 + 요청 폼/게이트 제거
         html = _apply_preview_mode_html(html)
     resp = app.response_class(html, mimetype="text/html")
-    resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
-    return resp
+    return _apply_revalidate_cache(resp, _etag_of_bytes(html.encode("utf-8")))
 
 
 @app.get("/apply")
 def apply_page():
-    resp = send_from_directory(".", "apply.html")
-    resp.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
-    return resp
+    resp = send_from_directory(".", "apply.html", conditional=False)
+    resp.headers.pop("ETag", None)
+    return _apply_revalidate_cache(resp, _file_etag(APPLY_HTML_PATH))
 
 
 # 영문 초단축 유입 링크: /yt · /ig · /blog · /tg → /apply?src=<code>
@@ -1015,6 +1046,14 @@ def icon_192():
 def icon_512():
     resp = send_from_directory(".", "icon-512.png", mimetype="image/png")
     resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
+
+
+@app.after_request
+def _no_store_api_responses(resp):
+    """실시간/인증 API 응답은 캐시하지 않는다(명시 헤더가 이미 있는 응답은 그대로 둔다)."""
+    if request.path.startswith("/api/") and "Cache-Control" not in resp.headers:
+        resp.headers["Cache-Control"] = "no-store"
     return resp
 
 
