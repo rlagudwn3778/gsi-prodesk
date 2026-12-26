@@ -1445,6 +1445,16 @@
     <div class="fld"><label>고객 이름 (표시명)</label><input id="editDisplayName" maxlength="40" placeholder="예: 윤점숙"></div>
     <div class="fld"><label>전화번호 뒷 4자리</label><input id="editPhoneLast4" inputmode="numeric" maxlength="4" placeholder="숫자 4자리"></div>
     <div class="fld"><label>IB 계정 이메일 (ib_email · 자동 랏수 연동 키)</label><input id="editIbEmail" type="email" placeholder="example@naver.com"></div>
+    <!-- 👑 마스터 전용 · 월간 누적 랏수 수동 조정 (100 이상 = VIP). 직원·고객·미리보기 화면에서는 이 모달이 열리지 않는다 -->
+    <div class="fld" id="editLotsFld">
+      <label>월간 누적 랏수 (100 이상 = 👑 VIP)</label>
+      <div style="display:flex; gap:6px; align-items:center;">
+        <input id="editCurLots" type="number" step="0.01" min="0" inputmode="decimal" oninput="updateEditLotsHint()" style="flex:1; min-width:0;">
+        <button type="button" class="mini-btn" style="flex:0 0 auto; white-space:nowrap;" onclick="setEditCurLots(0)">일반 (0)</button>
+        <button type="button" class="mini-btn" style="flex:0 0 auto; white-space:nowrap; border-color:var(--gold-border); color:var(--gold-strong);" onclick="setEditCurLots(100)">👑 VIP (100)</button>
+      </div>
+      <div id="editLotsHint" style="font-size:10.5px; font-weight:800; margin-top:3px; color:var(--muted);">일반 등급</div>
+    </div>
     <div id="editErr" style="font-size:11px; color:#fda4af; min-height:14px;"></div>
     <div style="display:flex; gap:6px;">
       <button class="btn-soft" onclick="closeEditCustomer()">취소</button>
@@ -3620,13 +3630,16 @@ async function changeCustPeriod(uid, sel) {
 
 // 👑 관리자(마스터) 전용 — 고객 정보 수정 (uid 불변)
 function openEditCustomer(uid) {
-  if (state.role !== 'master' || state.uid) return;
+  if (state.role !== 'master' || state.uid || state.preview) return;
   const it = cachedCustomers.find(x => x.uid === uid);
   if (!it) return;
   document.getElementById('editUidTxt').textContent = it.uid;
   document.getElementById('editDisplayName').value = it.displayName || '';
   document.getElementById('editPhoneLast4').value = it.phoneLast4 || '';
   document.getElementById('editIbEmail').value = it.ibEmail || '';
+  const lots0 = Number(it.curLots || 0);
+  document.getElementById('editCurLots').value = (isFinite(lots0) && lots0 > 0 ? lots0 : 0).toFixed(2);
+  updateEditLotsHint();
   document.getElementById('editErr').textContent = '';
   const modal = document.getElementById('custEditModal');
   modal.dataset.uid = it.uid;
@@ -3634,23 +3647,76 @@ function openEditCustomer(uid) {
 }
 function closeEditCustomer() { document.getElementById('custEditModal').classList.remove('show'); }
 
+// 👑 마스터 전용 — 랏수 입력값 파싱·미리보기 문구·빠른 설정(일반 0 / VIP 100)
+function parseEditCurLots() {
+  const raw = String(document.getElementById('editCurLots').value || '').trim();
+  if (raw === '') return NaN;
+  return Number(raw);
+}
+function updateEditLotsHint() {
+  const hint = document.getElementById('editLotsHint');
+  if (!hint) return;
+  const v = parseEditCurLots();
+  if (!isFinite(v) || v < 0) {
+    hint.textContent = '0 이상의 숫자를 입력해 주세요.';
+    hint.style.color = '#fda4af';
+    return;
+  }
+  if (v >= 100) {
+    hint.textContent = '👑 VIP 활성';
+    hint.style.color = 'var(--gold-strong)';
+  } else {
+    hint.textContent = '일반 등급';
+    hint.style.color = 'var(--muted)';
+  }
+}
+function setEditCurLots(v) {
+  document.getElementById('editCurLots').value = String(Number(v) || 0);
+  updateEditLotsHint();
+}
+
 async function saveEditCustomer() {
-  if (state.role !== 'master' || state.uid) return;
+  if (state.role !== 'master' || state.uid || state.preview) return;
   const modal = document.getElementById('custEditModal');
   const uid = modal.dataset.uid || '';
   const err = document.getElementById('editErr');
   const displayName = document.getElementById('editDisplayName').value.trim();
   const phoneLast4 = document.getElementById('editPhoneLast4').value.trim();
   const ibEmail = document.getElementById('editIbEmail').value.trim();
+  const newLots = parseEditCurLots();
   if (!displayName) { err.textContent = '고객 이름을 입력해 주세요.'; return; }
   if (phoneLast4 && !/^\d{4}$/.test(phoneLast4)) { err.textContent = '전화번호 뒷 4자리는 숫자 4자리여야 합니다.'; return; }
-  const r = await fetch('api/master/customer/update', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-Master-Pin': state.passcode },
-    body: JSON.stringify({ uid, displayName, phoneLast4, ibEmail, masterPin: state.passcode, staffId: state.staffId, passcode: state.passcode })
-  });
-  const d = await r.json().catch(() => ({ ok: false, error: '서버 응답 오류' }));
+  if (!isFinite(newLots) || newLots < 0) { err.textContent = '월간 누적 랏수는 0 이상의 숫자여야 합니다.'; return; }
+  const origIt = cachedCustomers.find(x => x.uid === uid);
+  const origLots = Number(origIt ? (origIt.curLots || 0) : 0);
+  err.textContent = '';
+  let d;
+  try {
+    const r = await fetch('api/master/customer/update', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Master-Pin': state.passcode },
+      body: JSON.stringify({ uid, displayName, phoneLast4, ibEmail, masterPin: state.passcode, staffId: state.staffId, passcode: state.passcode })
+    });
+    d = await r.json().catch(() => ({ ok: false, error: '서버 응답 오류' }));
+  } catch (e) {
+    err.textContent = '수정 실패: ' + (e.message || e); return;
+  }
   if (!d.ok) { err.textContent = d.error || '수정 실패'; return; }
+  if (Math.abs(newLots - origLots) > 1e-6) {
+    let d2;
+    try {
+      const r2 = await fetch('api/master/set_lots', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-Master-Pin': state.passcode },
+        body: JSON.stringify({ uid, curLots: newLots, masterPin: state.passcode })
+      });
+      d2 = await r2.json().catch(() => ({ ok: false, error: '서버 응답 오류' }));
+    } catch (e) {
+      err.textContent = '랏수 변경 실패: ' + (e.message || e) + ' (이름·전화·IB 이메일은 저장됨 — 저장을 다시 누르면 랏수만 재시도)';
+      return;
+    }
+    if (!d2.ok) { err.textContent = '랏수 변경 실패: ' + (d2.error || '저장 오류') + ' (이름·전화·IB 이메일은 저장됨 — 저장을 다시 누르면 랏수만 재시도)'; return; }
+  }
   closeEditCustomer();
   loadCustomerList();
 }
