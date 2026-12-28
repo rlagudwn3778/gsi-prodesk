@@ -55,6 +55,7 @@ MTR_BAR_MS = {
     "60m": 3600 * 1000,
 }
 MTR_CHUNK_BARS = 90
+MTR_CANDLE_CAP = 100  # MTR /v1/candles 1회 최대 반환 캔들 수 (이상 반환되면 창이 잘린 것)
 # 450개 백필에 필요한 거래 시간 + 주말·연휴 휴장 여유. 이보다 더 과거로는 탐색하지 않는다.
 MTR_MAX_LOOKBACK_MS = {
     "1m": 5 * 86400 * 1000,    # 450캔들(7.5시간) + 주말·휴장 여유
@@ -1940,6 +1941,7 @@ def _quote_payload(sym="US100", tf="5m"):
                     bf_to = now_ms
                 all_map = dict(cached_rows)
                 bf_ts = now_ts
+                gap_probe = 1  # 휴장 빈 구간을 만나면 청크 창을 2배씩 넓혀 적은 호출로 건너뛴다 (최대 16배)
                 for step in range(10):
                     if len(all_map) >= target_count or _time_left() <= 1.0:
                         break
@@ -1947,17 +1949,24 @@ def _quote_payload(sym="US100", tf="5m"):
                         if _time_left() <= 0.25 + 0.5:
                             break
                         time.sleep(0.25)  # 백필 스텝 간 대기
-                    chunk_from = bf_to - chunk_ms
+                    probe_ms = min(MTR_CHUNK_BARS * gap_probe * bar_ms, max_lookback_ms)
+                    chunk_from = bf_to - probe_ms
                     chunk_map = _get_candles(chunk_from, bf_to, backoff_retry=True)
                     if chunk_map is None:
                         break  # 429/오류 → 진행 상황만 저장하고 다음 요청에서 이어간다
                     if not chunk_map:
                         # 주말·연휴(성탄절 등) 휴장 빈 구간을 만나도 멈추지 않고 이전 구간으로 계속 탐색
                         bf_to = chunk_from - 1
+                        gap_probe = min(gap_probe * 2, 16)
+                        continue
+                    if gap_probe > 1 and len(chunk_map) >= MTR_CANDLE_CAP:
+                        # 넓힌 창이 100개 상한에 잘렸다 → 이 응답은 버리고 창을 절반으로 줄여 다시 확인 (건너뛰기 금지)
+                        gap_probe = max(1, gap_probe // 2)
                         continue
                     all_map.update(chunk_map)
                     # 받은 캔들 중 가장 오래된 캔들 바로 앞(과거)부터 이어서 채운다 → 1캔들도 건너뛰지 않고, 커서는 반드시 줄어든다
                     bf_to = min(bf_to - 1, min(chunk_map) - 1)
+                    gap_probe = 1
                 ts_sorted = sorted(all_map)[-target_count:]
                 if ts_sorted and len(ts_sorted) >= cached_count:
                     # 진행 상황 저장. 기존 캐시보다 적어지면 절대 덮어쓰지 않는다.
