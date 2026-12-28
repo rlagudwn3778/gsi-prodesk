@@ -1784,59 +1784,126 @@ def _quote_payload(sym="US100", tf="5m"):
         now_ts = datetime.now(timezone.utc).timestamp()
         ckey = f"{sym}:{tf}"
         cached_c = MTR_CANDLE_CACHE.get(ckey)
+        target_count = 450
         if cached_c and (now_ts - cached_c["ts"] < 30):
             candles = cached_c["candles"]
         else:
             now_ms = int(now_ts * 1000)
-            all_rows = []
-            seen_ts = set()
-            target_count = 450
-            chunk_to = now_ms
             step_ms = span_ms // 2
-            for idx in range(10):
-                if idx > 0:
-                    time.sleep(0.15)
-                chunk_from = chunk_to - step_ms
-                r = requests.get(
-                    f"https://trader-api.match-trader.com/v1/candles?symbol={sym}&interval={mtr_tf}&from={chunk_from}&to={chunk_to}",
-                    headers=headers,
-                    timeout=6,
-                )
-                if r.status_code == 429:
-                    time.sleep(0.6)
-                    r = requests.get(
-                        f"https://trader-api.match-trader.com/v1/candles?symbol={sym}&interval={mtr_tf}&from={chunk_from}&to={chunk_to}",
-                        headers=headers,
-                        timeout=6,
-                    )
-                if r.status_code != 200:
-                    break
-                rows = r.json().get("candles", [])
-                if not rows:
-                    # 주말·연휴(성탄절 등) 휴장 빈 구간을 만나도 멈추지 않고 이전 구간으로 계속 탐색
-                    chunk_to = chunk_from - 1
-                    continue
-                for row in rows:
+            # 캐시 항목: {"ts": 갱신시각, "candles": [(o,c,h,l)...], "rows": {timestamp_ms: (o,c,h,l)}}
+            # rows를 함께 저장해야 timestamp 기준으로 증분 병합할 수 있다.
+            cached_rows = dict(cached_c.get("rows") or {}) if cached_c else {}
+            cached_count = len(cached_c.get("candles") or []) if cached_c else 0
+
+            def _to_map(rows):
+                out = {}
+                for row in rows or []:
                     ts = row.get("timestamp")
-                    if ts is None or ts in seen_ts:
+                    if ts is None:
                         continue
-                    seen_ts.add(ts)
-                    all_rows.append(row)
-                if len(all_rows) >= target_count:
-                    break
-                min_ts = min(row["timestamp"] for row in rows if row.get("timestamp") is not None)
-                chunk_to = min(chunk_from, min_ts) - 1
-            if not all_rows:
-                if cached_c:
-                    candles = cached_c["candles"]
+                    try:
+                        out[int(ts)] = (
+                            float(row["open"]), float(row["close"]),
+                            float(row["high"]), float(row["low"]),
+                        )
+                    except (KeyError, TypeError, ValueError):
+                        continue
+                return out
+
+            def _fetch_chunk(chunk_from, chunk_to, delay_before=0.0):
+                # 1청크 조회. 429 Too many requests → 1.2s / 2.5s 백오프로 최대 2회 재시도.
+                # 성공 시 {ts: (o,c,h,l)} (빈 dict 가능), 429·오류로 실패하면 None.
+                if delay_before:
+                    time.sleep(delay_before)
+                url = (
+                    f"https://trader-api.match-trader.com/v1/candles?symbol={sym}&interval={mtr_tf}"
+                    f"&from={chunk_from}&to={chunk_to}"
+                )
+                for backoff in (None, 1.2, 2.5):
+                    if backoff is not None:
+                        time.sleep(backoff)
+                    try:
+                        r = requests.get(url, headers=headers, timeout=6)
+                    except requests.RequestException:
+                        return None
+                    if r.status_code == 200:
+                        try:
+                            return _to_map(r.json().get("candles", []))
+                        except ValueError:
+                            return None
+                    if r.status_code != 429:
+                        return None
+                return None
+
+            def _store(rows_map):
+                nonlocal candles
+                ts_sorted = sorted(rows_map)[-target_count:]
+                new_rows = {ts: rows_map[ts] for ts in ts_sorted}
+                candles = [new_rows[ts] for ts in ts_sorted]
+                MTR_CANDLE_CACHE[ckey] = {"ts": now_ts, "candles": candles, "rows": new_rows}
+
+            def _keep_cache():
+                nonlocal candles
+                candles = cached_c["candles"]
+                MTR_CANDLE_CACHE[ckey] = {"ts": now_ts, "candles": candles, "rows": cached_rows}
+
+            if cached_rows and cached_count >= target_count:
+                # 1) 증분 갱신: 이미 450개 캐시가 있으면 과거 10청크 백필 없이 최신 구간만 받아 병합한다.
+                #    보통 1청크. 주말·휴장 공백으로 캐시와 연결되지 않으면 이전 구간으로 조금 더 내려간다.
+                last_ts = max(cached_rows)
+                inc_map = {}
+                inc_to = now_ms
+                failed = False
+                for _ in range(4):
+                    inc_from = inc_to - step_ms
+                    chunk_map = _fetch_chunk(inc_from, inc_to, delay_before=(0.25 if inc_map else 0.0))
+                    if chunk_map is None:
+                        failed = True
+                        break
+                    if chunk_map:
+                        inc_map.update(chunk_map)
+                        if min(chunk_map) <= last_ts:
+                            break  # 기존 캐시와 timestamp가 이어졌다
+                        inc_to = min(chunk_map) - 1
+                    else:
+                        # 주말·연휴 빈 구간은 건너뛰고 더 이전 구간을 확인
+                        inc_to = inc_from - 1
+                merged = dict(cached_rows)
+                merged.update(inc_map)  # 같은 timestamp(진행 중 캔들 포함)는 최신 응답으로 대체
+                ts_sorted = sorted(merged)[-target_count:]
+                if failed or len(ts_sorted) < cached_count:
+                    # 429·오류·부분 응답: 기존 캐시를 더 적은 개수로 덮어쓰지 않고 그대로 유지 (30초 쿨다운만 갱신)
+                    _keep_cache()
                 else:
-                    return None
+                    _store(merged)
             else:
-                candles = [
-                    (float(c["open"]), float(c["close"]), float(c["high"]), float(c["low"]))
-                    for c in sorted(all_rows, key=lambda x: x["timestamp"])
-                ]
-                MTR_CANDLE_CACHE[ckey] = {"ts": now_ts, "candles": candles}
+                # 2) 초기 백필: 캐시가 없거나 450개 미만일 때만 과거 방향으로 채운다.
+                all_map = {}
+                chunk_to = now_ms
+                for idx in range(10):
+                    chunk_from = chunk_to - step_ms
+                    chunk_map = _fetch_chunk(chunk_from, chunk_to, delay_before=(0.25 if idx > 0 else 0.0))
+                    if chunk_map is None:
+                        break
+                    if not chunk_map:
+                        # 주말·연휴(성탄절 등) 휴장 빈 구간을 만나도 멈추지 않고 이전 구간으로 계속 탐색
+                        chunk_to = chunk_from - 1
+                        continue
+                    all_map.update(chunk_map)
+                    if len(all_map) >= target_count:
+                        break
+                    chunk_to = min(chunk_from, min(chunk_map)) - 1
+                merged = dict(cached_rows)
+                merged.update(all_map)
+                ts_sorted = sorted(merged)[-target_count:]
+                if not all_map or len(ts_sorted) < cached_count:
+                    # 백필 실패·부분 수집 시 기존 캐시 보호: 더 적은 개수로 덮어쓰지 않는다.
+                    if cached_c and cached_c.get("candles"):
+                        _keep_cache()
+                    else:
+                        return None
+                else:
+                    _store(merged)
 
         qcache = MTR_QUOTE_CACHE.get(sym)
         if qcache and (now_ts - qcache["ts"] < 4):
