@@ -604,9 +604,8 @@ def home():
             'href="' + html_escape(link_href, quote=True) + '"',
             1,
         )
-        # 해외 큰손 시각 카드는 마스터 전용 유지 · 2027 신규 4종 이벤트(🎁)는 전 회원 공개
-        # → 고객 화면에서도 이벤트 버튼·모달은 남기고 마스터 전용 탭·패널만 제거한다
-        html = _strip_vip_overseas_html(html)
+        # 컬쳐캐피탈 VIP 분석카드 + 기억할 가격 자동 성적표는 전 회원 공개(서버가 등급별로 잠금 카드 평문 제거)
+        # → 고객 화면에서도 카드 섹션·확대 모달은 유지하고, 마스터 전용 이벤트 탭·패널만 제거한다
         html = _strip_customer_event_master_html(html)
     if preview_ok:
         # 회의용 읽기 전용 미리보기(?preview=유효 토큰)일 때만 본문 마커 주입 + 요청 폼/게이트 제거
@@ -1132,9 +1131,45 @@ def static_events_file(filename):
     return resp
 
 
-# 2026-12-28 마스터 전용 해외 큰손 시각 카드(720x900 WebP) 서빙 — 하루 캐시로 Render 대역폭 절감
+# 2026-12-28 컬쳐캐피탈 VIP 분석카드(720x900 WebP) 서빙 — 하루 캐시로 Render 대역폭 절감
+# - 1번 카드(kb·btc)는 전 회원 공개 → 서명 없이 조회 가능
+# - 2번 카드(hanwha·eth)는 VIP 전용 → VIP·마스터·직원 API 응답에만 하루짜리 서명(?k=) URL 을 내려주고,
+#   서명 없는 직접 URL 추측 요청은 404 로 차단한다
+VIP_CARD_PUBLIC_FILES = ("vip_card_kb.webp", "vip_card_btc.webp")
+VIP_CARD_GATED_FILES = ("vip_card_hanwha.webp", "vip_card_eth.webp")
+
+
+def _vip_card_signature(filename, day=None):
+    day = day or datetime.now(KST).strftime("%Y%m%d")
+    msg = ("vipcard:" + str(filename) + ":" + str(day)).encode("utf-8")
+    return hmac.new(MASTER_PIN.encode("utf-8"), msg, hashlib.sha256).hexdigest()[:20]
+
+
+def _vip_card_sig_valid(filename, given):
+    given = (given or "").strip()
+    if not given:
+        return False
+    today = datetime.now(KST)
+    for d in (today, today - timedelta(days=1)):
+        if hmac.compare_digest(given, _vip_card_signature(filename, d.strftime("%Y%m%d"))):
+            return True
+    return False
+
+
+def _vip_card_signed_url(filename, entitled=False):
+    """카드 이미지 요청 경로. 2번 카드는 권한 있는 응답에만 서명(?k=) URL 을 넣는다."""
+    path = "/static_vip_cards/" + str(filename)
+    if filename in VIP_CARD_GATED_FILES:
+        if not entitled:
+            return ""
+        return path + "?k=" + _vip_card_signature(filename)
+    return path
+
+
 @app.get("/static_vip_cards/<path:filename>")
 def static_vip_cards_file(filename):
+    if filename in VIP_CARD_GATED_FILES and not _vip_card_sig_valid(filename, request.args.get("k")):
+        abort(404)
     mt = "image/webp" if filename.lower().endswith(".webp") else None
     resp = send_from_directory("static_vip_cards", filename, mimetype=mt)
     resp.headers["Cache-Control"] = "public, max-age=86400"
@@ -3164,7 +3199,7 @@ EVENT_MODAL_RE = re.compile(r'<!-- EVENT_MODAL_START -->.*?<!-- EVENT_MODAL_END 
 EV_MODAL_MASTER_TABS_RE = re.compile(r'<!-- EV_MASTER_TABS_START -->.*?<!-- EV_MASTER_TABS_END -->\s*', re.S)
 EV_MODAL_MASTER_APPLYLIST_RE = re.compile(r'<!-- EV_MASTER_APPLYLIST_START -->.*?<!-- EV_MASTER_APPLYLIST_END -->\s*', re.S)
 EV_MODAL_MASTER_ADMIN_RE = re.compile(r'<!-- EV_MASTER_ADMIN_START -->.*?<!-- EV_MASTER_ADMIN_END -->\s*', re.S)
-# 마스터 전용 해외 큰손 시각 카드 + VIP 브리핑 섹션·확대 모달: 고객(?uid=)·미리보기(?preview=) 응답에서 완전히 제거
+# 컬쳐캐피탈 VIP 분석카드 섹션·확대 모달: 회의용 미리보기(?preview=) 응답에서 완전히 제거
 VIP_OVERSEAS_SECTION_RE = re.compile(
     r'<!-- VIP_OVERSEAS_SECTION_START -->.*?<!-- VIP_OVERSEAS_SECTION_END -->\s*',
     re.S,
@@ -3176,7 +3211,7 @@ VIP_OVERSEAS_ZOOM_RE = re.compile(
 
 
 def _strip_vip_overseas_html(html):
-    """마스터 전용 해외 큰손 시각 카드 섹션·확대 모달을 HTML에서 완전히 제거한다(고객·미리보기 공통)."""
+    """컬쳐캐피탈 VIP 분석카드 섹션·확대 모달을 HTML에서 완전히 제거한다(미리보기 전용)."""
     html = VIP_OVERSEAS_SECTION_RE.sub("", html, count=1)
     html = VIP_OVERSEAS_ZOOM_RE.sub("", html, count=1)
     return html
@@ -3192,7 +3227,7 @@ def _strip_customer_event_master_html(html):
 
 
 def _strip_master_event_html(html):
-    """회의용 미리보기(?preview=) 응답: 이벤트 버튼·모달·해외 큰손 시각 카드를 완전히 제거한다."""
+    """회의용 미리보기(?preview=) 응답: 이벤트 버튼·모달·컬쳐캐피탈 VIP 분석카드를 완전히 제거한다."""
     html = MASTER_EVENT_BTN_RE.sub("", html, count=1)
     html = EVENT_MODAL_RE.sub("", html, count=1)
     html = _strip_vip_overseas_html(html)
@@ -6224,14 +6259,19 @@ def master_radar_alert_push():
     tg_text = _radar_append_disclaimer(tg_text, limit=4000)
 
     out = {"pushAttempted": 0, "pushSent": 0, "pushFailed": 0, "pushReason": ""}
-    # 마스터 동시 알림 호출(장전 시황·TOP 3 등)은 전 직원·전 활성 고객 사서함에 공개(audience='public')로 적재한다.
+    # 마스터 동시 알림 호출(장전 시황·TOP 3 등)은 기본 public 적재 · audience="master" 지정 시 마스터에게만 적재한다.
     # 비VIP 고객에게는 2·3위 잠금 종목이 마스킹되도록 meta(종목 목록)를 함께 저장한다.
     meta_items = data.get("items")
     if not (isinstance(meta_items, list) and meta_items):
         meta_items = _alert_push_meta_items(market)
+    # 기본은 기존처럼 전 직원·전 활성 고객 사서함 공개(public).
+    # 컬쳐캐피탈 VIP 분석카드 알림처럼 마스터 전용으로 적재하려면 audience="master" 를 보낸다.
+    audience_raw = str(data.get("audience") or "public").strip().lower()
+    if audience_raw not in ("master", "public", "staff", "direct"):
+        audience_raw = "public"
     _master_alert_inbox_add(
         market, title, tg_body, url=url, tag=tag,
-        audience="public", meta={"items": meta_items[:10] if isinstance(meta_items, list) else []},
+        audience=audience_raw, meta={"items": meta_items[:10] if isinstance(meta_items, list) else []},
     )
     if market == "kr":
         sub_where = "actor='MASTER' AND enabled=1 AND COALESCE(kr_enabled,1)=1"
@@ -8267,9 +8307,13 @@ def api_events_apply():
 
 
 # ===========================================================================
-# 마스터 전용 · 해외 큰손 시각 카드 + VIP 브리핑 (2026-12-28)
-# - 절대 안전 원칙: API 첫 줄 _radar_guard()(X-Master-Pin == MASTER_PIN) -> 고객·직원·미리보기 401
-# - HTML 섹션·확대 모달은 index.html 의 VIP_OVERSEAS_* 마커로 감싸 ?uid=·?preview= 응답에서 제거
+# 컬쳐캐피탈 VIP 분석카드 + VIP 브리핑 (2026-12-28, 2026-12-29 전 회원 오픈)
+# - 마스터 전용 /api/master/vip-overseas 는 _radar_guard()(X-Master-Pin == MASTER_PIN) 그대로 유지(고객·직원·미리보기 401)
+# - 전 회원 공개 /api/vip-cards · /api/vip-cards/scorecard 는 _radar_read_guard()(마스터·직원·활성 고객)
+#   · 일반·거래회원(Lv.1·Lv.2) 응답에서는 2번 이하 카드의 이미지 URL·종목명·코드·가격·브리핑을 서버에서 전부 제거(locked:true)
+#   · VIP(Lv.3, cur_lots>=100)·마스터·직원 응답에만 2장 전체 + 서명된 2번 카드 이미지 URL 제공
+# - HTML 섹션·확대 모달은 index.html 의 VIP_OVERSEAS_* 마커로 감싸 ?preview= 응답에서 제거
+VIP_CARDS_TITLE = "컬쳐캐피탈 VIP 분석카드"
 # - 모든 수치는 work/overseas-view-kr-stocks/해외시각_국내주식_실측_샘플.md ·
 #   handoffs/💎-vip-프리미엄-픽-샘플-시안-주식-2-코인-2/vip-premium-pick-sample.md 실측값만 사용
 # - 코인 가격은 달러와 원화(1,332.8원/달러 기준)를 병기한다
@@ -8294,7 +8338,7 @@ VIP_OVERSEAS_TABS = [
                 "asOf": "2026-12-28 KRX 정규장 종가",
                 "tagline": "해외에선 일본 대형 은행보다 40% 싸다고 봐요",
                 "image": "/static_vip_cards/vip_card_kb.webp",
-                "imageAlt": "KB금융 해외 큰손 시각 카드",
+                "imageAlt": "컬쳐캐피탈 VIP 분석카드 · KB금융",
                 "intent": "국내에선 '이자장사·규제' 은행으로 보지만, 해외는 ROE 10%대에 PBR 0.83배인 KB금융을 PBR 1.4~1.5배인 일본 메가뱅크보다 싸다고 본다. 미국 ADR 13F 395개 기관·EWY 5위로 해외 자금이 먼저 움직이고 있다.",
                 "evidence": [
                     {"label": "동종업계", "text": "KB PBR 0.83배·forward PE 7.82배·ROE 10.38% vs 일본 MUFG 1.50배·11.08배·9.55%, SMFG 1.41배·10.79배·8.11%. ROE가 더 높은데 몸값은 40% 이상 싸다.", "source": "12/28 S&P Global·stockanalysis"},
@@ -8341,7 +8385,7 @@ VIP_OVERSEAS_TABS = [
                 "asOf": "2026-12-28 KRX 정규장 종가",
                 "tagline": "글로벌 방산 4곳 중 미래 이익 대비 가장 싼 가격",
                 "image": "/static_vip_cards/vip_card_hanwha.webp",
-                "imageAlt": "한화에어로스페이스 해외 큰손 시각 카드",
+                "imageAlt": "컬쳐캐피탈 VIP 분석카드 · 한화에어로스페이스",
                 "intent": "3분기 영업익 46% 급감으로 국내에선 외면받았지만, 해외 IB(JP모건·노무라·맥쿼리)는 목표가를 내리면서도 전원 Buy다. 글로벌 방산 4곳 중 forward PE가 가장 낮다(15.3배 vs 19~27배).",
                 "evidence": [
                     {"label": "글로벌 IB", "text": "JPMorgan Buy 1,100,000원(직전 1,300,000)·Nomura Buy 1,100,000원(직전 1,450,000)·Macquarie Buy 1,200,000원(직전 1,700,000) — 목표가를 내리면서도 전원 Buy. 22개사 컨센서스 평균 1,231,429원(+67.5%), 최저 900,000·최고 1,790,000원.", "source": "10/30~11/2 Investing.com·S&P Global"},
@@ -8394,7 +8438,7 @@ VIP_OVERSEAS_TABS = [
                 "asOf": "2026-12-28 16:20 KST 스냅샷 (1,332.8원/달러)",
                 "tagline": "가격은 눌렸는데 고래 지갑·ETF 자금이 돌아섰어요",
                 "image": "/static_vip_cards/vip_card_btc.webp",
-                "imageAlt": "비트코인 해외 큰손 시각 카드",
+                "imageAlt": "컬쳐캐피탈 VIP 분석카드 · 비트코인",
                 "intent": "가격은 $50,000 벽에서 나흘 연속 밀렸지만, 그 사이 큰 지갑들은 12/17 이후 8만 BTC 넘게 더 담았고 거래소에서는 12월 최대 규모로 코인이 빠졌다. ETF도 12/24 하루 +$281.7M으로 12/8 이후 최대 유입. 가격이 아니라 수급이 먼저 돌아서는 자리다.",
                 "evidence": [
                     {"label": "고래 매집", "text": "10~10,000 BTC 지갑이 12/17 이후 80,000 BTC+ 추가 매집. 누적 매집 주소는 30일간 약 85,000 BTC 유입 — 2022년 12월 이후 최대.", "source": "12/24 Santiment via BeInCrypto·Coinfolytics"},
@@ -8441,7 +8485,7 @@ VIP_OVERSEAS_TABS = [
                 "asOf": "2026-12-28 16:20 KST 스냅샷 (1,332.8원/달러)",
                 "tagline": "11주 만에 ETF 돈이 돌아섰어요 · 아직 확인 구간",
                 "image": "/static_vip_cards/vip_card_eth.webp",
-                "imageAlt": "이더리움 해외 큰손 시각 카드",
+                "imageAlt": "컬쳐캐피탈 VIP 분석카드 · 이더리움",
                 "intent": "11주 연속 순유출이던 미국 ETH 현물 ETF가 12월 중순부터 2주 연속 순유입으로 돌아섰고, 거래소 ETH는 주간 10만 개 넘게 빠졌으며, BTC 고래가 $2.09억어치를 팔아 ETH 14.2만 개로 갈아타는 로테이션이 포착됐다. 반대편엔 사상 최대 공급·언스테이킹 대기 — 아직은 '전환 확인' 구간이다.",
                 "evidence": [
                     {"label": "현물 ETF", "text": "12/17 +$49.2M·12/18 +$43.0M·12/21 +$26.6M으로 3거래일 +$118.9M. 12/21~24 주간 +$16.8M, 전주 +$47.7M — 2주 연속 순유입(+$64.5M). 단 12월 누적 −$191.2M, 2026년 연간 −$1.79B(출시 후 첫 연간 순유출).", "source": "Farside·SoSoValue"},
@@ -8480,13 +8524,70 @@ VIP_OVERSEAS_TABS = [
 ]
 
 
+def _vip_cards_viewer(auth):
+    """현재 요청자 기준 카드 공개 범위. 고객은 DB 누적 랏수(vip, 100랏+)만 전체 공개."""
+    role = str(auth.get("role") or "")
+    is_vip = True if role != "customer" else bool(auth.get("vip"))
+    cur = float(auth.get("curLots") or 0.0)
+    level = "Lv.3" if is_vip else ("Lv.2" if cur > 0 else "Lv.1")
+    return {"role": role, "vip": is_vip, "level": level, "full": is_vip}
+
+
+def _vip_overseas_tab_for_viewer(tab, entitled):
+    """등급별 카드 응답. 권한이 없으면 2번 이하는 rank·locked·market 만 남기고 전부 제거한다."""
+    out = {"key": tab["key"], "label": tab.get("label") or "", "picks": []}
+    for p in tab.get("picks") or []:
+        rank = int(p.get("rank") or 0)
+        if entitled or rank == 1:
+            q = copy.deepcopy(p)
+            fn = os.path.basename(str(q.get("image") or ""))
+            q["image"] = _vip_card_signed_url(fn, entitled=entitled)
+            q["locked"] = False
+            out["picks"].append(q)
+        else:
+            out["picks"].append({"rank": rank, "locked": True, "market": p.get("market") or ""})
+    return out
+
+
 @app.get("/api/master/vip-overseas")
 def api_master_vip_overseas():
-    """마스터 전용 해외 큰손 시각 카드 + VIP 브리핑 데이터 (X-Master-Pin 필수)."""
+    """마스터 전용 컬쳐캐피탈 VIP 분석카드 + VIP 브리핑 데이터 (X-Master-Pin 필수)."""
     g = _radar_guard()
     if g is not None:
         return g
-    return jsonify(ok=True, asOf=VIP_OVERSEAS_AS_OF, fxRate=VIP_OVERSEAS_FX_KRW, tabs=VIP_OVERSEAS_TABS)
+    tabs = [_vip_overseas_tab_for_viewer(t, True) for t in VIP_OVERSEAS_TABS]
+    return jsonify(ok=True, title=VIP_CARDS_TITLE, asOf=VIP_OVERSEAS_AS_OF, fxRate=VIP_OVERSEAS_FX_KRW, tabs=tabs)
+
+
+@app.get("/api/vip-cards")
+def api_vip_cards():
+    """전 회원 컬쳐캐피탈 VIP 분석카드 (마스터·직원·활성 고객).
+    - 일반·거래회원(Lv.1·Lv.2): 1번 카드만 이미지·제목·가격·브리핑 반환, 2번 이하는 locked:true 플레이스홀더만
+    - VIP(Lv.3)·마스터·직원: 2장 전체 + 브리핑 + 서명된 카드 이미지 URL
+    - 무인증·미리보기 토큰 단독: 401
+    """
+    auth, denied = _radar_read_guard()
+    if denied:
+        return denied
+    market = (request.args.get("market") or "").strip().lower()
+    if market not in ("kr", "coin"):
+        return jsonify(ok=False, error="market은 kr 또는 coin이어야 합니다."), 400
+    viewer = _vip_cards_viewer(auth)
+    tab = next((t for t in VIP_OVERSEAS_TABS if t["key"] == market), None)
+    if tab is None:
+        return jsonify(ok=False, error="표시할 카드가 없습니다."), 404
+    view = _vip_overseas_tab_for_viewer(tab, viewer["full"])
+    return jsonify(
+        ok=True,
+        title=VIP_CARDS_TITLE,
+        market=market,
+        marketLabel="국내주식" if market == "kr" else "코인",
+        asOf=VIP_OVERSEAS_AS_OF,
+        fxRate=VIP_OVERSEAS_FX_KRW,
+        viewer=viewer,
+        lockedCount=sum(1 for p in view["picks"] if p.get("locked")),
+        picks=view["picks"],
+    )
 
 
 # ===========================================================================
@@ -8841,15 +8942,10 @@ def _vip_scorecard_build_item(row, quote):
     }
 
 
-@app.get("/api/master/vip-overseas/scorecard")
-def api_master_vip_overseas_scorecard():
-    """마스터 전용 · 기억할 가격 자동 성적표 (X-Master-Pin 필수 · 무인증/직원/고객 401)."""
-    g = _radar_guard()
-    if g is not None:
-        return g
-    market = (request.args.get("market") or "").strip().lower()
-    if market not in ("kr", "coin"):
-        return jsonify(ok=False, error="market은 kr 또는 coin이어야 합니다."), 400
+def _vip_scorecard_build_response(market, full=True):
+    """vip_card_scorecard DB + 실시간 시세 -> 성적표 응답 payload.
+    full=False(일반·거래회원): 1번만 수치 반환, 2번 이하는 {"rank":N,"locked":true} 만 남기고 전부 제거.
+    """
     conn = _vip_scorecard_conn()
     try:
         rows = conn.execute(
@@ -8860,30 +8956,42 @@ def api_master_vip_overseas_scorecard():
         conn.close()
     codes = [str(r["symbol_code"]) for r in rows]
     quotes = _vip_scorecard_quotes(market, codes) if codes else {}
-    items = [_vip_scorecard_build_item(r, quotes.get(str(r["symbol_code"]))) for r in rows]
-    n = len(items)
-    live_n = sum(1 for it in items if it.get("live"))
-    high_vals = [it["highPct"] for it in items]
-    cur_vals = [it["currentPct"] for it in items]
+    full_items = [_vip_scorecard_build_item(r, quotes.get(str(r["symbol_code"]))) for r in rows]
+    locked_count = 0
+    if full:
+        items = full_items
+    else:
+        items = []
+        for it in full_items:
+            if int(it.get("rank") or 0) == 1:
+                items.append(it)
+            else:
+                items.append({"rank": int(it.get("rank") or 0), "locked": True})
+                locked_count += 1
+    metric_items = [it for it in items if "highPct" in it and "currentPct" in it]
+    n = len(metric_items)
+    live_n = sum(1 for it in metric_items if it.get("live"))
+    high_vals = [it["highPct"] for it in metric_items]
+    cur_vals = [it["currentPct"] for it in metric_items]
     avg_high = (sum(high_vals) / n) if n else 0.0
     avg_cur = (sum(cur_vals) / n) if n else 0.0
-    reached_n = sum(1 for it in items if it.get("resistReached"))
-    held_n = sum(1 for it in items if it.get("supportHeld"))
+    reached_n = sum(1 for it in metric_items if it.get("resistReached"))
+    held_n = sum(1 for it in metric_items if it.get("supportHeld"))
     headline = "총 %d건 · 평균 최고 %s · 막힐 자리 도달 %d건 · 방어선 유지 %d/%d" % (
         n, _vsc_signed_pct(avg_high, 1), reached_n, held_n, n,
     )
-    return jsonify(
-        ok=True,
-        market=market,
-        marketLabel="국내주식" if market == "kr" else "코인",
-        asOf=VIP_OVERSEAS_AS_OF,
-        fxRate=VIP_OVERSEAS_FX_KRW,
-        cacheSeconds=VIP_SCORECARD_TTL,
-        liveAvailable=bool(live_n),
-        liveCount=live_n,
-        quoteSource="Yahoo Finance" if market == "kr" else "업비트 (Upbit)",
-        generatedAtKst=_radar_kst_str(),
-        summary={
+    return {
+        "market": market,
+        "marketLabel": "국내주식" if market == "kr" else "코인",
+        "asOf": VIP_OVERSEAS_AS_OF,
+        "fxRate": VIP_OVERSEAS_FX_KRW,
+        "cacheSeconds": VIP_SCORECARD_TTL,
+        "liveAvailable": bool(live_n),
+        "liveCount": live_n,
+        "lockedCount": locked_count,
+        "quoteSource": "Yahoo Finance" if market == "kr" else "업비트 (Upbit)",
+        "generatedAtKst": _radar_kst_str(),
+        "summary": {
             "total": n,
             "avgHighPct": round(avg_high, 2),
             "avgHighPctText": _vsc_signed_pct(avg_high, 1),
@@ -8893,8 +9001,36 @@ def api_master_vip_overseas_scorecard():
             "supportHeldCount": held_n,
             "headline": headline,
         },
-        items=items,
-    )
+        "items": items,
+    }
+
+
+@app.get("/api/master/vip-overseas/scorecard")
+def api_master_vip_overseas_scorecard():
+    """마스터 전용 · 기억할 가격 자동 성적표 (X-Master-Pin 필수 · 무인증/직원/고객 401)."""
+    g = _radar_guard()
+    if g is not None:
+        return g
+    market = (request.args.get("market") or "").strip().lower()
+    if market not in ("kr", "coin"):
+        return jsonify(ok=False, error="market은 kr 또는 coin이어야 합니다."), 400
+    return jsonify(ok=True, **_vip_scorecard_build_response(market, full=True))
+
+
+@app.get("/api/vip-cards/scorecard")
+def api_vip_cards_scorecard():
+    """전 회원 · 기억할 가격 자동 성적표 (마스터·직원·활성 고객 · 무인증/미리보기 401).
+    일반·거래회원(Lv.1·Lv.2) 응답은 1번 종목만 수치 반환, 2번 이하는 locked:true 플레이스홀더만.
+    """
+    auth, denied = _radar_read_guard()
+    if denied:
+        return denied
+    market = (request.args.get("market") or "").strip().lower()
+    if market not in ("kr", "coin"):
+        return jsonify(ok=False, error="market은 kr 또는 coin이어야 합니다."), 400
+    viewer = _vip_cards_viewer(auth)
+    payload = _vip_scorecard_build_response(market, full=viewer["full"])
+    return jsonify(ok=True, viewer=viewer, **payload)
 
 
 if not os.environ.get("GSI_DISABLE_WATCHER"):
