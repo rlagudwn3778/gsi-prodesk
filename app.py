@@ -374,7 +374,7 @@ def get_db():
         )
         """
     )
-    # - event_applications: 2027 신규 4종 이벤트 '이벤트 바로가기' 참여 신청 (마스터 테스트) — 중복 신청 방지 UNIQUE
+    # - event_applications: 2027 신규 4종 이벤트 '이벤트 바로가기' 참여 신청 (전 회원) — 중복 신청 방지 UNIQUE
     conn.execute(
         """
         CREATE TABLE IF NOT EXISTS event_applications (
@@ -385,10 +385,26 @@ def get_db():
             event_title TEXT NOT NULL DEFAULT '',
             created_at TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT '신청완료',
+            owner_staff TEXT NOT NULL DEFAULT '',
+            notified INTEGER NOT NULL DEFAULT 0,
+            notified_to TEXT NOT NULL DEFAULT '',
+            notify_reason TEXT NOT NULL DEFAULT '',
+            notified_at TEXT NOT NULL DEFAULT '',
             UNIQUE(member_id, event_key)
         )
         """
     )
+    # 기존 DB 안전 마이그레이션(담당 팀장 텔레그램 알림 기록 컬럼)
+    ea_cols = [r[1] for r in conn.execute("PRAGMA table_info(event_applications)").fetchall()]
+    for _col, _ddl in (
+        ("owner_staff", "TEXT NOT NULL DEFAULT ''"),
+        ("notified", "INTEGER NOT NULL DEFAULT 0"),
+        ("notified_to", "TEXT NOT NULL DEFAULT ''"),
+        ("notify_reason", "TEXT NOT NULL DEFAULT ''"),
+        ("notified_at", "TEXT NOT NULL DEFAULT ''"),
+    ):
+        if _col not in ea_cols:
+            conn.execute(f"ALTER TABLE event_applications ADD COLUMN {_col} {_ddl}")
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_event_applications_key ON event_applications (event_key, created_at)"
     )
@@ -588,8 +604,10 @@ def home():
             'href="' + html_escape(link_href, quote=True) + '"',
             1,
         )
-        # 마스터 전용 이벤트(🎁) 버튼·모달은 고객 화면 HTML에서 완전히 제거(비노출)
-        html = _strip_master_event_html(html)
+        # 해외 큰손 시각 카드는 마스터 전용 유지 · 2027 신규 4종 이벤트(🎁)는 전 회원 공개
+        # → 고객 화면에서도 이벤트 버튼·모달은 남기고 마스터 전용 탭·패널만 제거한다
+        html = _strip_vip_overseas_html(html)
+        html = _strip_customer_event_master_html(html)
     if preview_ok:
         # 회의용 읽기 전용 미리보기(?preview=유효 토큰)일 때만 본문 마커 주입 + 요청 폼/게이트 제거
         html = _apply_preview_mode_html(html)
@@ -3140,10 +3158,12 @@ PREVIEW_BRIEF_EXAMPLE_HTML = '''
 
 
 MASTER_EVENT_BTN_RE = re.compile(r'<button[^>]*id="masterEventBtn".*?</button>\s*', re.S)
-MASTER_EVENT_MODAL_RE = re.compile(
-    r'<!-- ===== 마스터 전용 이벤트 모달.*?(?=<div class="modal-bg" id="installModal")',
-    re.S,
-)
+# 이벤트 모달 전체(2027 신규 4종 + 참여 신청 모달): 미리보기(?preview=) 응답에서만 통째로 제거
+EVENT_MODAL_RE = re.compile(r'<!-- EVENT_MODAL_START -->.*?<!-- EVENT_MODAL_END -->\s*', re.S)
+# 고객(?uid=) 응답에서 제거할 마스터 전용 부분(탭 · 4종 이벤트 신청 내역 · 지급 관리)
+EV_MODAL_MASTER_TABS_RE = re.compile(r'<!-- EV_MASTER_TABS_START -->.*?<!-- EV_MASTER_TABS_END -->\s*', re.S)
+EV_MODAL_MASTER_APPLYLIST_RE = re.compile(r'<!-- EV_MASTER_APPLYLIST_START -->.*?<!-- EV_MASTER_APPLYLIST_END -->\s*', re.S)
+EV_MODAL_MASTER_ADMIN_RE = re.compile(r'<!-- EV_MASTER_ADMIN_START -->.*?<!-- EV_MASTER_ADMIN_END -->\s*', re.S)
 # 마스터 전용 해외 큰손 시각 카드 + VIP 브리핑 섹션·확대 모달: 고객(?uid=)·미리보기(?preview=) 응답에서 완전히 제거
 VIP_OVERSEAS_SECTION_RE = re.compile(
     r'<!-- VIP_OVERSEAS_SECTION_START -->.*?<!-- VIP_OVERSEAS_SECTION_END -->\s*',
@@ -3155,13 +3175,27 @@ VIP_OVERSEAS_ZOOM_RE = re.compile(
 )
 
 
-def _strip_master_event_html(html):
-    """마스터 전용 이벤트(🎁)·해외 큰손 시각 카드 마크업을 HTML에서 완전히 제거한다.
-    고객(?uid=)·회의용 미리보기(?preview=) 응답에는 흔적조차 남기지 않는다."""
-    html = MASTER_EVENT_BTN_RE.sub("", html, count=1)
-    html = MASTER_EVENT_MODAL_RE.sub("", html, count=1)
+def _strip_vip_overseas_html(html):
+    """마스터 전용 해외 큰손 시각 카드 섹션·확대 모달을 HTML에서 완전히 제거한다(고객·미리보기 공통)."""
     html = VIP_OVERSEAS_SECTION_RE.sub("", html, count=1)
     html = VIP_OVERSEAS_ZOOM_RE.sub("", html, count=1)
+    return html
+
+
+def _strip_customer_event_master_html(html):
+    """?uid= 고객 응답용: 2027 신규 4종 이벤트(🎁)는 전 회원 공개라 유지하고,
+    마스터 전용 탭(신청 내역·지급 관리)과 마스터 전용 패널 마크업만 제거한다."""
+    html = EV_MODAL_MASTER_TABS_RE.sub("", html, count=1)
+    html = EV_MODAL_MASTER_APPLYLIST_RE.sub("", html, count=1)
+    html = EV_MODAL_MASTER_ADMIN_RE.sub("", html, count=1)
+    return html
+
+
+def _strip_master_event_html(html):
+    """회의용 미리보기(?preview=) 응답: 이벤트 버튼·모달·해외 큰손 시각 카드를 완전히 제거한다."""
+    html = MASTER_EVENT_BTN_RE.sub("", html, count=1)
+    html = EVENT_MODAL_RE.sub("", html, count=1)
+    html = _strip_vip_overseas_html(html)
     return html
 
 
@@ -3169,7 +3203,7 @@ def _apply_preview_mode_html(html):
     """프리뷰 HTML: 본문 마커 + 직원 게이트/브리핑 요청 폼·마스터 큐 마크업 제거(읽기 전용).
     요청 폼·마스터 큐 대신 읽기 전용 예시 브리핑 카드(트론)를 정적으로 심는다."""
     html = html.replace("<body>", '<body class="preview-mode" data-preview-mode="1">', 1)
-    # 마스터 전용 이벤트(🎁) 버튼·모달: 프리뷰 HTML에서 완전 제외(마스터 기능 비노출)
+    # 마스터 전용 이벤트(🎁) 버튼·모달: 프리뷰 HTML에서 완전 제외(이벤트·신청 모달·VIP 시각 카드 비노출)
     html = _strip_master_event_html(html)
     # 임직원 로그인 게이트: 내용 제거하고 inert placeholder만 유지
     html = re.sub(
@@ -7648,10 +7682,11 @@ def api_master_event_claim_toggle():
 
 
 # ===========================================================================
-# 2027 신규 4종 이벤트 포스터 연동 + '이벤트 바로가기' 참여 신청 (마스터 전용 테스트)
-# - 절대 안전 원칙: 모든 API 첫 줄 _radar_guard()(X-Master-Pin == MASTER_PIN) → 고객·직원·미리보기 401
-# - HTML: 마스터 이벤트 모달 안에만 마크업 → ?uid=·?preview= 응답에서는 _strip_master_event_html 로 완전 제거
-# - 신청은 SQLite(event_applications)에만 저장(중복 방지 UNIQUE) · 텔레그램 알림은 테스트 모드라 조용히 생략
+# 2027 신규 4종 이벤트 포스터 연동 + '이벤트 바로가기' 참여 신청 (2026-12-28 전 회원 오픈)
+# - 인증: _radar_read_guard() — 마스터(X-Master-Pin) · 직원 · 활성 고객(X-Customer-Uid) 모두 허용 · 무인증 401
+# - HTML: 이벤트 모달은 전 회원 응답에 포함(?uid=), 마스터 전용 탭·패널은 ?uid= 응답에서만 제거 · ?preview= 는 통째 제거
+# - 신청은 SQLite(event_applications)에 저장(중복 방지 UNIQUE) · 고객 신청 시 담당 팀장 텔레그램으로 실시간 알림
+# - 담당자 매핑 없음/발송 실패여도 DB 저장·고객 응답 200 은 절대 실패하지 않고 notified 플래그만 남긴다
 # - 문구에는 금지어 미사용(검증 스크립트 참고) · 금액·기간은 포스터 그대로
 # ===========================================================================
 EVENTS_2027 = [
@@ -7745,21 +7780,170 @@ EVENTS_2027 = [
 ]
 EVENTS_2027_BY_KEY = {e["key"]: e for e in EVENTS_2027}
 
+# 담당 팀장(배정 직원) 텔레그램 chat_id 매핑 — 2026-12-17 @santa0079_bot 등록
+# (work/telegram/staff_chats.json · 현직 영업자 7명). 환경변수 GSI_STAFF_TG_CHATS_JSON 으로 보강/변경 가능.
+EVENTS_STAFF_TG_CHATS = {
+    "제주02": {"chatId": "1962002348", "label": "제주02 재현"},
+    "제주04": {"chatId": "5176340882", "label": "제주04 대훈"},
+    "제주07": {"chatId": "8994883260", "label": "제주07 성욱"},
+    "골드스탁04": {"chatId": "6593650787", "label": "골드스탁04 영섭"},
+    "골드스탁07": {"chatId": "6534573356", "label": "골드스탁07 이슬"},
+    "골드스탁08": {"chatId": "8946490037", "label": "골드스탁08 용훈"},
+    "골드스탁10": {"chatId": "8624022862", "label": "골드스탁10 현성"},
+}
+
+
+def _events_staff_chat(staff_id):
+    """담당 직원 ID → 텔레그램 {chatId, label}. 매핑이 없으면 None."""
+    sid = re.sub(r"\s+", "", str(staff_id or "").strip())
+    if not sid:
+        return None
+    table = {k: dict(v) for k, v in EVENTS_STAFF_TG_CHATS.items()}
+    raw_env = (os.environ.get("GSI_STAFF_TG_CHATS_JSON") or "").strip()
+    if raw_env:
+        try:
+            extra = json.loads(raw_env)
+            if isinstance(extra, dict):
+                for k, v in extra.items():
+                    key = re.sub(r"\s+", "", str(k))
+                    if isinstance(v, dict):
+                        table[key] = {
+                            "chatId": str(v.get("chatId") or v.get("chat_id") or "").strip(),
+                            "label": str(v.get("label") or k),
+                        }
+                    else:
+                        table[key] = {"chatId": str(v).strip(), "label": str(k)}
+        except Exception:
+            pass
+
+    def _pick(key):
+        ent = table.get(key)
+        if ent and str(ent.get("chatId") or "").strip():
+            return ent
+        return None
+
+    hit = _pick(sid)
+    if hit:
+        return hit
+    # 짧은 표기 허용: 골드04 → 골드스탁04
+    m = re.fullmatch(r"골드(?:스탁)?(\d{1,2})", sid)
+    if m:
+        hit = _pick("골드스탁" + m.group(1).zfill(2))
+        if hit:
+            return hit
+    return None
+
+
+def _events_telegram_send(chat_id, text):
+    """지정한 chat_id(담당 팀장 개인 DM)로 텔레그램 알림 발송. (ok, reason) · 토큰/예외 문자열은 밖으로 내보내지 않는다."""
+    token = (os.environ.get("TELEGRAM_BOT_TOKEN") or os.environ.get("GSI_TELEGRAM_BOT_TOKEN") or "").strip()
+    if not token:
+        app.logger.warning("events telegram skipped: TELEGRAM_BOT_TOKEN is not set")
+        return False, "token_missing"
+    try:
+        resp = requests.post(
+            f"https://api.telegram.org/bot{token}/sendMessage",
+            json={"chat_id": str(chat_id), "text": text, "disable_web_page_preview": True},
+            timeout=8,
+        )
+        try:
+            body = resp.json()
+        except Exception:
+            body = {}
+        if resp.status_code == 200 and body.get("ok"):
+            return True, "sent"
+        desc = str(body.get("description") or "").strip()[:120]
+        return False, f"telegram api error ({resp.status_code})" + (f": {desc}" if desc else "")
+    except Exception as e:
+        return False, f"telegram request failed ({type(e).__name__})"
+
+
+def _events_apply_notify_text(actor, ev, now_kst):
+    name = str(actor.get("memberName") or "회원").strip()
+    uid = str(actor.get("uid") or actor.get("memberId") or "").strip()
+    when = now_kst.strftime("%Y-%m-%d %H:%M")
+    return (
+        f"🎁 [이벤트 신청] {name}({uid})님이 '{ev.get('title')}'에 참여 신청했습니다!\n"
+        f"· 시각: {when} KST\n"
+        f"· 진행: {ev.get('period') or '-'}"
+    )
+
+
+def _events_notify_owner_staff(actor, ev, now_kst):
+    """고객 신청 → 배정된 담당 팀장 텔레그램 알림. 실패해도 절대 예외를 던지지 않는다.
+    반환: (notified: bool, reason: str, chat_id: str, owner_staff: str)"""
+    owner = str(actor.get("ownerStaff") or "").strip()
+    try:
+        chat = _events_staff_chat(owner)
+        if not chat:
+            return False, ("staff_chat_unmapped" if owner else "owner_staff_missing"), "", owner
+        ok, reason = _events_telegram_send(chat["chatId"], _events_apply_notify_text(actor, ev, now_kst))
+        return bool(ok), str(reason or ""), str(chat["chatId"]), owner
+    except Exception as e:
+        try:
+            app.logger.warning("events notify failed: %s", type(e).__name__)
+        except Exception:
+            pass
+        return False, "notify_exception", "", owner
+
+
+def _events_actor_from_auth(auth):
+    """_radar_read_guard 인증 결과 → 이벤트 신청 주체(마스터·직원·고객)."""
+    role = str((auth or {}).get("role") or "")
+    if role == "master":
+        return {
+            "memberId": EVENT_ACTOR_MASTER, "memberName": "캡틴", "role": "master",
+            "isMaster": True, "isCustomer": False, "staffId": "", "uid": "", "ownerStaff": "",
+        }
+    if role == "customer":
+        uid = str(auth.get("uid") or "").strip()
+        name = str(auth.get("displayName") or "").strip() or "회원"
+        return {
+            "memberId": uid, "memberName": name, "role": "customer",
+            "isMaster": False, "isCustomer": True, "staffId": "", "uid": uid,
+            "ownerStaff": str(auth.get("ownerStaff") or "").strip(),
+        }
+    sid = str(auth.get("staffId") or "").strip()
+    return {
+        "memberId": "STAFF:" + sid, "memberName": str(auth.get("staffName") or sid or "직원"),
+        "role": "staff", "isMaster": False, "isCustomer": False, "staffId": sid,
+        "uid": "", "ownerStaff": "",
+    }
+
+
+def _event_application_dict(r):
+    keys = r.keys()
+    return {
+        "id": r["id"], "memberId": r["member_id"], "memberName": r["member_name"],
+        "eventKey": r["event_key"], "eventTitle": r["event_title"],
+        "createdAt": r["created_at"], "status": r["status"],
+        "ownerStaff": r["owner_staff"] if "owner_staff" in keys else "",
+        "notified": bool(r["notified"]) if "notified" in keys else False,
+        "notifiedTo": r["notified_to"] if "notified_to" in keys else "",
+        "notifyReason": r["notify_reason"] if "notify_reason" in keys else "",
+        "notifiedAt": r["notified_at"] if "notified_at" in keys else "",
+    }
+
 
 def _event_application_rows(conn, member_id):
     rows = conn.execute(
-        "SELECT id, member_id, member_name, event_key, event_title, created_at, status "
+        "SELECT id, member_id, member_name, event_key, event_title, created_at, status, "
+        "owner_staff, notified, notified_to, notify_reason, notified_at "
         "FROM event_applications WHERE member_id = ? ORDER BY id DESC",
         (member_id,),
     ).fetchall()
-    return [
-        {
-            "id": r["id"], "memberId": r["member_id"], "memberName": r["member_name"],
-            "eventKey": r["event_key"], "eventTitle": r["event_title"],
-            "createdAt": r["created_at"], "status": r["status"],
-        }
-        for r in rows
-    ]
+    return [_event_application_dict(r) for r in rows]
+
+
+def _event_application_rows_all(conn, limit=300):
+    """마스터 신청 내역 목록: 전체 회원의 4종 이벤트 신청(최신순)."""
+    rows = conn.execute(
+        "SELECT id, member_id, member_name, event_key, event_title, created_at, status, "
+        "owner_staff, notified, notified_to, notify_reason, notified_at "
+        "FROM event_applications ORDER BY id DESC LIMIT ?",
+        (int(limit),),
+    ).fetchall()
+    return [_event_application_dict(r) for r in rows]
 
 
 def _event_applied_map(rows):
@@ -7769,33 +7953,50 @@ def _event_applied_map(rows):
     }
 
 
-def _events_state_payload(conn):
-    rows = _event_application_rows(conn, EVENT_ACTOR_MASTER)
-    return {
+def _events_state_payload(conn, actor):
+    rows = _event_application_rows(conn, actor["memberId"])
+    payload = {
         "events": EVENTS_2027,
         "applied": _event_applied_map(rows),
         "rows": rows,
+        "actor": {
+            "memberId": actor["memberId"], "memberName": actor["memberName"],
+            "role": actor["role"], "ownerStaff": actor.get("ownerStaff") or "",
+        },
     }
+    if actor.get("isMaster"):
+        all_rows = _event_application_rows_all(conn)
+        counts = {}
+        for r in all_rows:
+            counts[r["eventKey"]] = counts.get(r["eventKey"], 0) + 1
+        payload["allRows"] = all_rows
+        payload["counts"] = counts
+        payload["totalCount"] = len(all_rows)
+    return payload
 
 
 @app.get("/api/events/state")
 def api_events_state():
-    g = _radar_guard()
-    if g is not None:
-        return g
+    # 전 회원 공개: 마스터(X-Master-Pin) · 직원 · 활성 고객(X-Customer-Uid) 허용(_radar_read_guard)
+    auth, denied = _radar_read_guard()
+    if denied:
+        return denied
+    actor = _events_actor_from_auth(auth)
     conn = get_db()
     try:
-        payload = _events_state_payload(conn)
+        payload = _events_state_payload(conn, actor)
     finally:
         conn.close()
-    return jsonify(ok=True, testMode=True, **payload)
+    return jsonify(ok=True, testMode=bool(actor["isMaster"]), **payload)
 
 
 @app.post("/api/events/apply")
 def api_events_apply():
-    g = _radar_guard()
-    if g is not None:
-        return g
+    # 전 회원 공개: 마스터 · 직원 · 활성 고객 모두 신청 가능(_radar_read_guard)
+    auth, denied = _radar_read_guard()
+    if denied:
+        return denied
+    actor = _events_actor_from_auth(auth)
     body = request.get_json(silent=True) or {}
     event_key = str(body.get("event_key") or "").strip()
     ev = EVENTS_2027_BY_KEY.get(event_key)
@@ -7803,9 +8004,10 @@ def api_events_apply():
         return jsonify(ok=False, error="없는 이벤트입니다."), 400
     if body.get("agree") is not True:
         return jsonify(ok=False, error="참여 조건 확인에 동의해 주세요."), 400
-    member_id = EVENT_ACTOR_MASTER
-    member_name = "캡틴"
-    now_iso = datetime.now(KST).isoformat(timespec="seconds")
+    member_id = actor["memberId"]
+    member_name = actor["memberName"]
+    now_kst = datetime.now(KST)
+    now_iso = now_kst.isoformat(timespec="seconds")
     conn = get_db()
     try:
         dup = conn.execute(
@@ -7813,25 +8015,57 @@ def api_events_apply():
             (member_id, event_key),
         ).fetchone()
         if dup:
-            payload = _events_state_payload(conn)
+            payload = _events_state_payload(conn, actor)
             return jsonify(
                 ok=False, duplicate=True, error="이미 신청한 이벤트입니다.",
-                eventKey=event_key, eventTitle=ev["title"], testMode=True, **payload,
+                eventKey=event_key, eventTitle=ev["title"], testMode=bool(actor["isMaster"]), **payload,
             ), 409
         cur = conn.execute(
-            "INSERT INTO event_applications (member_id, member_name, event_key, event_title, created_at, status) "
-            "VALUES (?, ?, ?, ?, ?, ?)",
-            (member_id, member_name, event_key, ev["title"], now_iso, "신청완료"),
+            "INSERT INTO event_applications (member_id, member_name, event_key, event_title, created_at, status, owner_staff) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (member_id, member_name, event_key, ev["title"], now_iso, "신청완료", actor.get("ownerStaff") or ""),
         )
         app_id = cur.lastrowid
         conn.commit()
-        payload = _events_state_payload(conn)
+    finally:
+        conn.close()
+
+    # 담당 팀장 텔레그램 알림: 실제 고객 신청만 발송(마스터·직원 테스트 신청 제외) · 실패해도 저장/200 유지
+    notified = False
+    notify_reason = "master_test" if actor["isMaster"] else ("staff_test" if not actor["isCustomer"] else "")
+    notify_chat = ""
+    owner_staff = actor.get("ownerStaff") or ""
+    if actor["isCustomer"]:
+        notified, notify_reason, notify_chat, owner_staff = _events_notify_owner_staff(actor, ev, now_kst)
+    try:
+        conn = get_db()
+        try:
+            conn.execute(
+                "UPDATE event_applications SET owner_staff = ?, notified = ?, notified_to = ?, "
+                "notify_reason = ?, notified_at = ? WHERE id = ?",
+                (
+                    owner_staff, 1 if notified else 0, notify_chat if notified else "",
+                    str(notify_reason or ""), now_iso if notified else "", app_id,
+                ),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+    except Exception as e:
+        try:
+            app.logger.warning("events notify flag update failed: %s", type(e).__name__)
+        except Exception:
+            pass
+
+    conn = get_db()
+    try:
+        payload = _events_state_payload(conn, actor)
     finally:
         conn.close()
     application = next((r for r in payload["rows"] if r["id"] == app_id), None)
-    # 마스터 테스트 모드: 텔레그램 알림 미발송(notified=False) · DB 저장/응답만
     return jsonify(
-        ok=True, testMode=True, notified=False, eventKey=event_key, eventTitle=ev["title"],
+        ok=True, testMode=bool(actor["isMaster"]), notified=bool(notified),
+        notifyReason=str(notify_reason or ""), eventKey=event_key, eventTitle=ev["title"],
         application=application, **payload,
     )
 
