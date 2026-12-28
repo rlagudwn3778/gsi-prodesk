@@ -148,7 +148,7 @@
     content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px;
     background: linear-gradient(90deg, transparent, rgba(34,197,94,0.6), transparent);
   }
-  .live-head { display: flex; align-items: center; gap: 8px; padding: 0 3px; }
+  .live-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; padding: 0 3px; }
   .live-pill {
     display: inline-flex; align-items: center; gap: 6px;
     font-size: 11px; font-weight: 900; letter-spacing: 0.08em; line-height: 1;
@@ -165,7 +165,24 @@
   }
   @keyframes livePulse { 0% { transform: scale(0.55); opacity: 0.95; } 100% { transform: scale(2.4); opacity: 0; } }
   .live-title { font-size: 13px; font-weight: 800; color: #e8edf5; letter-spacing: -0.01em; }
-  .live-sub { margin-left: auto; font-size: 10.5px; font-weight: 600; color: #8b95a7; white-space: nowrap; }
+  .live-count {
+    margin-left: auto;
+    display: inline-flex; align-items: baseline; gap: 4px;
+    background: rgba(8, 10, 16, 0.78);
+    border: 1px solid rgba(212, 175, 55, 0.30);
+    border-radius: 999px;
+    padding: 4px 8px;
+    line-height: 1;
+    white-space: nowrap;
+  }
+  .live-count .lc-k { font-size: 10px; font-weight: 700; color: #c7d0de; letter-spacing: -0.02em; }
+  .live-count strong {
+    font-size: 12.5px; font-weight: 900; color: var(--gold-strong);
+    letter-spacing: 0.02em; font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 599px) {
+    .live-title { display: none; }
+  }
   .live-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
   .live-card {
     position: relative;
@@ -197,6 +214,28 @@
     font-size: 10.5px; font-weight: 600; letter-spacing: -0.01em;
     color: #7c8799; line-height: 1.4;
   }
+
+  /* 무한 가로 슬림 티커 */
+  .ticker {
+    position: relative;
+    overflow: hidden;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.07);
+    background: rgba(8, 10, 16, 0.62);
+    padding: 7px 0;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 6%, #000 94%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 6%, #000 94%, transparent 100%);
+  }
+  .ticker-track { display: flex; width: max-content; animation: tickerScroll 32s linear infinite; will-change: transform; }
+  .ticker-group { display: flex; align-items: center; flex: none; }
+  .ticker-item {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 0 13px;
+    font-size: 11px; font-weight: 700; letter-spacing: -0.01em; color: #c7d0de;
+    white-space: nowrap; line-height: 1.3;
+  }
+  .ticker-item .tdot { color: #22c55e; font-size: 8px; line-height: 1; text-shadow: 0 0 6px rgba(34,197,94,0.8); }
+  @keyframes tickerScroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 
   /* ===== 공통 섹션 ===== */
   .section {
@@ -310,6 +349,24 @@
   }
   .tab-btn:active { transform: scale(0.96); }
   .tab-btn.active { color: #0a0c12; }
+
+  .tab-prog {
+    position: absolute; bottom: 3px; left: 0; width: 0; height: 2px;
+    border-radius: 99px; overflow: hidden;
+    background: rgba(255,255,255,0.10);
+    pointer-events: none; opacity: 0;
+    transition: transform 0.28s cubic-bezier(0.3, 0.8, 0.3, 1), width 0.28s cubic-bezier(0.3, 0.8, 0.3, 1), opacity 0.2s ease;
+  }
+  .tab-prog-fill {
+    display: block; width: 100%; height: 100%;
+    background: linear-gradient(90deg, #ffe38f, #d4af37);
+    transform-origin: left center;
+    transform: scaleX(0);
+  }
+  .tab-prog.run { opacity: 1; }
+  .tab-prog.run .tab-prog-fill { animation: tabProgGrow 5.5s linear forwards; }
+  @keyframes tabProgGrow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  .tabs.manual .tab-prog { opacity: 0; }
 
   .tab-panels { position: relative; }
   .tab-panel { display: none; }
@@ -490,10 +547,30 @@
   }
   .lock-bar { width: 72px; height: 4px; border-radius: 99px; background: rgba(255,255,255,0.45); margin: 0 auto 5px; }
 
-  /* ===== 블록 4 · 활용 가이드 3장 ===== */
-  .review-grid { display: flex; flex-direction: column; gap: 10px; }
+  /* ===== 블록 4 · 활용 가이드 6장 무한 롤링 피드 ===== */
+  .feed-marquee {
+    position: relative;
+    overflow: hidden;
+    margin: 0 -4px;
+    padding: 2px 0 4px;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 95%, transparent 100%);
+    mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 95%, transparent 100%);
+  }
+  .feed-track {
+    display: flex; width: max-content;
+    animation: feedScroll 42s linear infinite;
+    will-change: transform;
+  }
+  .feed-marquee.is-paused .feed-track { animation-play-state: paused; }
+  .feed-group { display: flex; align-items: stretch; gap: 10px; padding-right: 10px; flex: none; }
+  @keyframes feedScroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+  @media (hover: hover) {
+    .feed-marquee:hover .feed-track { animation-play-state: paused; }
+    .ticker:hover .ticker-track { animation-play-state: paused; }
+  }
   .review-card {
     position: relative;
+    width: 252px; flex: 0 0 252px;
     background: linear-gradient(165deg, rgba(24,30,44,0.92), rgba(14,18,27,0.94));
     border: 1px solid rgba(255,255,255,0.09);
     border-radius: 16px;
@@ -502,7 +579,7 @@
     box-shadow: 0 8px 22px rgba(0,0,0,0.3);
     overflow: hidden;
   }
-  .rv-top { display: flex; align-items: center; gap: 10px; position: relative; z-index: 1; }
+  .rv-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; position: relative; z-index: 1; }
   .rv-avatar {
     width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0;
     display: flex; align-items: center; justify-content: center;
@@ -512,14 +589,18 @@
   }
   .rv-avatar.v2 { background: linear-gradient(135deg, #b6c6e2, #6c86b0); }
   .rv-avatar.v3 { background: linear-gradient(135deg, #86e2b6, #2f9e73); }
-  .rv-id { flex: 1; min-width: 0; }
+  .rv-avatar.v4 { background: linear-gradient(135deg, #f7b0c0, #c65a7a); }
+  .rv-avatar.v5 { background: linear-gradient(135deg, #ffd08a, #d98a2b); }
+  .rv-avatar.v6 { background: linear-gradient(135deg, #b8b3ff, #6b62d9); }
+  .rv-id { flex: 1 1 calc(100% - 52px); min-width: 0; }
   .rv-name { font-size: 13px; font-weight: 800; color: #f0f3f8; line-height: 1.35; letter-spacing: -0.02em; }
   .rv-badge {
     flex-shrink: 0;
+    margin-left: 52px;
     font-size: 10px; font-weight: 800; line-height: 1;
     color: var(--gold-strong); background: rgba(212,175,55,0.12);
     border: 1px solid rgba(212,175,55,0.32);
-    padding: 5px 7px; border-radius: 999px; white-space: nowrap;
+    padding: 5px 8px; border-radius: 999px; white-space: nowrap;
   }
   .rv-quote { position: relative; z-index: 1; font-size: 13.5px; line-height: 1.62; color: #e4e9f1; font-weight: 600; letter-spacing: -0.01em; }
   .rv-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px dashed rgba(255,255,255,0.09); }
@@ -713,8 +794,12 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .live-dot::after, .tab-panel.active, .noti { animation: none !important; }
-    .tab-ind { transition: none; }
+    .live-dot::after, .tab-panel.active, .noti, .ticker-track, .feed-track, .tab-prog-fill { animation: none !important; }
+    .tab-ind, .tab-prog { transition: none; }
+    .feed-marquee { overflow-x: auto; -webkit-overflow-scrolling: touch; -webkit-mask-image: none; mask-image: none; }
+    .feed-group[aria-hidden="true"] { display: none; }
+    .ticker { overflow-x: auto; -webkit-mask-image: none; mask-image: none; }
+    .ticker-group[aria-hidden="true"] { display: none; }
   }
 
   /* ===== 데스크톱 (860px+) ===== */
@@ -742,7 +827,9 @@
     .live-head { padding: 0 2px; }
     .live-pill { font-size: 12px; padding: 5px 11px 5px 10px; }
     .live-title { font-size: 15px; }
-    .live-sub { font-size: 12px; }
+    .live-count { padding: 5px 11px; gap: 6px; }
+    .live-count .lc-k { font-size: 12px; }
+    .live-count strong { font-size: 15px; }
     .live-grid { gap: 12px; }
     .live-card { padding: 16px 8px 14px; border-radius: 16px; }
     .live-card .lc-label { font-size: 13.5px; }
@@ -790,8 +877,10 @@
     .noti-title { font-size: 14px; }
     .noti-body { font-size: 11px; }
 
-    .review-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-    .review-card { padding: 18px 18px 15px; border-radius: 18px; gap: 12px; }
+    .feed-marquee { margin: 0 -6px; }
+    .feed-group { gap: 14px; padding-right: 14px; }
+    .feed-track { animation-duration: 58s; }
+    .review-card { width: 300px; flex-basis: 300px; padding: 18px 18px 15px; border-radius: 18px; gap: 12px; }
     .rv-name { font-size: 14px; }
     .rv-quote { font-size: 14.5px; }
     .rv-tag { font-size: 12px; }
@@ -850,12 +939,12 @@ body{padding-bottom:calc(36px + env(safe-area-inset-bottom));}
     </div>
   </header>
 
-  <!-- ===== 블록 1.5 · 실측 현황 바 (사실 기반 수치) ===== -->
-  <section class="livebar" aria-label="GSI Pro-Desk 현황">
+  <!-- ===== 블록 1.5 · 실시간 가동 현황 바 (사실 기반 수치 + 실제 KST 카운트다운 + 티커) ===== -->
+  <section class="livebar" aria-label="GSI Pro-Desk 실시간 가동 현황">
     <div class="live-head">
-      <span class="live-pill"><span class="live-dot" aria-hidden="true"></span>실측 기준</span>
+      <span class="live-pill"><span class="live-dot" aria-hidden="true"></span>실시간 가동</span>
       <span class="live-title">GSI Pro-Desk 현황</span>
-      <span class="live-sub">2026.12.28 기준</span>
+      <span class="live-count" title="평일 자동 알림 09:05 · 12:00 · 15:00 · 15:35 · 21:30 (KST)"><span class="lc-k">다음 자동 알림까지</span><strong id="nextCountdown" aria-live="off">--:--:--</strong></span>
     </div>
     <div class="live-grid">
       <div class="live-card">
@@ -869,6 +958,28 @@ body{padding-bottom:calc(36px + env(safe-area-inset-bottom));}
       <div class="live-card">
         <div class="lc-label">전담 1:1 배정</div>
         <div class="lc-num">3일 <span class="lc-unit">무료</span></div>
+      </div>
+    </div>
+    <div class="ticker" aria-label="GSI Pro-Desk 감시 항목">
+      <div class="ticker-track">
+        <div class="ticker-group">
+          <span class="ticker-item"><span class="tdot" aria-hidden="true">●</span>US100 나스닥 5분봉 기준선 감시</span>
+          <span class="ticker-item"><span class="tdot" aria-hidden="true">●</span>XAUUSD 골드 추세 모니터링</span>
+          <span class="ticker-item"><span class="tdot" aria-hidden="true">●</span>BTCUSD 24시간 시세 체크</span>
+          <span class="ticker-item"><span class="tdot" aria-hidden="true">●</span>평일 09:05 국내주식 안정형 픽</span>
+          <span class="ticker-item"><span class="tdot" aria-hidden="true">●</span>1:1 전담 매니저 당일 배정</span>
+          <span class="ticker-item"><span class="tdot" aria-hidden="true">●</span>3일 무료 체험 접수 중</span>
+          <span class="ticker-item"><span class="tdot" aria-hidden="true">●</span>트레이딩뷰 유료 결제·설정 없이 무료 이용</span>
+        </div>
+        <div class="ticker-group" aria-hidden="true">
+          <span class="ticker-item"><span class="tdot" aria-hidden="true">●</span>US100 나스닥 5분봉 기준선 감시</span>
+          <span class="ticker-item"><span class="tdot" aria-hidden="true">●</span>XAUUSD 골드 추세 모니터링</span>
+          <span class="ticker-item"><span class="tdot" aria-hidden="true">●</span>BTCUSD 24시간 시세 체크</span>
+          <span class="ticker-item"><span class="tdot" aria-hidden="true">●</span>평일 09:05 국내주식 안정형 픽</span>
+          <span class="ticker-item"><span class="tdot" aria-hidden="true">●</span>1:1 전담 매니저 당일 배정</span>
+          <span class="ticker-item"><span class="tdot" aria-hidden="true">●</span>3일 무료 체험 접수 중</span>
+          <span class="ticker-item"><span class="tdot" aria-hidden="true">●</span>트레이딩뷰 유료 결제·설정 없이 무료 이용</span>
+        </div>
       </div>
     </div>
     <div class="live-note">평일 자동 알림 09:05 · 12:00 · 15:00 · 15:35 · 21:30</div>
@@ -915,7 +1026,7 @@ body{padding-bottom:calc(36px + env(safe-area-inset-bottom));}
     <div class="sec-head">
       <span class="sec-kicker">실제 화면</span>
       <h2 class="sec-title">GSI Pro-Desk 미리보기</h2>
-      <p class="sec-sub">설치 없이 PC·모바일에서 바로 여는 실시간 화면입니다. 탭을 눌러 차트·09:05·알림을 바꿔 보세요.</p>
+      <p class="sec-sub">설치 없이 PC·모바일에서 바로 여는 실시간 화면입니다. 차트·09:05·알림이 자동으로 순환되며, 탭을 누르면 직접 바꿔 볼 수 있습니다.</p>
     </div>
 
     <div class="tabs" role="tablist" aria-label="GSI Pro-Desk 화면 선택">
@@ -923,6 +1034,7 @@ body{padding-bottom:calc(36px + env(safe-area-inset-bottom));}
       <button type="button" class="tab-btn active" role="tab" id="tabChart" aria-selected="true" aria-controls="panelChart" data-tab="chart">해외선물 · 차트</button>
       <button type="button" class="tab-btn" role="tab" id="tabKr" aria-selected="false" aria-controls="panelKr" data-tab="kr">국내주식 · 09:05</button>
       <button type="button" class="tab-btn" role="tab" id="tabAlert" aria-selected="false" aria-controls="panelAlert" data-tab="alert">실시간 알림</button>
+      <span class="tab-prog" id="tabProg" aria-hidden="true"><span class="tab-prog-fill"></span></span>
     </div>
 
     <div class="tab-panels">
@@ -1130,13 +1242,15 @@ body{padding-bottom:calc(36px + env(safe-area-inset-bottom));}
     </div>
   </section>
 
-  <!-- ===== 블록 4 · 활용 가이드 3장 ===== -->
+  <!-- ===== 블록 4 · 활용 가이드 6장 무한 롤링 피드 (2벌 복제 무한 순환) ===== -->
   <section class="section reviews">
     <div class="sec-head">
       <span class="sec-kicker">활용 가이드</span>
       <h2 class="sec-title">이런 분들이 이렇게 쓰고 있어요</h2>
     </div>
-    <div class="review-grid">
+    <div class="feed-marquee" id="guideFeed" aria-label="GSI Pro-Desk 활용 가이드">
+      <div class="feed-track">
+        <div class="feed-group">
       <article class="review-card">
         <div class="rv-top">
           <div class="rv-avatar" aria-hidden="true">🌙</div>
@@ -1176,8 +1290,129 @@ body{padding-bottom:calc(36px + env(safe-area-inset-bottom));}
           <span class="rv-tag">활용 화면 · 실시간 알림</span>
         </div>
       </article>
+      <article class="review-card">
+        <div class="rv-top">
+          <div class="rv-avatar v4" aria-hidden="true">📈</div>
+          <div class="rv-id">
+            <div class="rv-name">초보 입문자 · 트레이딩뷰 결제·설정 NO</div>
+          </div>
+          <span class="rv-badge">홈페이지 하나로 충분</span>
+        </div>
+        <p class="rv-quote">트레이딩뷰 유료 결제나 복잡한 지표 설정 없이, GSI Pro-Desk 홈페이지 하나만 켜면 타점·익절·손절 자리와 자동 알림까지 무료로 볼 수 있습니다. 처음 시작하는 분도 어디를 봐야 하는지 화면에서 바로 알 수 있습니다.</p>
+        <div class="rv-foot">
+          <span class="rv-tag">활용 화면 · 차트 기준선</span>
+        </div>
+      </article>
+      <article class="review-card">
+        <div class="rv-top">
+          <div class="rv-avatar v5" aria-hidden="true">🔔</div>
+          <div class="rv-id">
+            <div class="rv-name">바쁜 직장인 · 자동 알림</div>
+          </div>
+          <span class="rv-badge">하루 5회 핵심 시간대만</span>
+        </div>
+        <p class="rv-quote">하루 종일 차트를 들여다볼 수 없어서 핵심 시간대 자동 알림만 받아 봅니다. 장전 시황, 09:05 국내주식, 기준선 도달 알림까지 필요한 순간에만 휴대폰이 알려 줍니다.</p>
+        <div class="rv-foot">
+          <span class="rv-tag">활용 화면 · 실시간 알림</span>
+        </div>
+      </article>
+      <article class="review-card">
+        <div class="rv-top">
+          <div class="rv-avatar v6" aria-hidden="true">🤝</div>
+          <div class="rv-id">
+            <div class="rv-name">1:1 전담 매니저 · 온보딩</div>
+          </div>
+          <span class="rv-badge">설치부터 화면 안내까지</span>
+        </div>
+        <p class="rv-quote">접속 링크를 받은 뒤 첫 화면 세팅부터 기준선 읽는 법까지 담당 매니저가 1:1로 안내합니다. 모르는 부분은 카카오톡·텔레그램으로 바로 물어볼 수 있습니다.</p>
+        <div class="rv-foot">
+          <span class="rv-tag">1:1 전담 안내</span>
+        </div>
+      </article>
+        </div>
+        <div class="feed-group" aria-hidden="true">
+      <article class="review-card">
+        <div class="rv-top">
+          <div class="rv-avatar" aria-hidden="true">🌙</div>
+          <div class="rv-id">
+            <div class="rv-name">40대 직장인 · 나스닥 야간</div>
+          </div>
+          <span class="rv-badge">퇴근 후 21~23시</span>
+        </div>
+        <p class="rv-quote">퇴근하고 저녁 9시 이후 US100 5분봉을 띄워 두고, 진입·익절·손절 기준선에 닿을 때 오는 알림만 확인합니다. 밤새 차트를 지켜보지 않아도 기준선에 닿은 순간을 놓치지 않습니다.</p>
+        <div class="rv-foot">
+          <span class="rv-tag">활용 화면 · 해외선물 5분 차트</span>
+        </div>
+      </article>
+      <article class="review-card">
+        <div class="rv-top">
+          <div class="rv-avatar v2" aria-hidden="true">☀️</div>
+          <div class="rv-id">
+            <div class="rv-name">50대 자영업 · 골드·국내주식</div>
+          </div>
+          <span class="rv-badge">오전 09:05</span>
+        </div>
+        <p class="rv-quote">아침 9시 5분 알림이 오면 국내주식 TOP 3와 거래대금·변동폭을 먼저 확인하고, 궁금한 종목은 담당 매니저에게 1:1로 물어봅니다. 글씨가 크고 화면이 단순해 휴대폰으로도 편하게 봅니다.</p>
+        <div class="rv-foot">
+          <span class="rv-tag">활용 화면 · 국내주식 09:05</span>
+        </div>
+      </article>
+      <article class="review-card">
+        <div class="rv-top">
+          <div class="rv-avatar v3" aria-hidden="true">🪙</div>
+          <div class="rv-id">
+            <div class="rv-name">30대 · 코인·해외선물</div>
+          </div>
+          <span class="rv-badge">알림·차트 한 화면</span>
+        </div>
+        <p class="rv-quote">여러 텔레그램 방을 돌아다니는 대신 GSI Pro-Desk 알림 하나로 코인·해외선물 신호를 받아 보고, 차트 화면에서 진입·익절·손절 기준선을 확인합니다. 3일 무료 체험으로 먼저 써 보고 맞으면 이어서 이용합니다.</p>
+        <div class="rv-foot">
+          <span class="rv-tag">활용 화면 · 실시간 알림</span>
+        </div>
+      </article>
+      <article class="review-card">
+        <div class="rv-top">
+          <div class="rv-avatar v4" aria-hidden="true">📈</div>
+          <div class="rv-id">
+            <div class="rv-name">초보 입문자 · 트레이딩뷰 결제·설정 NO</div>
+          </div>
+          <span class="rv-badge">홈페이지 하나로 충분</span>
+        </div>
+        <p class="rv-quote">트레이딩뷰 유료 결제나 복잡한 지표 설정 없이, GSI Pro-Desk 홈페이지 하나만 켜면 타점·익절·손절 자리와 자동 알림까지 무료로 볼 수 있습니다. 처음 시작하는 분도 어디를 봐야 하는지 화면에서 바로 알 수 있습니다.</p>
+        <div class="rv-foot">
+          <span class="rv-tag">활용 화면 · 차트 기준선</span>
+        </div>
+      </article>
+      <article class="review-card">
+        <div class="rv-top">
+          <div class="rv-avatar v5" aria-hidden="true">🔔</div>
+          <div class="rv-id">
+            <div class="rv-name">바쁜 직장인 · 자동 알림</div>
+          </div>
+          <span class="rv-badge">하루 5회 핵심 시간대만</span>
+        </div>
+        <p class="rv-quote">하루 종일 차트를 들여다볼 수 없어서 핵심 시간대 자동 알림만 받아 봅니다. 장전 시황, 09:05 국내주식, 기준선 도달 알림까지 필요한 순간에만 휴대폰이 알려 줍니다.</p>
+        <div class="rv-foot">
+          <span class="rv-tag">활용 화면 · 실시간 알림</span>
+        </div>
+      </article>
+      <article class="review-card">
+        <div class="rv-top">
+          <div class="rv-avatar v6" aria-hidden="true">🤝</div>
+          <div class="rv-id">
+            <div class="rv-name">1:1 전담 매니저 · 온보딩</div>
+          </div>
+          <span class="rv-badge">설치부터 화면 안내까지</span>
+        </div>
+        <p class="rv-quote">접속 링크를 받은 뒤 첫 화면 세팅부터 기준선 읽는 법까지 담당 매니저가 1:1로 안내합니다. 모르는 부분은 카카오톡·텔레그램으로 바로 물어볼 수 있습니다.</p>
+        <div class="rv-foot">
+          <span class="rv-tag">1:1 전담 안내</span>
+        </div>
+      </article>
+        </div>
+      </div>
     </div>
-    <p class="benefit-note">※ 실제 회원 후기 확보 시 동일 레이아웃으로 교체 가능</p>
+    <p class="benefit-note">※ 실제 회원 후기 확보 시 동일 롤링 피드로 교체 가능</p>
   </section>
 
   <!-- ===== 블록 5 · 기존 /apply 4문항 신청 폼 그대로 ===== -->
@@ -1329,17 +1564,35 @@ function showErr(msg) {
   err.classList.add('show');
 }
 
-/* ===== GSI Pro-Desk 3탭 전환 ===== */
+/* ===== GSI Pro-Desk 3탭 전환 (5.5초 자동 순환 + 금색 진행 바, 사용자 탭 시 일시정지) ===== */
 (function () {
   const tabs = Array.from(document.querySelectorAll('.tab-btn'));
   const panels = Array.from(document.querySelectorAll('.tab-panel'));
   const ind = document.getElementById('tabInd');
+  const tabWrap = document.querySelector('.tabs');
+  const prog = document.getElementById('tabProg');
   if (!tabs.length || !ind) return;
+
+  const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const CYCLE_MS = 5500;
+  let autoTimer = null;
+  let manual = false;
 
   function moveIndicator(btn) {
     if (!btn) return;
     ind.style.width = btn.offsetWidth + 'px';
     ind.style.transform = 'translateX(' + btn.offsetLeft + 'px)';
+    if (prog) {
+      prog.style.width = btn.offsetWidth + 'px';
+      prog.style.transform = 'translateX(' + btn.offsetLeft + 'px)';
+    }
+  }
+
+  function restartProgress() {
+    if (!prog) return;
+    prog.classList.remove('run');
+    void prog.offsetWidth; /* reflow 후 애니메이션 재시작 */
+    if (!manual && !reduceMotion) prog.classList.add('run');
   }
 
   function activate(btn) {
@@ -1352,13 +1605,38 @@ function showErr(msg) {
     });
     panels.forEach(p => p.classList.toggle('active', p.dataset.panel === name));
     moveIndicator(btn);
+    restartProgress();
+  }
+
+  function currentIndex() {
+    return Math.max(0, tabs.findIndex(t => t.classList.contains('active')));
+  }
+
+  function startAuto() {
+    if (reduceMotion || manual || autoTimer) return;
+    autoTimer = setInterval(() => {
+      const next = tabs[(currentIndex() + 1) % tabs.length];
+      activate(next);
+    }, CYCLE_MS);
+  }
+
+  function stopAuto() {
+    if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+  }
+
+  function pauseForUser() {
+    if (manual) return;
+    manual = true;
+    stopAuto();
+    if (tabWrap) tabWrap.classList.add('manual');
   }
 
   tabs.forEach((btn, i) => {
-    btn.addEventListener('click', () => activate(btn));
+    btn.addEventListener('click', () => { pauseForUser(); activate(btn); });
     btn.addEventListener('keydown', (ev) => {
       if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
       ev.preventDefault();
+      pauseForUser();
       const next = tabs[(i + (ev.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
       next.focus();
       activate(next);
@@ -1368,11 +1646,80 @@ function showErr(msg) {
   function init() {
     const active = tabs.find(t => t.classList.contains('active')) || tabs[0];
     moveIndicator(active);
+    restartProgress();
   }
   window.addEventListener('resize', () => moveIndicator(tabs.find(t => t.classList.contains('active'))));
   window.addEventListener('load', init);
   requestAnimationFrame(init);
   setTimeout(init, 120);
+  startAuto();
+})();
+
+
+/* ===== 다음 자동 알림까지 실시간 KST 카운트다운 (평일 09:05 · 12:00 · 15:00 · 15:35 · 21:30) ===== */
+(function () {
+  const el = document.getElementById('nextCountdown');
+  if (!el) return;
+  const KST_OFFSET_MS = 9 * 60 * 60 * 1000;
+  const SCHEDULE = [
+    [9, 5, 0],    /* 09:05 */
+    [12, 0, 0],   /* 12:00 */
+    [15, 0, 0],   /* 15:00 */
+    [15, 35, 0],  /* 15:35 */
+    [21, 30, 0]   /* 21:30 */
+  ];
+
+  function nextAlarm(nowMs) {
+    const nowKst = nowMs + KST_OFFSET_MS;
+    const k = new Date(nowKst);
+    for (let dayOffset = 0; dayOffset <= 7; dayOffset++) {
+      const dayUtc = Date.UTC(k.getUTCFullYear(), k.getUTCMonth(), k.getUTCDate() + dayOffset);
+      const dow = new Date(dayUtc).getUTCDay();
+      if (dow === 0 || dow === 6) continue; /* 주말은 건너뛰어 다음 평일로 */
+      for (let i = 0; i < SCHEDULE.length; i++) {
+        const s = SCHEDULE[i];
+        const atKst = dayUtc + ((s[0] * 60 + s[1]) * 60 + s[2]) * 1000;
+        if (atKst > nowKst) return atKst - KST_OFFSET_MS;
+      }
+    }
+    return null;
+  }
+
+  function pad2(n) { return n < 10 ? '0' + n : String(n); }
+
+  function render() {
+    const nowMs = Date.now();
+    const target = nextAlarm(nowMs);
+    if (!target) { el.textContent = '--:--:--'; return; }
+    let sec = Math.floor((target - nowMs) / 1000);
+    if (sec < 0) sec = 0;
+    const h = Math.floor(sec / 3600);
+    const m = Math.floor((sec % 3600) / 60);
+    const s = sec % 60;
+    el.textContent = pad2(h) + ':' + pad2(m) + ':' + pad2(s);
+  }
+
+  function loop() {
+    render();
+    setTimeout(loop, 1000 - (Date.now() % 1000) + 15);
+  }
+  render();
+  setTimeout(loop, 1000 - (Date.now() % 1000) + 15);
+})();
+
+
+/* ===== 활용 가이드 롤링 피드: 터치 중 일시정지 ===== */
+(function () {
+  const feed = document.getElementById('guideFeed');
+  if (!feed) return;
+  const pause = () => feed.classList.add('is-paused');
+  const resume = () => feed.classList.remove('is-paused');
+  feed.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse') return; pause(); });
+  feed.addEventListener('pointerup', (e) => { if (e.pointerType === 'mouse') return; setTimeout(resume, 1200); });
+  feed.addEventListener('pointercancel', (e) => { if (e.pointerType === 'mouse') return; resume(); });
+  feed.addEventListener('touchstart', pause, { passive: true });
+  feed.addEventListener('touchend', () => setTimeout(resume, 1200), { passive: true });
+  feed.addEventListener('touchcancel', resume, { passive: true });
 })();
 
 
