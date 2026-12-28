@@ -1066,7 +1066,8 @@
   .vsc-lock-t { font-size: 12.5px; font-weight: 900; color: #f6d878; }
   .vsc-lock-d { font-size: 10px; font-weight: 700; color: #cbd5e1; line-height: 1.5; }
   .vsc-lockline { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; border: 1px dashed var(--gold-border); background: rgba(0,0,0,0.25); font-size: 9.5px; font-weight: 800; }
-  /* 컬쳐캐피탈 VIP 분석카드 단독 화면: 기존 급등주 TOP 3 · 옛날 성적표(radar_scorecard)·보기 전환 토글은 전 화면에서 숨김 */
+  /* 컬쳐캐피탈 VIP 분석카드 단독 화면: 기존 급등주 TOP 3 · 옛날 성적표(radar_scorecard) 보기 전환 토글은 전 화면(마스터·고객·미리보기 공통)에서 숨김 */
+  #radarKrPanel, #radarCoinPanel, #radarScorecardPanel, #masterRadarView > .sc-view-toggle { display: none !important; }
   body.vip-card-only #radarKrPanel, body.vip-card-only #radarCoinPanel,
   body.vip-card-only #radarScorecardPanel, body.vip-card-only #masterRadarView > .sc-view-toggle { display: none !important; }
   body.vip-card-only #masterVipOverseas { order: -1; }
