@@ -938,6 +938,92 @@
   .eva-submit:disabled { opacity: 0.45; cursor: default; }
   .eva-submit.done { background: rgba(16,185,129,0.16); border-color: rgba(16,185,129,0.45); color: #6ee7b7; opacity: 1; }
   .eva-manager { align-self: stretch; padding: 10px; border-radius: 12px; border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: var(--text); font-size: 11.5px; font-weight: 800; cursor: pointer; }
+  /* ===== 마스터 전용 · 해외 큰손 시각 카드 + VIP 브리핑 (2026-12-28) ===== */
+  .viph-wrap { display: flex; flex-direction: column; gap: 10px; }
+  .viph-card { padding: 12px 12px 13px; }
+  .viph-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+  .viph-title { font-size: 14.5px; font-weight: 900; color: var(--gold-strong); letter-spacing: -0.2px; }
+  .viph-sub { font-size: 10.5px; color: var(--muted); font-weight: 700; line-height: 1.45; margin-top: 2px; }
+  .viph-chip { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px; border: 1px solid var(--gold-border); background: var(--gold-dim); color: var(--gold-strong); font-size: 9.5px; font-weight: 800; white-space: nowrap; }
+  .viph-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; border-radius: 11px; border: 1px solid var(--border); background: rgba(255,255,255,0.03); }
+  .viph-switch-lbl { font-size: 11px; font-weight: 800; color: var(--text); line-height: 1.35; }
+  .viph-switch-sub { display: block; font-size: 9.5px; font-weight: 700; color: var(--muted); margin-top: 1px; }
+  .viph-switch { position: relative; flex: 0 0 auto; width: 42px; height: 24px; }
+  .viph-switch input { position: absolute; inset: 0; width: 42px; height: 24px; margin: 0; opacity: 0; cursor: pointer; z-index: 2; }
+  .viph-slider { position: absolute; inset: 0; border-radius: 999px; background: rgba(255,255,255,0.12); border: 1px solid var(--border); transition: background .18s; }
+  .viph-slider::after { content: ''; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: #cbd5e1; transition: transform .18s, background .18s; }
+  .viph-switch input:checked + .viph-slider { background: rgba(229,193,88,0.35); border-color: var(--gold-border); }
+  .viph-switch input:checked + .viph-slider::after { transform: translateX(18px); background: var(--gold-strong); }
+  .viph-lock-note { font-size: 10.5px; font-weight: 800; color: #f6d878; background: rgba(229,193,88,0.10); border: 1px dashed var(--gold-border); border-radius: 10px; padding: 7px 9px; line-height: 1.5; }
+  .viph-list { display: flex; flex-direction: column; gap: 11px; }
+  .viph-pick { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: 16px; padding: 10px 10px 12px; background: rgba(255,255,255,0.02); }
+  .viph-pick.top1 { border-color: var(--gold-border); background: linear-gradient(160deg, rgba(229,193,88,0.09), rgba(20,28,46,0.55)); }
+  .viph-pick.locked { border-style: dashed; border-color: var(--border); background: rgba(255,255,255,0.02); }
+  .viph-rank-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 7px; }
+  .viph-rank-badge { font-size: 10px; font-weight: 900; padding: 2px 8px; border-radius: 999px; background: linear-gradient(120deg,#8a6a1a,#d4af37 55%,#f6d878); color: #1a1305; white-space: nowrap; }
+  .viph-rank-badge.second { background: rgba(255,255,255,0.08); color: var(--gold-strong); border: 1px solid var(--gold-border); }
+  .viph-rank-mkt { font-size: 9.5px; font-weight: 800; color: var(--muted); }
+  .viph-rank-asof { margin-left: auto; font-size: 9.5px; font-weight: 700; color: var(--muted); white-space: nowrap; }
+  .viph-img-wrap { position: relative; border-radius: 13px; overflow: hidden; border: 1px solid var(--border); background: #0b1220; cursor: zoom-in; }
+  .viph-img { display: block; width: -webkit-fill-available; height: auto; aspect-ratio: 4 / 5; object-fit: cover; }
+  .viph-zoom-hint { position: absolute; right: 8px; bottom: 8px; font-size: 9.5px; font-weight: 800; color: #0b1220; background: rgba(246,216,120,0.92); padding: 3px 8px; border-radius: 999px; }
+  .viph-name-row { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .viph-name { font-size: 16px; font-weight: 900; color: var(--text); letter-spacing: -0.2px; line-height: 1.25; }
+  .viph-ticker { font-size: 10px; font-weight: 700; color: var(--muted); margin-left: 4px; }
+  .viph-price-box { text-align: right; line-height: 1.2; flex: 0 0 auto; }
+  .viph-price { font-size: 16px; font-weight: 900; color: var(--gold-strong); white-space: nowrap; }
+  .viph-price-won { display: block; font-size: 11px; font-weight: 800; color: var(--gold-strong); }
+  .viph-chg { display: block; font-size: 10px; font-weight: 800; color: var(--muted); margin-top: 1px; }
+  .viph-chg.down { color: #7fb0ff; }
+  .viph-tagline { font-size: 12px; font-weight: 700; color: #d9e2f2; line-height: 1.45; margin-top: 5px; }
+  .viph-more-btn { margin-top: 8px; align-self: stretch; padding: 9px 10px; border-radius: 11px; border: 1px solid var(--gold-border); background: rgba(229,193,88,0.12); color: var(--gold-strong); font-size: 12px; font-weight: 900; font-family: inherit; cursor: pointer; }
+  .viph-more-btn.open { background: rgba(229,193,88,0.04); }
+  .viph-brief { margin-top: 8px; display: flex; flex-direction: column; gap: 9px; }
+  .viph-brief-sec { padding: 9px 10px; border-radius: 12px; border: 1px solid var(--border); background: rgba(0,0,0,0.20); }
+  .viph-brief-h { font-size: 10.5px; font-weight: 900; color: var(--gold-strong); letter-spacing: 0.2px; margin-bottom: 5px; }
+  .viph-intent { font-size: 11.5px; font-weight: 700; color: var(--text); line-height: 1.6; border-left: 2px solid var(--gold-border); padding-left: 8px; }
+  .viph-ev { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .viph-ev li { display: flex; gap: 6px; font-size: 10.8px; font-weight: 700; color: #d6e0f0; line-height: 1.55; }
+  .viph-ev .n { flex: 0 0 auto; width: 15px; height: 15px; margin-top: 1px; border-radius: 50%; background: var(--gold); color: #1a1305; font-size: 9px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+  .viph-ev b { color: #fff; }
+  .viph-ev .src { display: block; font-size: 9.5px; font-weight: 700; color: var(--muted); margin-top: 1px; }
+  .viph-ruler { position: relative; margin: 15px 0 12px; height: 24px; }
+  .viph-ruler-track { position: absolute; left: 0; right: 0; top: 8px; height: 9px; border-radius: 999px; background: rgba(255,255,255,0.09); overflow: hidden; }
+  .viph-zone { position: absolute; top: 0; bottom: 0; }
+  .viph-zone.break { background: #9a3412; }
+  .viph-zone.support { background: #f97316; }
+  .viph-zone.resist { background: #16a34a; }
+  .viph-zone.above { background: #86efac; }
+  .viph-pin { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px solid #f6d878; z-index: 3; }
+  .viph-pin-lbl { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); background: #0d1322; border: 1px solid var(--gold-border); color: var(--gold-strong); font-size: 9px; font-weight: 900; padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
+  .viph-ruler-cap { display: flex; justify-content: space-between; font-size: 9px; font-weight: 700; color: var(--muted); margin-top: 1px; }
+  .viph-price-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .viph-pc { border-radius: 10px; padding: 7px 8px; border: 1px solid var(--border); background: rgba(255,255,255,0.03); }
+  .viph-pc.sup { border-color: rgba(249,115,22,0.4); }
+  .viph-pc.res { border-color: rgba(22,163,74,0.45); }
+  .viph-pc .k { font-size: 9.5px; font-weight: 800; color: var(--muted); }
+  .viph-pc .v { font-size: 12px; font-weight: 900; line-height: 1.3; margin-top: 2px; }
+  .viph-pc.sup .v { color: #fdba74; }
+  .viph-pc.res .v { color: #86efac; }
+  .viph-pc .n { font-size: 9.5px; font-weight: 700; color: var(--muted); line-height: 1.4; margin-top: 2px; }
+  .viph-pc .brk { font-size: 9.8px; font-weight: 800; color: #fca5a5; line-height: 1.45; margin-top: 4px; }
+  .viph-risk { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+  .viph-risk li { font-size: 10.8px; font-weight: 700; color: #d8e0ee; line-height: 1.5; padding-left: 11px; position: relative; }
+  .viph-risk li::before { content: '▸'; position: absolute; left: 0; color: var(--gold-strong); }
+  .viph-src { font-size: 9.5px; font-weight: 700; color: var(--muted); line-height: 1.5; }
+  .viph-locked-body { position: relative; border-radius: 13px; overflow: hidden; border: 1px dashed var(--border); background: #0b1220; }
+  .viph-locked-body .viph-img { filter: blur(14px) saturate(0.6); transform: scale(1.04); opacity: 0.5; }
+  .viph-lock-ov { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 3px; padding: 14px; background: rgba(6,9,17,0.42); }
+  .viph-lock-ico { font-size: 24px; }
+  .viph-lock-t { font-size: 13px; font-weight: 900; color: #f6d878; }
+  .viph-lock-d { font-size: 10px; font-weight: 700; color: #cbd5e1; line-height: 1.5; max-width: 240px; }
+  .viph-lock-chip { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; border: 1px dashed var(--gold-border); background: var(--gold-dim); color: var(--gold-strong); font-size: 9.5px; font-weight: 800; }
+  .viph-locked-name { filter: blur(4.5px); opacity: 0.6; user-select: none; pointer-events: none; }
+  .viph-empty { text-align: center; font-size: 11px; color: var(--muted); padding: 14px; }
+  #vipOverseasZoomModal { z-index: 80; }
+  .viph-zoom-box { width: min(94vw, 520px); max-height: 94vh; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .viph-zoom-img { width: min(94vw, 520px); height: auto; max-height: 84vh; object-fit: contain; border-radius: 14px; border: 1px solid var(--gold-border); background: #0b1220; display: block; }
+  .viph-zoom-close { padding: 8px 16px; border-radius: 999px; border: 1px solid var(--gold-border); background: rgba(13,19,34,0.92); color: var(--gold-strong); font-size: 12px; font-weight: 900; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -1129,6 +1215,35 @@
       <div class="disclaimer" id="radarCoinDisclaimer">※ 투자 참고용 · 수익 보장 아님
 ※ 본 레이더는 공개 시세 데이터를 기반으로 자동 요약한 참고 정보이며, 매매 추천·투자 권유가 아닙니다. 모든 매매 판단과 최종 책임은 본인에게 있습니다.</div>
     </div>
+
+    <!-- VIP_OVERSEAS_SECTION_START -->
+    <!-- 마스터 전용 · 해외 큰손 시각 카드 + VIP 브리핑 (2026-12-28) — 관리자/직원/고객 화면·?uid=·?preview= 비노출 -->
+    <div id="masterVipOverseas" class="viph-wrap" hidden>
+      <div class="card gold-card viph-card">
+        <div class="viph-head">
+          <div>
+            <div class="viph-title">💎 해외 큰손 시각 카드 + VIP 브리핑</div>
+            <div class="viph-sub">해외 시각으로 본 국내주식 · 코인 고래·ETF <span class="viph-chip">마스터 전용</span></div>
+          </div>
+          <span class="viph-chip" id="viphAsOf">2026.12.28 기준</span>
+        </div>
+        <div class="seg-row viph-tabs" style="margin-top:8px;">
+          <button class="seg-btn active" id="viphTabKr" onclick="setVipOverseasTab('kr')">🇰🇷 국내주식 (해외 시각)</button>
+          <button class="seg-btn" id="viphTabCoin" onclick="setVipOverseasTab('coin')">🪙 코인 (고래·ETF)</button>
+        </div>
+        <div class="viph-switch-row" style="margin-top:8px;">
+          <div class="viph-switch-lbl">일반/거래회원 잠금 시안 보기<span class="viph-switch-sub">켜면 1위만 공개되고 2~3위는 이렇게 잠깁니다</span></div>
+          <label class="viph-switch" aria-label="일반/거래회원 잠금 시안 보기">
+            <input type="checkbox" id="viphLockPreview" onchange="toggleVipOverseasLockPreview(this.checked)">
+            <span class="viph-slider"></span>
+          </label>
+        </div>
+        <div class="viph-lock-note" id="viphLockNote" hidden style="margin-top:8px;">🔒 지금은 일반·거래회원에게 보이는 잠금 시안입니다. 1위만 공개되고 2~3위 카드는 이렇게 잠깁니다.</div>
+        <div class="viph-list" id="viphList" style="margin-top:10px;"><div class="viph-empty">불러오는 중...</div></div>
+        <div class="radar-legend">※ 투자 참고용 · 수익 보장 아님 · 마스터 전용 테스트 화면(고객·직원 화면에는 노출되지 않습니다).</div>
+      </div>
+    </div>
+    <!-- VIP_OVERSEAS_SECTION_END -->
 
     <!-- 보유 종목 방향성 브리핑 요청: 접수 폼 + 마스터 확인 큐 (마스터 전용 레이더 탭 하단) -->
     <div class="card gold-card" id="radarReportCard">
@@ -1825,6 +1940,16 @@
     <div class="ev-foot-note">※ 마스터 테스트 모드 · 신청 내역은 DB에만 저장되며 텔레그램 알림은 발송하지 않습니다.</div>
   </div>
 </div>
+
+<!-- VIP_OVERSEAS_ZOOM_START -->
+<!-- 마스터 전용 · 해외 큰손 시각 카드 풀스크린 확대 모달 -->
+<div class="modal-bg" id="vipOverseasZoomModal" onclick="if(event.target===this)closeVipOverseasZoom()">
+  <div class="viph-zoom-box">
+    <img class="viph-zoom-img" id="vipOverseasZoomImg" src="" alt="해외 큰손 시각 카드 확대">
+    <button class="viph-zoom-close" onclick="closeVipOverseasZoom()">✕ 닫기</button>
+  </div>
+</div>
+<!-- VIP_OVERSEAS_ZOOM_END -->
 
 <div class="modal-bg" id="installModal" onclick="if(event.target===this)this.classList.remove('show')">
   <div class="modal-box" style="max-width:400px;">
@@ -4569,6 +4694,7 @@ function syncMasterRadarLock() {
     const am = document.getElementById('radarMasterPushMsg');
     if (am) { am.hidden = true; am.textContent = ''; }
     updateCatTabBtns();
+    syncVipOverseasVisibility();
     return;
   }
   tabs.hidden = false;
@@ -4590,11 +4716,13 @@ function syncMasterRadarLock() {
   }
   updateCatTabBtns();
   renderRadarQuest();
+  syncVipOverseasVisibility();
 }
 
 function switchCatTab(tab) {
   if (!isRadarViewAllowed()) { syncMasterRadarLock(); return; }
   state.catTab = (tab === 'kr' || tab === 'coin') ? tab : 'futures';
+  vipOverseasState.tab = state.catTab === 'coin' ? 'coin' : 'kr';
   const fut = document.getElementById('futuresView');
   const view = document.getElementById('masterRadarView');
   fut.hidden = state.catTab !== 'futures';
@@ -4609,6 +4737,7 @@ function switchCatTab(tab) {
   updateCatTabBtns();
   applyRadarViewButtons();
   renderRadarQuest();
+  syncVipOverseasVisibility();
   if (state.catTab === 'kr' || state.catTab === 'coin') {
     if (isMasterRadarAllowed()) loadRadarReports(false);
     if (scoreMode) {
@@ -4642,6 +4771,7 @@ function setRadarViewMode(mode) {
   const scp = document.getElementById('radarScorecardPanel');
   if (scp) scp.hidden = !score;
   applyRadarViewButtons();
+  syncVipOverseasVisibility();
   if (score) loadScorecard(true);
 }
 
@@ -6616,6 +6746,203 @@ async function submitEventApply() {
 
 function evOpenManagerInquiry() {
   evShowToast('evaMsg', '', '💬 담당 매니저 1:1 문의는 마스터 테스트 모드에서 연결되지 않습니다. 정식 오픈 시 고객의 담당 매니저 채널로 연결됩니다.');
+}
+
+/* ======================================================================
+   마스터 전용 · 해외 큰손 시각 카드 + VIP 브리핑 (2026-12-28)
+   - 1위 카드: 시각 카드 이미지 크게 노출 · 탭하면 풀스크린 확대 · 'VIP 핵심 브리핑 더보기'
+   - 2~3위 카드: 마스터 테스트에선 열린 상태와 일반·거래회원 잠금 시안을 토글로 전환
+   - 데이터: /api/master/vip-overseas (X-Master-Pin 필수 · 비인증·직원 401)
+   - ?uid= · ?preview= HTML 응답에서는 서버가 섹션·확대 모달 마크업을 완전 제거
+   ====================================================================== */
+const vipOverseasState = { data: null, loaded: false, loading: false, tab: 'kr', lockPreview: false, openBrief: {} };
+
+function vipOverseasAllowed() {
+  return isMasterRadarAllowed() && !state.uid && !isPreviewMode();
+}
+
+function vipEsc(s) {
+  return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function vipOverseasTabData() {
+  const d = vipOverseasState.data;
+  if (!d || !d.tabs) return null;
+  for (let i = 0; i < d.tabs.length; i++) { if (d.tabs[i].key === vipOverseasState.tab) return d.tabs[i]; }
+  return d.tabs[0] || null;
+}
+
+function vipOverseasPickByKey(key) {
+  const d = vipOverseasState.data;
+  if (!d || !d.tabs) return null;
+  for (let i = 0; i < d.tabs.length; i++) {
+    const picks = d.tabs[i].picks || [];
+    for (let j = 0; j < picks.length; j++) { if (picks[j].key === key) return picks[j]; }
+  }
+  return null;
+}
+
+async function loadVipOverseas(force) {
+  if (!vipOverseasAllowed()) { syncVipOverseasVisibility(); return; }
+  if (vipOverseasState.loading) return;
+  if (vipOverseasState.loaded && !force) return;
+  vipOverseasState.loading = true;
+  try {
+    const res = await fetch('api/master/vip-overseas', { headers: { 'X-Master-Pin': state.passcode } });
+    if (res.status === 401 || res.status === 403) { vipOverseasState.loading = false; syncMasterRadarLock(); return; }
+    const d = await res.json();
+    if (d && d.ok) {
+      vipOverseasState.data = d;
+      vipOverseasState.loaded = true;
+      vipRenderOverseas();
+    }
+  } catch (e) {}
+  vipOverseasState.loading = false;
+}
+
+function syncVipOverseasVisibility() {
+  const sec = document.getElementById('masterVipOverseas');
+  if (!sec) return;
+  const ok = vipOverseasAllowed() && (state.catTab === 'kr' || state.catTab === 'coin') && state.radarView !== 'score';
+  sec.hidden = !ok;
+  sec.style.display = ok ? 'flex' : 'none';
+  if (!ok) { closeVipOverseasZoom(); return; }
+  if (!vipOverseasState.loaded) loadVipOverseas(false);
+  else vipRenderOverseas();
+}
+
+function setVipOverseasTab(tab) {
+  if (!vipOverseasAllowed()) { syncMasterRadarLock(); return; }
+  vipOverseasState.tab = tab === 'coin' ? 'coin' : 'kr';
+  vipRenderOverseas();
+}
+
+function toggleVipOverseasLockPreview(checked) {
+  if (!vipOverseasAllowed()) { syncMasterRadarLock(); return; }
+  vipOverseasState.lockPreview = !!checked;
+  vipRenderOverseas();
+}
+
+function toggleVipOverseasBrief(key) {
+  if (!vipOverseasAllowed()) { syncMasterRadarLock(); return; }
+  const b = document.getElementById('viphBrief-' + key);
+  if (!b) return;
+  const open = b.hidden;
+  b.hidden = !open;
+  vipOverseasState.openBrief[key] = open;
+  const btn = document.querySelector('.viph-pick[data-key="' + key + '"] .viph-more-btn');
+  if (btn) {
+    btn.classList.toggle('open', open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.textContent = open ? 'VIP 핵심 브리핑 접기 ▴' : 'VIP 핵심 브리핑 더보기 ▾';
+  }
+}
+
+function openVipOverseasZoom(key) {
+  if (!vipOverseasAllowed()) { syncMasterRadarLock(); return; }
+  const p = vipOverseasPickByKey(key);
+  if (!p) return;
+  const img = document.getElementById('vipOverseasZoomImg');
+  if (img) { img.src = p.image; img.alt = p.imageAlt || p.name; }
+  const m = document.getElementById('vipOverseasZoomModal');
+  if (m) m.classList.add('show');
+}
+
+function closeVipOverseasZoom() {
+  const m = document.getElementById('vipOverseasZoomModal');
+  if (m) m.classList.remove('show');
+}
+
+function vipRulerHtml(p) {
+  const r = p.ruler || {};
+  const span = (r.max - r.min) || 1;
+  const pct = (v) => Math.max(0, Math.min(100, ((v - r.min) / span) * 100));
+  const zones = (r.zones || []).map(z => {
+    const l = pct(z.from);
+    const w = Math.max(1.5, pct(z.to) - l);
+    return '<span class="viph-zone ' + vipEsc(z.kind) + '" style="left:' + l.toFixed(1) + '%;width:' + w.toFixed(1) + '%;"></span>';
+  }).join('');
+  const pin = pct(r.current);
+  return '<div class="viph-ruler">' +
+      '<div class="viph-ruler-track">' + zones + '</div>' +
+      '<span class="viph-pin" style="left:' + pin.toFixed(1) + '%"><span class="viph-pin-lbl">현재가 ' + vipEsc(r.currentLabel || '') + '</span></span>' +
+    '</div>' +
+    '<div class="viph-ruler-cap"><span>왼쪽은 버틸 자리 · 오른쪽은 막힐 자리</span><span>' + vipEsc(p.ticker) + ' 기준</span></div>';
+}
+
+function vipBriefHtml(p) {
+  const ev = (p.evidence || []).map((e, i) =>
+    '<li><span class="n">' + (i + 1) + '</span><span><b>' + vipEsc(e.label) + '</b> — ' + vipEsc(e.text) +
+    (e.source ? '<span class="src">' + vipEsc(e.source) + '</span>' : '') + '</span></li>').join('');
+  const risks = (p.risks || []).map(x => '<li>' + vipEsc(x) + '</li>').join('');
+  return '<div class="viph-brief-sec"><div class="viph-brief-h">🎯 큰손 의도</div><div class="viph-intent">' + vipEsc(p.intent) + '</div></div>' +
+    '<div class="viph-brief-sec"><div class="viph-brief-h">🌐 해외 데이터 근거 3줄</div><ul class="viph-ev">' + ev + '</ul></div>' +
+    '<div class="viph-brief-sec"><div class="viph-brief-h">📏 기억할 가격 눈금</div>' + vipRulerHtml(p) +
+      '<div class="viph-price-cols">' +
+        '<div class="viph-pc sup"><div class="k">내릴 때 버텨야 할 자리</div><div class="v">' + vipEsc(p.support.value) + '</div><div class="n">' + vipEsc(p.support.note) + '</div><div class="brk">' + vipEsc(p.support.break) + '</div></div>' +
+        '<div class="viph-pc res"><div class="k">오를 때 막힐 자리</div><div class="v">' + vipEsc(p.resist.value) + '</div><div class="n">' + vipEsc(p.resist.note) + '</div><div class="brk">' + vipEsc(p.resist.break) + '</div></div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="viph-brief-sec"><div class="viph-brief-h">⚠️ 주의할 일정·리스크</div><ul class="viph-risk">' + risks + '</ul></div>' +
+    '<div class="viph-src">' + vipEsc(p.sourceNote) + '</div>';
+}
+
+function vipPickHtml(p) {
+  const first = p.rank === 1;
+  const locked = vipOverseasState.lockPreview && !first;
+  const rankRow = '<div class="viph-rank-row"><span class="viph-rank-badge' + (first ? '' : ' second') + '">' + p.rank + '위</span>' +
+    '<span class="viph-rank-mkt">' + vipEsc(p.market) + '</span>' +
+    (locked ? '<span class="viph-lock-chip">🔒 VIP 전용</span>' : '') +
+    '<span class="viph-rank-asof">' + vipEsc(p.asOf) + '</span></div>';
+
+  if (locked) {
+    return '<div class="viph-pick locked" data-key="' + vipEsc(p.key) + '">' + rankRow +
+      '<div class="viph-locked-body">' +
+        '<img class="viph-img" src="' + vipEsc(p.image) + '" alt="VIP 전용 시각 카드" loading="lazy" width="720" height="900">' +
+        '<div class="viph-lock-ov"><div class="viph-lock-ico">🔒</div><div class="viph-lock-t">VIP 회원 전용</div>' +
+        '<div class="viph-lock-d">' + p.rank + '위 종목의 시각 카드와 VIP 핵심 브리핑은 VIP 회원에게만 공개됩니다.</div></div>' +
+      '</div>' +
+      '<div class="viph-name-row"><div class="viph-name viph-locked-name">' + vipEsc(p.name) + '<span class="viph-ticker">' + vipEsc(p.ticker) + '</span></div>' +
+      '<div class="viph-price-box"><span class="viph-price viph-locked-name">' + vipEsc(p.price) + '</span></div></div>' +
+      '<div class="viph-tagline viph-locked-name">' + vipEsc(p.tagline) + '</div>' +
+      '<button class="viph-more-btn" disabled style="opacity:.55; cursor:default;">🔒 VIP 회원 전용 브리핑</button>' +
+    '</div>';
+  }
+
+  const open = !!vipOverseasState.openBrief[p.key];
+  const priceHtml = '<span class="viph-price">' + vipEsc(p.price) + '</span>' +
+    (p.priceKrw ? '<span class="viph-price-won">' + vipEsc(p.priceKrw) + '</span>' : '') +
+    '<span class="viph-chg' + (p.changeDir === 'down' ? ' down' : '') + '">' + vipEsc(p.change) + '</span>';
+
+  return '<div class="viph-pick' + (first ? ' top1' : '') + '" data-key="' + vipEsc(p.key) + '">' + rankRow +
+    '<div class="viph-img-wrap" onclick="openVipOverseasZoom(\'' + vipEsc(p.key) + '\')" title="탭하면 크게 보기">' +
+      '<img class="viph-img" src="' + vipEsc(p.image) + '" alt="' + vipEsc(p.imageAlt) + '" loading="lazy" width="720" height="900">' +
+      '<span class="viph-zoom-hint">🔍 탭하면 크게 보기</span>' +
+    '</div>' +
+    '<div class="viph-name-row"><div class="viph-name">' + vipEsc(p.name) + '<span class="viph-ticker">' + vipEsc(p.ticker) + '</span></div>' +
+      '<div class="viph-price-box">' + priceHtml + '</div></div>' +
+    '<div class="viph-tagline">' + vipEsc(p.tagline) + '</div>' +
+    '<button class="viph-more-btn' + (open ? ' open' : '') + '" onclick="toggleVipOverseasBrief(\'' + vipEsc(p.key) + '\')" aria-expanded="' + (open ? 'true' : 'false') + '">' +
+      (open ? 'VIP 핵심 브리핑 접기 ▴' : 'VIP 핵심 브리핑 더보기 ▾') + '</button>' +
+    '<div class="viph-brief" id="viphBrief-' + vipEsc(p.key) + '"' + (open ? '' : ' hidden') + '>' + vipBriefHtml(p) + '</div>' +
+  '</div>';
+}
+
+function vipRenderOverseas() {
+  const box = document.getElementById('viphList');
+  if (!box) return;
+  if (!vipOverseasAllowed()) { box.innerHTML = ''; return; }
+  const tab = vipOverseasTabData();
+  const btnKr = document.getElementById('viphTabKr');
+  const btnCoin = document.getElementById('viphTabCoin');
+  if (btnKr) btnKr.classList.toggle('active', vipOverseasState.tab === 'kr');
+  if (btnCoin) btnCoin.classList.toggle('active', vipOverseasState.tab === 'coin');
+  const asOf = document.getElementById('viphAsOf');
+  if (asOf && vipOverseasState.data && vipOverseasState.data.asOf) asOf.textContent = String(vipOverseasState.data.asOf).replace(/-/g, '.') + ' 기준';
+  const note = document.getElementById('viphLockNote');
+  if (note) note.hidden = !vipOverseasState.lockPreview;
+  if (!tab) { box.innerHTML = '<div class="viph-empty">표시할 브리핑이 없습니다.</div>'; return; }
+  box.innerHTML = (tab.picks || []).map(vipPickHtml).join('') || '<div class="viph-empty">표시할 브리핑이 없습니다.</div>';
 }
 
 (async function init() {

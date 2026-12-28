@@ -1114,6 +1114,15 @@ def static_events_file(filename):
     return resp
 
 
+# 2026-12-28 마스터 전용 해외 큰손 시각 카드(720x900 WebP) 서빙 — 하루 캐시로 Render 대역폭 절감
+@app.get("/static_vip_cards/<path:filename>")
+def static_vip_cards_file(filename):
+    mt = "image/webp" if filename.lower().endswith(".webp") else None
+    resp = send_from_directory("static_vip_cards", filename, mimetype=mt)
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
+
+
 @app.after_request
 def _no_store_api_responses(resp):
     """실시간/인증 API 응답은 캐시하지 않는다(명시 헤더가 이미 있는 응답은 그대로 둔다)."""
@@ -3135,13 +3144,24 @@ MASTER_EVENT_MODAL_RE = re.compile(
     r'<!-- ===== 마스터 전용 이벤트 모달.*?(?=<div class="modal-bg" id="installModal")',
     re.S,
 )
+# 마스터 전용 해외 큰손 시각 카드 + VIP 브리핑 섹션·확대 모달: 고객(?uid=)·미리보기(?preview=) 응답에서 완전히 제거
+VIP_OVERSEAS_SECTION_RE = re.compile(
+    r'<!-- VIP_OVERSEAS_SECTION_START -->.*?<!-- VIP_OVERSEAS_SECTION_END -->\s*',
+    re.S,
+)
+VIP_OVERSEAS_ZOOM_RE = re.compile(
+    r'<!-- VIP_OVERSEAS_ZOOM_START -->.*?<!-- VIP_OVERSEAS_ZOOM_END -->\s*',
+    re.S,
+)
 
 
 def _strip_master_event_html(html):
-    """마스터 전용 이벤트(🎁) 버튼·모달 마크업을 HTML에서 완전히 제거한다.
+    """마스터 전용 이벤트(🎁)·해외 큰손 시각 카드 마크업을 HTML에서 완전히 제거한다.
     고객(?uid=)·회의용 미리보기(?preview=) 응답에는 흔적조차 남기지 않는다."""
     html = MASTER_EVENT_BTN_RE.sub("", html, count=1)
     html = MASTER_EVENT_MODAL_RE.sub("", html, count=1)
+    html = VIP_OVERSEAS_SECTION_RE.sub("", html, count=1)
+    html = VIP_OVERSEAS_ZOOM_RE.sub("", html, count=1)
     return html
 
 
@@ -7280,6 +7300,229 @@ def api_events_apply():
         ok=True, testMode=True, notified=False, eventKey=event_key, eventTitle=ev["title"],
         application=application, **payload,
     )
+
+
+# ===========================================================================
+# 마스터 전용 · 해외 큰손 시각 카드 + VIP 브리핑 (2026-12-28)
+# - 절대 안전 원칙: API 첫 줄 _radar_guard()(X-Master-Pin == MASTER_PIN) -> 고객·직원·미리보기 401
+# - HTML 섹션·확대 모달은 index.html 의 VIP_OVERSEAS_* 마커로 감싸 ?uid=·?preview= 응답에서 제거
+# - 모든 수치는 work/overseas-view-kr-stocks/해외시각_국내주식_실측_샘플.md ·
+#   handoffs/💎-vip-프리미엄-픽-샘플-시안-주식-2-코인-2/vip-premium-pick-sample.md 실측값만 사용
+# - 코인 가격은 달러와 원화(1,332.8원/달러 기준)를 병기한다
+# ===========================================================================
+VIP_OVERSEAS_FX_KRW = 1332.8
+VIP_OVERSEAS_AS_OF = "2026-12-28"
+VIP_OVERSEAS_TABS = [
+    {
+        "key": "kr",
+        "label": "🇰🇷 국내주식 (해외 시각)",
+        "picks": [
+            {
+                "key": "kb",
+                "rank": 1,
+                "name": "KB금융",
+                "ticker": "105560",
+                "market": "KOSPI · 국내주식",
+                "price": "143,500원",
+                "priceKrw": "",
+                "change": "0.00%",
+                "changeDir": "flat",
+                "asOf": "2026-12-28 KRX 정규장 종가",
+                "tagline": "해외에선 일본 대형 은행보다 40% 싸다고 봐요",
+                "image": "/static_vip_cards/vip_card_kb.webp",
+                "imageAlt": "KB금융 해외 큰손 시각 카드",
+                "intent": "국내에선 '이자장사·규제' 은행으로 보지만, 해외는 ROE 10%대에 PBR 0.83배인 KB금융을 PBR 1.4~1.5배인 일본 메가뱅크보다 싸다고 본다. 미국 ADR 13F 395개 기관·EWY 5위로 해외 자금이 먼저 움직이고 있다.",
+                "evidence": [
+                    {"label": "동종업계", "text": "KB PBR 0.83배·forward PE 7.82배·ROE 10.38% vs 일본 MUFG 1.50배·11.08배·9.55%, SMFG 1.41배·10.79배·8.11%. ROE가 더 높은데 몸값은 40% 이상 싸다.", "source": "12/28 S&P Global·stockanalysis"},
+                    {"label": "Simply Wall St", "text": "적정가 216,142원(33.6% 저평가), 자체 DCF 299,074원, PE 8.1배 vs 아시아 은행 9.4배. 단, 국내 은행 평균(7.2배)보다는 비싸다고 봄.", "source": "12/28 업데이트"},
+                    {"label": "해외 IB·ETF·13F", "text": "UBS Buy 220,000원(10/21 신규)·JPMorgan 220,000원(7/9)·CLSA 200,000원(10/14)·Macquarie 223,000원(7/6). EWY 5위·비중 2.15%(12/24). 미국 ADR 13F Q3 395개 기관 31.7억 달러(직전 분기 24.4억 달러).", "source": "Investing.com·iShares·SEC 13F"},
+                ],
+                "ruler": {
+                    "min": 126000, "max": 158500, "current": 143500, "currentLabel": "143,500원",
+                    "zones": [
+                        {"kind": "break", "from": 128100, "to": 134000},
+                        {"kind": "support", "from": 140000, "to": 142600},
+                        {"kind": "resist", "from": 146000, "to": 151000},
+                        {"kind": "above", "from": 155800, "to": 157500},
+                    ],
+                },
+                "support": {
+                    "value": "140,000~142,600원",
+                    "note": "12/21~23 지지대·12/28 장중 저점",
+                    "break": "무너지면 128,100~134,000원 (12/15 종가 134,000원·12/16 장중 저점 128,100원)",
+                },
+                "resist": {
+                    "value": "146,000~151,000원",
+                    "note": "12/28 장중 고점·12/11 고점·50일선 149,974원이 겹치는 벽",
+                    "break": "넘으면 155,800~157,500원 (12/8~9 고점 155,800~157,500원)",
+                },
+                "risks": [
+                    "11/11 실적 정정 — 공정위 국고채 입찰 담합 과징금 3,322억으로 KB증권 3분기 적자 전환, 그룹 3분기 순익 7.8% 감소(9개월 성장률 13.1%에서 10.2%로).",
+                    "NIM 1.92%로 축소 — 비이자이익 변동성·펀딩 압력이 약세 논거.",
+                    "Simply Wall St 반대 시선 — 국내 은행 피어 평균 PE 7.2배 대비 KB 8.1배로 비싸다, 예상 성장률 5.3%/년.",
+                    "2월 초 4분기 실적 확인 필요 (정확한 날짜는 미확정).",
+                ],
+                "sourceNote": "출처: Investing.com·stockanalysis(S&P Global)·Simply Wall St·iShares EWY·SEC 13F (12/28 기준)",
+            },
+            {
+                "key": "hanwha",
+                "rank": 2,
+                "name": "한화에어로스페이스",
+                "ticker": "012450",
+                "market": "KOSPI · 국내주식",
+                "price": "735,000원",
+                "priceKrw": "",
+                "change": "−0.27%",
+                "changeDir": "down",
+                "asOf": "2026-12-28 KRX 정규장 종가",
+                "tagline": "글로벌 방산 4곳 중 미래 이익 대비 가장 싼 가격",
+                "image": "/static_vip_cards/vip_card_hanwha.webp",
+                "imageAlt": "한화에어로스페이스 해외 큰손 시각 카드",
+                "intent": "3분기 영업익 46% 급감으로 국내에선 외면받았지만, 해외 IB(JP모건·노무라·맥쿼리)는 목표가를 내리면서도 전원 Buy다. 글로벌 방산 4곳 중 forward PE가 가장 낮다(15.3배 vs 19~27배).",
+                "evidence": [
+                    {"label": "글로벌 IB", "text": "JPMorgan Buy 1,100,000원(직전 1,300,000)·Nomura Buy 1,100,000원(직전 1,450,000)·Macquarie Buy 1,200,000원(직전 1,700,000) — 목표가를 내리면서도 전원 Buy. 22개사 컨센서스 평균 1,231,429원(+67.5%), 최저 900,000·최고 1,790,000원.", "source": "10/30~11/2 Investing.com·S&P Global"},
+                    {"label": "동종업계", "text": "forward PE 15.29배·PBR 3.40배·ROE 14.99% vs 라인메탈 19.15배·록히드마틴 19.51배·레오나르도 21.88배·RTX 27.22배. 글로벌 방산 4곳 평균보다 약 30% 낮다.", "source": "12/28 S&P Global·stockanalysis"},
+                    {"label": "Simply Wall St·펀드", "text": "자체 DCF 636,890원은 현재가 아래('고평가' 시각), 21개사 컨센서스 적정가는 1,240,952원(40.6% 위)으로 갈린다. EWY 16위·1.14%(12/24). 미국 공모펀드 241곳·50억 달러 보유(2026 Q2).", "source": "12/24 Simply Wall St·iShares·N-PORT"},
+                ],
+                "ruler": {
+                    "min": 600000, "max": 825000, "current": 735000, "currentLabel": "735,000원",
+                    "zones": [
+                        {"kind": "break", "from": 622000, "to": 630000},
+                        {"kind": "support", "from": 698000, "to": 702000},
+                        {"kind": "resist", "from": 750000, "to": 765000},
+                        {"kind": "above", "from": 785000, "to": 812000},
+                    ],
+                },
+                "support": {
+                    "value": "700,000원 부근",
+                    "note": "12/22 장중 저점·12/21 종가 699,000원·50일선 699,820원",
+                    "break": "무너지면 622,000~630,000원 (12/17 장중 저점 629,000원·12/18 장중 저점 622,000원)",
+                },
+                "resist": {
+                    "value": "750,000~765,000원",
+                    "note": "12/23 고점 765,000원·12/24 고점 762,000원·12/28 고점 749,000원",
+                    "break": "넘으면 785,000~812,000원 (10월 매물대 10/26 고점 785,000·10/28 고점 799,000·10/23 고점 812,000)",
+                },
+                "risks": [
+                    "4분기 폴란드 K9·천무 납품 몰림이 관건 — 3분기엔 납품 지연으로 영업익이 46% 줄었다. 4분기 실적은 2월 예정.",
+                    "수주 공백 — 폴란드 K9 3차, UAE L-SAM, 사우디 NG, 미국 궤도형 자주포 계약 발표는 아직 미확인.",
+                    "반대 시선 — Simply Wall St 자체 DCF 636,890원은 현재가 아래, 이익률 11%에서 5%로 하락, 영업현금흐름으로 부채 상환 부담.",
+                    "업황 — 라인메탈 52주 −46.7% 등 글로벌 방산 조정 진행 중. 낮은 forward PE가 업황 할인일 가능성도 함께 봐야 한다.",
+                ],
+                "sourceNote": "출처: Investing.com·S&P Global via stockanalysis·Simply Wall St·iShares EWY·미국 N-PORT (12/28 기준)",
+            },
+        ],
+    },
+    {
+        "key": "coin",
+        "label": "🪙 코인 (고래·ETF)",
+        "picks": [
+            {
+                "key": "btc",
+                "rank": 1,
+                "name": "비트코인",
+                "ticker": "BTC",
+                "market": "코인 · 고래·ETF",
+                "price": "$47,745",
+                "priceKrw": "약 6,363만원",
+                "change": "24h −3.4% · 7d +5.7%",
+                "changeDir": "down",
+                "asOf": "2026-12-28 16:20 KST 스냅샷 (1,332.8원/달러)",
+                "tagline": "가격은 눌렸는데 고래 지갑·ETF 자금이 돌아섰어요",
+                "image": "/static_vip_cards/vip_card_btc.webp",
+                "imageAlt": "비트코인 해외 큰손 시각 카드",
+                "intent": "가격은 $50,000 벽에서 나흘 연속 밀렸지만, 그 사이 큰 지갑들은 12/17 이후 8만 BTC 넘게 더 담았고 거래소에서는 12월 최대 규모로 코인이 빠졌다. ETF도 12/24 하루 +$281.7M으로 12/8 이후 최대 유입. 가격이 아니라 수급이 먼저 돌아서는 자리다.",
+                "evidence": [
+                    {"label": "고래 매집", "text": "10~10,000 BTC 지갑이 12/17 이후 80,000 BTC+ 추가 매집. 누적 매집 주소는 30일간 약 85,000 BTC 유입 — 2022년 12월 이후 최대.", "source": "12/24 Santiment via BeInCrypto·Coinfolytics"},
+                    {"label": "거래소 순유출", "text": "12/9~15 순유출 46,601 BTC(약 $2.1B)로 12개월 최대 주간, 12/17 하루 순유출 57,973 BTC. 단, CoinGlass 기준 12/23 월간 누적은 아직 +5,047 BTC 순유입.", "source": "CryptoQuant·CoinGlass"},
+                    {"label": "현물 ETF", "text": "12/24 +$281.7M(12/8 이후 최대, FBTC +$140.8M·IBIT +$135.7M). 그러나 12월 누적은 −$1,699.0M(18거래일 중 7일만 유입), 11월 −$6,203.6M.", "source": "Farside·SoSoValue"},
+                ],
+                "ruler": {
+                    "min": 43000, "max": 54000, "current": 47745, "currentLabel": "$47,745 (약 6,363만원)",
+                    "zones": [
+                        {"kind": "break", "from": 44000, "to": 45000},
+                        {"kind": "support", "from": 45500, "to": 47200},
+                        {"kind": "resist", "from": 50000, "to": 50662},
+                        {"kind": "above", "from": 51118, "to": 52762},
+                    ],
+                },
+                "support": {
+                    "value": "$46,443 (약 6,190만원)",
+                    "note": "일간 다음 지지 · 지지 ① $48,287~49,370(4H 관심 구간)은 오늘 아래로 이탈",
+                    "break": "무너지면 $44,468 (약 5,927만원) — 12/22 주간 저점, 이탈 시 하락 추세 복귀",
+                },
+                "resist": {
+                    "value": "$50,000~50,662 (약 6,664~6,752만원)",
+                    "note": "12/25~27 나흘 연속 일봉 종가 실패 ($49,874·$49,306·$49,247)",
+                    "break": "넘으면 $51,118~52,762 (약 6,813~7,032만원) — 4H 공급 구간, $51,100은 12/9 고점",
+                },
+                "risks": [
+                    "12월 누적 ETF −$1,699.0M — 아직 순유출 상태. 12/28(월) 미국장·ETF 수치 반영 전.",
+                    "12/25 크리스마스 $343M 상당 숏 청산이 반등을 키웠다 — 청산이 끝나면 매수도 멈출 수 있다.",
+                    "집계 불일치 — 거래소 잔고는 CoinGlass 월간 +5,047 BTC, CryptoKeyhole 주간 −1,306 BTC로 집계 범위마다 다르다.",
+                    "$51,100 일봉 종가 안착 시 $53,638(12/4 고점), 그 위 $57,873(11/30 저점) 순으로 열람. 반대로 $44,468 이탈 시 하락 추세 복귀.",
+                ],
+                "sourceNote": "출처: Santiment via BeInCrypto·CryptoQuant·Farside·SoSoValue·CoinGlass (12/17~24 기준)",
+            },
+            {
+                "key": "eth",
+                "rank": 2,
+                "name": "이더리움",
+                "ticker": "ETH",
+                "market": "코인 · 고래·ETF",
+                "price": "$1,529",
+                "priceKrw": "약 204만원",
+                "change": "24h −3.6% · 7d +2.3%",
+                "changeDir": "down",
+                "asOf": "2026-12-28 16:20 KST 스냅샷 (1,332.8원/달러)",
+                "tagline": "11주 만에 ETF 돈이 돌아섰어요 · 아직 확인 구간",
+                "image": "/static_vip_cards/vip_card_eth.webp",
+                "imageAlt": "이더리움 해외 큰손 시각 카드",
+                "intent": "11주 연속 순유출이던 미국 ETH 현물 ETF가 12월 중순부터 2주 연속 순유입으로 돌아섰고, 거래소 ETH는 주간 10만 개 넘게 빠졌으며, BTC 고래가 $2.09억어치를 팔아 ETH 14.2만 개로 갈아타는 로테이션이 포착됐다. 반대편엔 사상 최대 공급·언스테이킹 대기 — 아직은 '전환 확인' 구간이다.",
+                "evidence": [
+                    {"label": "현물 ETF", "text": "12/17 +$49.2M·12/18 +$43.0M·12/21 +$26.6M으로 3거래일 +$118.9M. 12/21~24 주간 +$16.8M, 전주 +$47.7M — 2주 연속 순유입(+$64.5M). 단 12월 누적 −$191.2M, 2026년 연간 −$1.79B(출시 후 첫 연간 순유출).", "source": "Farside·SoSoValue"},
+                    {"label": "거래소·고래", "text": "추적 거래소 ETH 잔고 주간 −102,095 ETH(5.99M ETH). 추적 고래 주간 $172.5M 순인출. 12/25 BTC 고래가 $209M BTC를 팔아 142,000 ETH 매수.", "source": "CryptoKeyhole 12/27·Deep Blue Alpha·AMBCrypto"},
+                    {"label": "반대 근거 — 공급", "text": "약 160만 ETH 언스테이킹 대기(스테이킹 물량의 3.6%), ETH 공급량 사상 최대 122.32M(2026년 +985,000 ETH), 소각 약화(주간 발행 20,812 ETH vs 소각 210 ETH).", "source": "12/25 AMBCrypto·CryptoQuant·CryptoKeyhole"},
+                ],
+                "ruler": {
+                    "min": 1180, "max": 1900, "current": 1529, "currentLabel": "$1,529 (약 204만원)",
+                    "zones": [
+                        {"kind": "break", "from": 1220, "to": 1280},
+                        {"kind": "support", "from": 1304, "to": 1381},
+                        {"kind": "resist", "from": 1656, "to": 1691},
+                        {"kind": "above", "from": 1800, "to": 1840},
+                    ],
+                },
+                "support": {
+                    "value": "$1,304~1,381 (약 174~184만원)",
+                    "note": "일간 관심 구간 · 4H 관심 구간 $1,532~1,581 아래로 이탈",
+                    "break": "무너지면 $1,243 (약 166만원) — 12/5 저점(바이낸스)",
+                },
+                "resist": {
+                    "value": "$1,656~1,691 (약 221~225만원)",
+                    "note": "일간 공급 구간 · 12/25 고점 ~$1,625가 앞마당",
+                    "break": "넘으면 $1,820.68 — $1,691 상방 돌파 시 다음 4H 구간",
+                },
+                "risks": [
+                    "12/28(월) 미국장·ETF 3주차 수치 미확인 — 순유입이 이어지는지가 관건. 12월 유입 $16.8M 중 대부분이 Grayscale Mini 한 곳에 쏠려 있다.",
+                    "공급 — 언스테이킹 대기 160만 ETH, 사상 최대 공급량, 약한 소각.",
+                    "ETH/BTC 0.03 저항 돌파 여부.",
+                    "집계 차이 — 12/18 보도에선 거래소 잔고 30일 +840,000 ETH(12.35M)라고 했으나 이 카드는 CryptoKeyhole(5.99M 기준)을 쓴다.",
+                ],
+                "sourceNote": "출처: Farside·SoSoValue·CryptoKeyhole·Deep Blue Alpha·AMBCrypto·CryptoQuant (12/17~27 기준)",
+            },
+        ],
+    },
+]
+
+
+@app.get("/api/master/vip-overseas")
+def api_master_vip_overseas():
+    """마스터 전용 해외 큰손 시각 카드 + VIP 브리핑 데이터 (X-Master-Pin 필수)."""
+    g = _radar_guard()
+    if g is not None:
+        return g
+    return jsonify(ok=True, asOf=VIP_OVERSEAS_AS_OF, fxRate=VIP_OVERSEAS_FX_KRW, tabs=VIP_OVERSEAS_TABS)
 
 
 if not os.environ.get("GSI_DISABLE_WATCHER"):
