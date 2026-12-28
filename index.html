@@ -4324,7 +4324,7 @@ let masterPushTierShown = '';
 const MASTER_PUSH_TIER = {
   'Lv.1': { name: '회원', locked: true, lockNote: '🔒 거래회원부터 열림' },
   'Lv.2': { name: '거래회원', locked: false, note: '1위 종목 실시간 알림 ON 가능' },
-  'Lv.3': { name: 'VIP', locked: false, note: 'TOP 3 전체·이중 알림 ON 가능' },
+  'Lv.3': { name: 'VIP', locked: false, note: 'VIP 분석카드 2장 전체·이중 알림 ON 가능' },
 };
 const MASTER_PUSH_SLOTS = {
   kr: '평일 09:05 · 12:00 · 15:35',
@@ -4516,11 +4516,11 @@ const RADAR_MODE_LABEL = { day: '장전/당일 포착', close: '장마감 최고
 const RADAR_LEVEL_ORDER = ['Lv.1', 'Lv.2', 'Lv.3'];
 const RADAR_LEVELS = {
   'Lv.1': { name: '회원', when: '신청하면 열림', limit: 1, next: 'Lv.2',
-    now: '오늘 TOP 3 중 1위 1종목 공개 (2·3위 잠금) · 종목 진단 하루 1회', nextGuide: '첫 입금하면 핸드폰 실시간 알림 ON·종목 진단 하루 2회 열림' },
+    now: '컬쳐캐피탈 VIP 분석카드 1장 공개 (2번 카드는 VIP 전용) · 종목 진단 하루 1회', nextGuide: '첫 입금하면 핸드폰 실시간 알림 ON·종목 진단 하루 2회 열림' },
   'Lv.2': { name: '거래회원', when: '거래 시작 회원 · 담당자 문의', limit: 2, next: 'Lv.3',
-    now: '오늘 TOP 3 중 1위 1종목 공개 (2·3위 잠금) + 핸드폰 실시간 알림 ON · 종목 진단 하루 2회', nextGuide: 'VIP 되면 TOP 3 전체 공개·이중 알림 + 해외선물 VIP 특혜 3종까지 열림' },
+    now: '컬쳐캐피탈 VIP 분석카드 1장 공개 (2번 카드는 VIP 전용) + 핸드폰 실시간 알림 ON · 종목 진단 하루 2회', nextGuide: 'VIP 되면 컬쳐캐피탈 VIP 분석카드 2장 전체 공개·이중 알림 + 해외선물 VIP 특혜 3종까지 열림' },
   'Lv.3': { name: 'VIP', when: '핵심 우수 회원 · 담당자 문의', limit: 3, next: '',
-    now: '오늘 TOP 3 전체 공개 · 이중 알림 · 종목 진단 하루 3회',
+    now: '컬쳐캐피탈 VIP 분석카드 2장 전체 공개 · 이중 알림 · 종목 진단 하루 3회',
     perks: ['해외선물 전 종목 · 전 분봉 무제한', 'VIP 1:1 포지션 진단 최우선 회신', '대형 지표(CPI·고용·FOMC) 직전 사전 시나리오 경보'],
     nextGuide: '최고 VIP예요 · 전부 열려 있어요' },
 };
