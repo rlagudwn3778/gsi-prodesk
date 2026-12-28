@@ -1788,10 +1788,12 @@ def _quote_payload(sym="US100", tf="5m"):
             candles = cached_c["candles"]
         else:
             now_ms = int(now_ts * 1000)
-            all_c = []
+            all_rows = []
+            seen_ts = set()
+            target_count = 450
             chunk_to = now_ms
             step_ms = span_ms // 2
-            for idx in range(5):
+            for idx in range(10):
                 if idx > 0:
                     time.sleep(0.15)
                 chunk_from = chunk_to - step_ms
@@ -1811,22 +1813,29 @@ def _quote_payload(sym="US100", tf="5m"):
                     break
                 rows = r.json().get("candles", [])
                 if not rows:
+                    # 주말·연휴(성탄절 등) 휴장 빈 구간을 만나도 멈추지 않고 이전 구간으로 계속 탐색
+                    chunk_to = chunk_from - 1
+                    continue
+                for row in rows:
+                    ts = row.get("timestamp")
+                    if ts is None or ts in seen_ts:
+                        continue
+                    seen_ts.add(ts)
+                    all_rows.append(row)
+                if len(all_rows) >= target_count:
                     break
-                all_c = rows + all_c
-                chunk_to = rows[0]["timestamp"] - 1
-            if not all_c:
+                min_ts = min(row["timestamp"] for row in rows if row.get("timestamp") is not None)
+                chunk_to = min(chunk_from, min_ts) - 1
+            if not all_rows:
                 if cached_c:
                     candles = cached_c["candles"]
                 else:
                     return None
             else:
-                seen_ts = set()
-                candles = []
-                for c in sorted(all_c, key=lambda x: x["timestamp"]):
-                    if c["timestamp"] in seen_ts:
-                        continue
-                    seen_ts.add(c["timestamp"])
-                    candles.append((float(c["open"]), float(c["close"]), float(c["high"]), float(c["low"])))
+                candles = [
+                    (float(c["open"]), float(c["close"]), float(c["high"]), float(c["low"]))
+                    for c in sorted(all_rows, key=lambda x: x["timestamp"])
+                ]
                 MTR_CANDLE_CACHE[ckey] = {"ts": now_ts, "candles": candles}
 
         qcache = MTR_QUOTE_CACHE.get(sym)
