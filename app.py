@@ -4440,6 +4440,12 @@ def _radar_picks_with_live(kind, row):
                 conn.close()
     except Exception:
         pass
+    # 성적표 실제 기록 자동 적재 (오늘 고정 픽을 실시간 조회할 때마다 실제 분봉 기준으로 갱신·스로틀 55초)
+    try:
+        if str(row["pick_date"]) == _radar_pick_date():
+            _scorecard_auto_sync_today(kind, row["pick_date"])
+    except Exception as e:
+        app.logger.warning("scorecard auto sync today hook failed: %s", str(e)[:160])
     return out, live_any
 
 
@@ -4530,6 +4536,11 @@ def master_radar_picks_lock():
         conn.commit()
     finally:
         conn.close()
+    # 성적표 실제 기록 자동 적재(오늘 고정 행 + 최근 미확정 마감 재계산) — 백그라운드 실행
+    try:
+        _scorecard_auto_sync_after_lock(kind, pick_date)
+    except Exception as e:
+        app.logger.warning("scorecard auto sync after lock hook failed: %s", str(e)[:160])
     return jsonify(
         ok=True, locked=True, alreadyLocked=False, date=pick_date, market=kind,
         pickedAtKst=picked_at, items=items, count=len(items),
@@ -4856,10 +4867,19 @@ CREATE TABLE IF NOT EXISTS radar_scorecard_meta (
 
 
 def _scorecard_conn():
-    conn = sqlite3.connect(DB_PATH)
+    conn = sqlite3.connect(DB_PATH, timeout=10)
     conn.row_factory = sqlite3.Row
     conn.execute(SCORECARD_TABLE_SQL)
     conn.execute(SCORECARD_META_TABLE_SQL)
+    # 실제 기록(is_demo=0) 중복 방지 — (시장, 거래일, 종목코드) 유일 (예시 시드 행은 제외)
+    try:
+        conn.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS idx_radar_scorecard_real_uniq "
+            "ON radar_scorecard (market, trade_date, symbol_code) WHERE is_demo=0"
+        )
+        conn.commit()
+    except Exception:
+        pass
     return conn
 
 
@@ -4883,7 +4903,15 @@ def _scorecard_week_label(trade_date):
 def _scorecard_seed_if_empty(conn):
     # 데모 시드 버전 관리: 버전이 바뀌면 시뮬레이션(is_demo=1) 행만 깔끔하게 교체하고
     # 실제 기록(is_demo=0)은 한 건도 건드리지 않는다.
+    # 2026-12-28: 실제 기록(is_demo=0)이 들어온 시장은 예시(시뮬레이션) 행을 즉시 제거하고 다시 시드하지 않는다
+    #   → 12/01~12/21 가짜 예시 데이터가 실제 기록과 섞여 보이지 않게 정리.
     conn.execute(SCORECARD_META_TABLE_SQL)
+    real_markets = {r["market"] for r in conn.execute("SELECT DISTINCT market FROM radar_scorecard WHERE is_demo=0").fetchall()}
+    if real_markets:
+        ph = ",".join("?" for _ in real_markets)
+        cur = conn.execute(f"DELETE FROM radar_scorecard WHERE is_demo=1 AND market IN ({ph})", tuple(sorted(real_markets)))
+        if cur.rowcount:
+            conn.commit()
     meta_row = conn.execute("SELECT v FROM radar_scorecard_meta WHERE k='demo_seed_version'").fetchone()
     cur_ver = meta_row["v"] if meta_row else ""
     demo_n = conn.execute("SELECT COUNT(*) AS c FROM radar_scorecard WHERE is_demo=1").fetchone()["c"]
@@ -4895,8 +4923,15 @@ def _scorecard_seed_if_empty(conn):
         conn.commit()
     if demo_n > 0:
         return
+    seed_markets = [m for m in ("coin", "kr") if m not in real_markets]
+    if not seed_markets:
+        conn.execute("INSERT OR REPLACE INTO radar_scorecard_meta (k, v) VALUES ('demo_seed_version', ?)", (SCORECARD_SEED_VERSION,))
+        conn.commit()
+        return
     now_s = _radar_kst_str()
     for market, dstr, name, code, base, peak, close in SCORECARD_DEMO_SEED:
+        if market not in seed_markets:
+            continue
         peak_pct = round((peak - base) / base * 100.0, 2)
         close_pct = round((close - base) / base * 100.0, 2)
         result = _scorecard_result(market, peak_pct, close_pct)
@@ -4906,6 +4941,464 @@ def _scorecard_seed_if_empty(conn):
         )
     conn.execute("INSERT OR REPLACE INTO radar_scorecard_meta (k, v) VALUES ('demo_seed_version', ?)", (SCORECARD_SEED_VERSION,))
     conn.commit()
+
+
+# ===========================================================================
+# 성적표 실제 기록 자동 적재 (2026-12-28)
+# - radar_daily_picks(실제 고정 픽: 09:05/09:09) → radar_scorecard(is_demo=0) 자동 UPSERT.
+# - 휴장일·주말(빨간날·토·일)은 주식·코인 모두 기록하지 않는다(send_alert.py 와 동일 규칙).
+# - 장중 최고가 = 고정 시점 이후 실제 분봉 고가 · 마감가 = 정규장 종가 — 지어낸 값 없음.
+#   · 코인  : 업비트 일봉(09:00 KST~다음 날 09:00 KST) 고가·종가 + 고정 직전 1분봉(고정 전 고가 확인)
+#   · 국내주식: Yahoo 1분봉(고정 전/후 고가) + 일봉 종가(정규장 15:30 종가 = 15:35 알림과 동일 기준)
+# - 장중에는 최신 시세(현재가)로 계속 갱신되고, 장마감 후 확정값으로 다시 덮어쓴다.
+# ===========================================================================
+KRX_HOLIDAYS = {
+    # 2026
+    "2026-01-01", "2026-02-16", "2026-02-17", "2026-02-18",
+    "2026-03-02", "2026-05-01", "2026-05-05", "2026-05-25",
+    "2026-06-03", "2026-08-17", "2026-09-24", "2026-09-25",
+    "2026-10-05", "2026-10-09", "2026-12-25", "2026-12-31",
+    # 2027
+    "2027-01-01", "2027-02-05", "2027-02-06", "2027-02-08", "2027-02-09",
+    "2027-03-01", "2027-05-01", "2027-05-05", "2027-05-13",
+    "2027-08-16", "2027-09-14", "2027-09-15", "2027-09-16",
+    "2027-10-04", "2027-10-11", "2027-12-27", "2027-12-31",
+}
+SCORECARD_AUTO_SYNC_MIN_GAP_SEC = 55
+
+
+def _scorecard_is_trading_day(trade_date):
+    """빨간날(KRX 공휴일·대체공휴일·연말 폐장일)과 주말(토·일)은 주식·코인 모두 기록하지 않는다."""
+    try:
+        d = datetime.strptime(str(trade_date or ""), "%Y-%m-%d")
+    except Exception:
+        return False
+    return d.weekday() < 5 and str(trade_date) not in KRX_HOLIDAYS
+
+
+def _scorecard_pick_datetime(trade_date, picked_at_kst):
+    """'2026-12-28 09:09:35 KST' → KST datetime."""
+    try:
+        s = str(picked_at_kst or "").strip().replace(" KST", "")
+        if s.startswith(str(trade_date)):
+            return datetime.strptime(s[:19], "%Y-%m-%d %H:%M:%S").replace(tzinfo=KST)
+    except Exception:
+        pass
+    try:
+        return datetime.strptime(str(trade_date) + " 09:05:00", "%Y-%m-%d %H:%M:%S").replace(tzinfo=KST)
+    except Exception:
+        return None
+
+
+def _scorecard_finalized_now(market, trade_date, now=None):
+    """그 날 기록이 마감 확정됐는지 — 국내주식은 15:35(정규장 종가 확정) 이후, 코인은 다음 날 09:02(업비트 일봉 마감 09:00) 이후."""
+    now = now or datetime.now(KST)
+    try:
+        d0 = datetime.strptime(str(trade_date), "%Y-%m-%d").replace(tzinfo=KST)
+        if market == "kr":
+            return now >= d0.replace(hour=15, minute=35)
+        return now >= (d0 + timedelta(days=1)).replace(hour=9, minute=2)
+    except Exception:
+        return False
+
+
+def _scorecard_upbit_post_max(code, pick_dt, end_dt, headers):
+    """업비트 1분봉에서 고정 시각(분) 이후 ~ end_dt 구간의 최고가 (고정 전에 당일 고가가 찍힌 경우 보정용)."""
+    hi = None
+    pick_min = pick_dt.replace(second=0, microsecond=0)
+    cursor = end_dt + timedelta(minutes=1)
+    for _ in range(12):
+        try:
+            r = requests.get(
+                "https://api.upbit.com/v1/candles/minutes/1",
+                params={"market": code, "to": cursor.strftime("%Y-%m-%dT%H:%M:%S+09:00"), "count": 200},
+                headers=headers, timeout=(2.5, 6.0),
+            )
+            r.raise_for_status()
+            batch = r.json() or []
+        except Exception:
+            break
+        if not batch:
+            break
+        oldest = None
+        for c in batch:
+            t = str(c.get("candle_date_time_kst") or "")[:16]
+            try:
+                dt = datetime.strptime(t, "%Y-%m-%dT%H:%M").replace(tzinfo=KST)
+            except Exception:
+                continue
+            if oldest is None or dt < oldest:
+                oldest = dt
+            # end_dt(다음 날 09:00 등) 시각의 봉은 다음 구간에 속하므로 제외(open interval)
+            if dt <= pick_min or dt >= end_dt:
+                continue
+            h = _radar_num(c.get("high_price"))
+            if h and (hi is None or h > hi):
+                hi = h
+        if oldest is None or oldest <= pick_min:
+            break
+        cursor = oldest - timedelta(minutes=1)
+    return hi
+
+
+def _scorecard_upbit_day_stats(code, trade_date, pick_dt, now=None):
+    """코인: 업비트 일봉(09:00 KST~다음 날 09:00 KST) 기준 (고정 시점 이후 최고가, 종가/현재가). 실패 시 None."""
+    now = now or datetime.now(KST)
+    if not re.match(r"^KRW-[0-9A-Za-z]+$", str(code or "")):
+        return None
+    headers = {"User-Agent": "Mozilla/5.0 (GSI-ProDesk master radar)", "Accept": "application/json"}
+    day_start = datetime.strptime(trade_date, "%Y-%m-%d").replace(hour=9, minute=0, tzinfo=KST)
+    day_end = day_start + timedelta(days=1)
+    if day_start > now:
+        return None
+    want = day_start.strftime("%Y-%m-%dT%H:%M")
+    day = None
+    try:
+        to_dt = min(day_end, now) + timedelta(minutes=1)
+        r = requests.get(
+            "https://api.upbit.com/v1/candles/days",
+            params={"market": code, "to": to_dt.strftime("%Y-%m-%dT%H:%M:%S+09:00"), "count": 2},
+            headers=headers, timeout=(2.5, 6.0),
+        )
+        r.raise_for_status()
+        for c in (r.json() or []):
+            if str(c.get("candle_date_time_kst") or "").startswith(want):
+                day = c
+                break
+    except Exception as e:
+        app.logger.warning("scorecard upbit day %s failed: %s", code, str(e)[:160])
+        return None
+    if not day:
+        return None
+    day_high = _radar_num(day.get("high_price"))
+    close = _radar_num(day.get("trade_price"))
+    if not day_high or not close:
+        return None
+    # 고정 이전(09:00 ~ pick 분) 1분봉으로 '당일 고가가 고정 전에 찍혔는지' 확인
+    pre_max = None
+    pick_min = pick_dt.replace(second=0, microsecond=0)
+    try:
+        pre_count = int((pick_min - day_start).total_seconds() // 60) + 2
+        pre_count = max(2, min(200, pre_count))
+        r = requests.get(
+            "https://api.upbit.com/v1/candles/minutes/1",
+            params={"market": code, "to": (pick_min + timedelta(minutes=1)).strftime("%Y-%m-%dT%H:%M:%S+09:00"), "count": pre_count},
+            headers=headers, timeout=(2.5, 6.0),
+        )
+        r.raise_for_status()
+        for c in (r.json() or []):
+            t = str(c.get("candle_date_time_kst") or "")[:16]
+            try:
+                dt = datetime.strptime(t, "%Y-%m-%dT%H:%M").replace(tzinfo=KST)
+            except Exception:
+                continue
+            if day_start <= dt <= pick_min:
+                h = _radar_num(c.get("high_price"))
+                if h and (pre_max is None or h > pre_max):
+                    pre_max = h
+    except Exception as e:
+        app.logger.warning("scorecard upbit pre %s failed: %s", code, str(e)[:160])
+    if pre_max is None or day_high > pre_max + 1e-12:
+        return day_high, close
+    # 당일 고가가 이미 고정 전에 찍힘 → 고정 시각 이후 1분봉에서 최고가만 따로 확인
+    post_max = _scorecard_upbit_post_max(code, pick_dt, min(now, day_end), headers)
+    return (post_max if post_max else None), close
+
+
+def _scorecard_kr_day_stats(code, trade_date, pick_dt, now=None):
+    """국내주식: Yahoo 1분봉(고정 전/후 고가) + 일봉 종가(정규장 15:30 종가) → (고정 이후 최고가, 종가). 실패 시 None."""
+    now = now or datetime.now(KST)
+    if not re.match(r"^[0-9A-Za-z]{6}$", str(code or "")):
+        return None
+    d0 = datetime.strptime(trade_date, "%Y-%m-%d").replace(tzinfo=KST)
+    if d0 > now:
+        return None
+    yhdr = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+    intraday = None
+    yahoo_sym = None
+    p1 = d0.replace(hour=8, minute=50)
+    p2 = d0.replace(hour=16, minute=0)
+    for suf in (".KQ", ".KS"):
+        sym = str(code) + suf
+        try:
+            r = requests.get(
+                f"https://query1.finance.yahoo.com/v8/finance/chart/{sym}",
+                params={"period1": int(p1.timestamp()), "period2": int(p2.timestamp()), "interval": "1m", "includePrePost": "false"},
+                headers=yhdr, timeout=(2.5, 7.0),
+            )
+            r.raise_for_status()
+            res = ((r.json() or {}).get("chart") or {}).get("result") or []
+            if res and res[0].get("timestamp"):
+                intraday = res[0]
+                yahoo_sym = sym
+                break
+        except Exception:
+            continue
+    if intraday is None:
+        return None
+    pick_min = pick_dt.replace(second=0, microsecond=0)
+    pre_max = None
+    post_max = None
+    last_close = None
+    try:
+        q = (intraday.get("indicators") or {}).get("quote", [{}])[0]
+        for i, t in enumerate(intraday.get("timestamp") or []):
+            dt = datetime.fromtimestamp(t, KST)
+            if dt.strftime("%Y-%m-%d") != trade_date:
+                continue
+            h = _radar_num((q.get("high") or [None] * (i + 1))[i])
+            c = _radar_num((q.get("close") or [None] * (i + 1))[i])
+            if c:
+                last_close = c
+            if not h:
+                continue
+            if dt <= pick_min:
+                if pre_max is None or h > pre_max:
+                    pre_max = h
+            else:
+                if post_max is None or h > post_max:
+                    post_max = h
+    except Exception:
+        pass
+    day_high = None
+    day_close = None
+    try:
+        r = requests.get(
+            f"https://query1.finance.yahoo.com/v8/finance/chart/{yahoo_sym}",
+            params={
+                "period1": int((d0 - timedelta(days=1)).timestamp()),
+                "period2": int((d0 + timedelta(days=1, hours=12)).timestamp()),
+                "interval": "1d", "includePrePost": "false",
+            },
+            headers=yhdr, timeout=(2.5, 7.0),
+        )
+        r.raise_for_status()
+        dres = ((r.json() or {}).get("chart") or {}).get("result") or []
+        if dres:
+            dq = (dres[0].get("indicators") or {}).get("quote", [{}])[0]
+            for i, t in enumerate(dres[0].get("timestamp") or []):
+                dt = datetime.fromtimestamp(t, KST)
+                if dt.strftime("%Y-%m-%d") == trade_date:
+                    day_high = _radar_num((dq.get("high") or [None] * (i + 1))[i])
+                    day_close = _radar_num((dq.get("close") or [None] * (i + 1))[i])
+                    break
+    except Exception as e:
+        app.logger.warning("scorecard kr daily %s failed: %s", yahoo_sym, str(e)[:160])
+    close = day_close if day_close else last_close
+    if not close:
+        return None
+    peak_high = post_max or 0.0
+    # 일봉 고가가 고정 전 고가보다 높으면(= 고정 이후에 찍힌 고가) 그 값을 반영한다.
+    if day_high and (pre_max is None or day_high > pre_max + 1e-9):
+        peak_high = max(peak_high, day_high)
+    if close > peak_high:
+        peak_high = close
+    return (peak_high or None), close
+
+
+def _scorecard_upsert_real(conn, market, trade_date, name, code, base, peak, close):
+    """radar_scorecard(is_demo=0) 실제 기록 1행 UPSERT — (market, trade_date, symbol_code) 유일."""
+    try:
+        base = float(base); peak = float(peak); close = float(close)
+    except Exception:
+        return False
+    if base <= 0 or peak <= 0 or close <= 0:
+        return False
+    if peak < base:
+        peak = base
+    peak_pct = round((peak - base) / base * 100.0, 2)
+    close_pct = round((close - base) / base * 100.0, 2)
+    result = _scorecard_result(market, peak_pct, close_pct)
+    now_s = _radar_kst_str()
+    code_s = str(code or "")
+    existing = conn.execute(
+        "SELECT id FROM radar_scorecard WHERE market=? AND trade_date=? AND symbol_code=? AND is_demo=0",
+        (market, trade_date, code_s),
+    ).fetchone()
+    if not existing:
+        try:
+            conn.execute(
+                "INSERT INTO radar_scorecard (market, trade_date, week_label, symbol_name, symbol_code, base_price, peak_price, close_price, peak_pct, close_pct, result, is_demo, created_at_kst) "
+                "VALUES (?,?,?,?,?,?,?,?,?,?,?,0,?)",
+                (market, trade_date, _scorecard_week_label(trade_date), name, code_s, round(base, 6), round(peak, 6),
+                 round(close, 6), peak_pct, close_pct, result, now_s),
+            )
+            return True
+        except sqlite3.IntegrityError:
+            # 동시 요청(백그라운드 자동 적재 등)이 먼저 넣은 경우 → 같은 행 UPDATE로 전환
+            existing = conn.execute(
+                "SELECT id FROM radar_scorecard WHERE market=? AND trade_date=? AND symbol_code=? AND is_demo=0",
+                (market, trade_date, code_s),
+            ).fetchone()
+            if not existing:
+                raise
+    conn.execute(
+        "UPDATE radar_scorecard SET week_label=?, symbol_name=?, base_price=?, peak_price=?, close_price=?, "
+        "peak_pct=?, close_pct=?, result=? WHERE id=?",
+        (_scorecard_week_label(trade_date), name, round(base, 6), round(peak, 6), round(close, 6),
+         peak_pct, close_pct, result, existing["id"]),
+    )
+    return True
+
+
+def _scorecard_sync_pick_row(conn, row, now=None, dry_run=False):
+    """radar_daily_picks 1행 → radar_scorecard(is_demo=0) 자동 반영."""
+    now = now or datetime.now(KST)
+    market = str(row["market"] or "")
+    trade_date = str(row["pick_date"] or "")
+    picked_at = str(row["picked_at_kst"] or "")
+    out = {"market": market, "date": trade_date, "pickedAtKst": picked_at, "rows": [], "skipped": False, "reason": ""}
+    if market not in ("kr", "coin"):
+        out["skipped"] = True; out["reason"] = "bad_market"; return out
+    if not _scorecard_is_trading_day(trade_date):
+        out["skipped"] = True; out["reason"] = "holiday_or_weekend"; return out
+    pick_dt = _scorecard_pick_datetime(trade_date, picked_at)
+    if pick_dt is None:
+        out["skipped"] = True; out["reason"] = "bad_picked_at"; return out
+    if pick_dt > now:
+        out["skipped"] = True; out["reason"] = "future"; return out
+    try:
+        raw_items = json.loads(row["items_json"] or "[]")
+    except Exception:
+        raw_items = []
+    for it in raw_items[:3]:
+        if not isinstance(it, dict):
+            continue
+        code = str(it.get("code") or "")
+        name = str(it.get("name") or code)
+        base = _radar_num(it.get("refPrice"))
+        if not base or base <= 0:
+            continue
+        if market == "coin":
+            stats = _scorecard_upbit_day_stats(code, trade_date, pick_dt, now)
+        else:
+            stats = _scorecard_kr_day_stats(code, trade_date, pick_dt, now)
+        if not stats:
+            out["rows"].append({"code": code, "name": name, "ok": False, "error": "no_market_data"})
+            continue
+        peak_high, close = stats
+        peak = max(base, peak_high or base)
+        peak_pct = round((peak - base) / base * 100.0, 2)
+        close_pct = round((close - base) / base * 100.0, 2)
+        if dry_run:
+            ok = True
+        else:
+            ok = _scorecard_upsert_real(conn, market, trade_date, name, code, base, peak, close)
+        out["rows"].append({
+            "code": code, "name": name, "ok": bool(ok),
+            "base": base, "peak": round(peak, 6), "close": round(close, 6),
+            "peakPct": peak_pct, "closePct": close_pct,
+            "result": _scorecard_result(market, peak_pct, close_pct),
+        })
+    if not dry_run:
+        conn.commit()
+        # 마감이 확정된 날짜는 표시해 두어 자동 최근 스윕에서 불필요한 재계산을 건너뛴다(명시적 dates 요청은 강제 재계산).
+        if out["rows"] and _scorecard_finalized_now(market, trade_date, now):
+            try:
+                conn.execute(
+                    "INSERT OR REPLACE INTO radar_scorecard_meta (k, v) VALUES (?, ?)",
+                    (f"final_{market}_{trade_date}", now.strftime("%Y-%m-%d %H:%M:%S")),
+                )
+                conn.commit()
+            except Exception:
+                pass
+    return out
+
+
+def _scorecard_sync_from_picks(market=None, dates=None, days=8, now=None, dry_run=False, force=None):
+    """radar_daily_picks → radar_scorecard(is_demo=0) 일괄 동기화.
+    - dates 지정 시 그 날짜만(명시 요청 → force 재계산), 아니면 최근 `days`일 내 고정 픽 전체(이미 마감 확정된 날짜는 스킵).
+    - 휴장일·주말은 자동 스킵(기록 안 함)."""
+    now = now or datetime.now(KST)
+    today = now.strftime("%Y-%m-%d")
+    if force is None:
+        force = bool(dates)
+    conn = _scorecard_conn()
+    results = []
+    date_list = []
+    try:
+        if dates:
+            date_list = sorted({d for d in dates if _radar_valid_date(d) and d <= today})
+        else:
+            start = (now - timedelta(days=max(1, int(days or 8)))).strftime("%Y-%m-%d")
+            q = "SELECT DISTINCT pick_date FROM radar_daily_picks WHERE pick_date >= ? AND pick_date <= ?"
+            params = [start, today]
+            if market:
+                q += " AND market=?"
+                params.append(market)
+            date_list = [r["pick_date"] for r in conn.execute(q + " ORDER BY pick_date", params).fetchall()]
+        for d in date_list:
+            if market:
+                rows = conn.execute(
+                    "SELECT * FROM radar_daily_picks WHERE pick_date=? AND market=? ORDER BY market", (d, market)
+                ).fetchall()
+            else:
+                rows = conn.execute("SELECT * FROM radar_daily_picks WHERE pick_date=? ORDER BY market", (d,)).fetchall()
+            for row in rows:
+                rm = str(row["market"] or "")
+                if not force and not dry_run:
+                    fin = conn.execute(
+                        "SELECT 1 FROM radar_scorecard_meta WHERE k=?", (f"final_{rm}_{d}",)
+                    ).fetchone()
+                    if fin:
+                        results.append({"market": rm, "date": d, "skipped": True, "reason": "already_final", "rows": []})
+                        continue
+                try:
+                    results.append(_scorecard_sync_pick_row(conn, row, now=now, dry_run=dry_run))
+                except Exception as e:
+                    app.logger.warning("scorecard sync %s %s failed: %s", d, rm, str(e)[:160])
+                    results.append({"market": rm, "date": d, "skipped": True, "reason": "error", "rows": []})
+    finally:
+        conn.close()
+    return {"ok": True, "generatedAtKst": _radar_kst_str(now), "dates": date_list, "results": results}
+
+
+def _scorecard_auto_sync_today(kind, pick_date, now=None):
+    """오늘 고정 픽 실시간 조회(picks/today) 시 성적표 오늘 행을 실제 분봉 기준으로 갱신 (55초 스로틀, 마감 확정 시 1회 강제)."""
+    if os.environ.get("GSI_SCORECARD_AUTO_SYNC", "1") == "0":
+        return None
+    now = now or datetime.now(KST)
+    try:
+        conn = _scorecard_conn()
+        try:
+            if conn.execute("SELECT 1 FROM radar_scorecard_meta WHERE k=?", (f"final_{kind}_{pick_date}",)).fetchone():
+                return None
+            is_final_now = _scorecard_finalized_now(kind, pick_date, now)
+            key = f"auto_sync_{kind}_{pick_date}"
+            row = conn.execute("SELECT v FROM radar_scorecard_meta WHERE k=?", (key,)).fetchone()
+            last = _radar_num(row["v"]) if row else None
+            if (not is_final_now) and last is not None and (time.time() - last) < SCORECARD_AUTO_SYNC_MIN_GAP_SEC:
+                return None
+            conn.execute("INSERT OR REPLACE INTO radar_scorecard_meta (k, v) VALUES (?, ?)", (key, str(time.time())))
+            conn.commit()
+            prow = conn.execute(
+                "SELECT * FROM radar_daily_picks WHERE pick_date=? AND market=?", (pick_date, kind)
+            ).fetchone()
+            if not prow:
+                return None
+            return _scorecard_sync_pick_row(conn, prow, now=now)
+        finally:
+            conn.close()
+    except Exception as e:
+        app.logger.warning("scorecard auto sync today %s %s failed: %s", kind, pick_date, str(e)[:160])
+        return None
+
+
+def _scorecard_auto_sync_after_lock(kind, pick_date, now=None):
+    """고정 픽 저장 직후(09:05): 오늘 행 생성 + 최근 7일 미확정 마감(전날 코인 09:00 마감 등) 재계산.
+    알림 발송을 늦추지 않도록 백그라운드 스레드에서 실행한다."""
+    if os.environ.get("GSI_SCORECARD_AUTO_SYNC", "1") == "0":
+        return None
+    try:
+        t = threading.Thread(
+            target=_scorecard_sync_from_picks,
+            kwargs={"market": kind, "days": 7, "now": now},
+            daemon=True,
+        )
+        t.start()
+    except Exception as e:
+        app.logger.warning("scorecard auto sync after lock %s %s failed: %s", kind, pick_date, str(e)[:160])
+    return None
 
 
 def _scorecard_row_dict(row):
@@ -5141,6 +5634,47 @@ def _scorecard_respond(mask_non_vip=False):
         weeks=_scorecard_groups(items, "week"),
         generatedAtKst=_radar_kst_str(),
     )
+
+
+@app.post("/api/master/radar/scorecard/sync")
+def master_radar_scorecard_sync():
+    """MASTER-ONLY: radar_daily_picks → radar_scorecard(is_demo=0) 실제 기록 동기화(백필·수동 재계산).
+    body: {date? | dates?, market?, days?(기본 8), dryRun?} — 휴장일·주말은 자동 스킵."""
+    denied = _radar_guard()
+    if denied:
+        return denied
+    data = request.get_json(silent=True) or {}
+    market = str(data.get("market") or "").strip().lower()
+    if market and market not in ("kr", "coin"):
+        return jsonify(ok=False, error="market은 kr 또는 coin이어야 합니다."), 400
+    dates = None
+    raw_dates = data.get("dates")
+    if isinstance(raw_dates, list) and raw_dates:
+        dates = []
+        for v in raw_dates:
+            d = _radar_valid_date(v)
+            if not d:
+                return jsonify(ok=False, error="dates는 YYYY-MM-DD 배열이어야 합니다."), 400
+            dates.append(d)
+    elif data.get("date") is not None:
+        d = _radar_valid_date(data.get("date"))
+        if not d:
+            return jsonify(ok=False, error="date는 YYYY-MM-DD 형식이어야 합니다."), 400
+        dates = [d]
+    try:
+        days = int(data.get("days")) if data.get("days") is not None else 8
+    except Exception:
+        days = 8
+    days = max(1, min(60, days))
+    dry_raw = data.get("dryRun")
+    if isinstance(dry_raw, str):
+        dry_run = dry_raw.strip().lower() in ("1", "true", "yes", "on")
+    else:
+        dry_run = bool(dry_raw)
+    res = _scorecard_sync_from_picks(market=(market or None), dates=dates, days=days, dry_run=dry_run)
+    res["dryRun"] = dry_run
+    res["market"] = market or "all"
+    return jsonify(res)
 
 
 # ===========================================================================
