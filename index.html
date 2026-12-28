@@ -5070,9 +5070,12 @@ function renderRadar(kind) {
   const lockedToday = !useStable && !!d.lockedToday;
   // VIP(Lv.3)만 [1,2,3] 전체 공개, 회원·거래회원(Lv.1·Lv.2)은 [1]만 공개
   const revealRanks = radarRevealRanks(state.radarLevel, slot.mode);
+  // 고정된 날에는 위 배지·요약·3종목 분산 예시·상세 카드가 모두 고정 픽 배열 하나만 쓴다
+  // (라이브 재스캔 d.items 가 섞이지 않도록 lockedItems 단일 소스)
+  const activeItems = lockedToday ? (d.lockedItems || []) : (d.items || []);
   if (lockedToday) {
     // 잠긴 순위(2·3위)는 종목명·가격을 DOM에 넣지 않고 '🔒 VIP 공개' 배지로만 마스킹
-    const lockedRows = (d.lockedItems || []).map(it => {
+    const lockedRows = activeItems.map(it => {
       const rk = Number(it.rank) || 0;
       const rkLbl = rk || '?';
       if (!revealRanks.includes(rk)) {
@@ -5087,7 +5090,7 @@ function renderRadar(kind) {
     html += `<div style="margin:8px 0 2px; display:flex; gap:5px; flex-wrap:wrap; align-items:center;"><span class="radar-badge gold">🔒 포착 기준가 (${radarEsc(lockHM)} 고정)</span>${lockedRows}</div>`;
     html += `<div class="radar-locked-note">기준가 대비 장중 최고 도달 · 손절 참고선 -5% · ※ 투자 참고용 · 수익 보장 아님</div>`;
   }
-  const topItems = (d.items || []).slice(0, 3);
+  const topItems = activeItems.slice(0, 3);
   const stableItems = useStable ? (sp.top3 || []).slice(0, 3) : [];
   const cardItems = useStable ? stableItems : topItems;
   if (d.liveAvailable && cardItems.length) {

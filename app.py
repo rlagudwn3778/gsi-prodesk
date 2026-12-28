@@ -2982,10 +2982,10 @@ def _radar_mask_item(it):
     it["name"] = "VIP 공개"
     if "code" in it:
         it["code"] = "••••"
-    for k in ("price", "basePrice", "peakPrice", "targetPrice", "lowerPrice", "highPrice", "lowPrice", "refPrice", "maxPrice", "stopRefPrice", "entryPrice"):
+    for k in ("price", "basePrice", "peakPrice", "targetPrice", "lowerPrice", "highPrice", "lowPrice", "refPrice", "maxPrice", "stopRefPrice", "entryPrice", "livePrice"):
         if k in it:
             it[k] = 0.0
-    for k in ("priceText", "basePriceText", "peakPriceText", "targetPriceText", "lowerPriceText", "highText", "lowText", "refPriceText", "maxPriceText", "stopRefPriceText", "entryPriceText"):
+    for k in ("priceText", "basePriceText", "peakPriceText", "targetPriceText", "lowerPriceText", "highText", "lowText", "refPriceText", "maxPriceText", "stopRefPriceText", "entryPriceText", "livePriceText"):
         if k in it:
             it[k] = "🔒 VIP"
     if "why" in it:
@@ -4150,7 +4150,8 @@ def _radar_locked_picks_row(kind, pick_date=None):
 
 
 def _radar_attach_locked(payload, kind):
-    """마스터 레이더 응답(live day)에 오늘 고정 픽 메타데이터를 붙인다. 프리뷰에는 미적용."""
+    """레이더 응답(live day)에 오늘 고정 픽 메타데이터를 붙인다(마스터·직원·고객·프리뷰 공통).
+    이어서 _apply_locked_picks 가 items·lockedItems 를 고정 픽 하나로 통일한다."""
     try:
         if not payload or not payload.get("liveAvailable") or payload.get("mode") != "day":
             return payload
@@ -4172,6 +4173,10 @@ def _radar_finish(payload, kind, attach_locked, customer_vip, master=False, incl
     payload = copy.deepcopy(payload)
     if attach_locked:
         payload = _radar_attach_locked(payload, kind)
+    # 고정된 날(day·오늘 고정 픽 존재)에는 라이브 재스캔 items 대신 고정 픽 하나로 위 배지·요약·분산 예시·상세 카드 통일
+    # (stablePreview 는 이 시점에 이미 별도 키로 분리돼 있어 안정형 테스트 토글은 라이브 스캔 top3 그대로 유지된다)
+    if payload.get("lockedToday"):
+        payload = _apply_locked_picks(payload, kind)
     # 내부용 안정형 미리보기·vp는 원본 응답에서 항상 분리
     sp = payload.pop("_stablePreviewInternal", None)
     # 종목 등급(entryGrade) 표기는 2026-12-24 캡틴 지시로 제거 — 내부 수치(_vp)만 분리한다.
@@ -4376,6 +4381,194 @@ def _radar_live_prices(kind, codes):
         with RADAR_CACHE_LOCK:
             RADAR_CACHE[key] = {"ts": time.time(), "map": dict(out)}
     return out
+
+
+def _radar_live_quotes(kind, codes):
+    """고정 종목 코드들의 최신 실시간 시세(현재가·전일대비·당일 고가/저가·거래대금) 조회. {code: dict} 반환."""
+    codes = [str(c) for c in (codes or []) if c]
+    if not codes:
+        return {}
+    key = f"quotes:{kind}:{','.join(codes)}"
+    with RADAR_CACHE_LOCK:
+        cached = RADAR_CACHE.get(key)
+    if cached and (time.time() - cached["ts"] < 10):
+        return copy.deepcopy(cached["map"])
+    out = {}
+    try:
+        if kind == "coin":
+            r = requests.get(
+                "https://api.upbit.com/v1/ticker?markets=" + ",".join(codes),
+                headers={"User-Agent": "Mozilla/5.0 (GSI-ProDesk master radar)", "Accept": "application/json"},
+                timeout=(2.5, 5.0),
+            )
+            r.raise_for_status()
+            for t in r.json() or []:
+                m = str(t.get("market") or "")
+                p = _radar_num(t.get("trade_price"))
+                if not m or not p or p <= 0:
+                    continue
+                hi = _radar_num(t.get("high_price"))
+                lo = _radar_num(t.get("low_price"))
+                sr = _radar_num(t.get("signed_change_rate"))
+                out[m] = {
+                    "price": p,
+                    "chgPct": round(sr * 100.0, 2) if sr is not None else None,
+                    "high": hi if (hi and hi > 0) else None,
+                    "low": lo if (lo and lo > 0) else None,
+                    "value": _radar_num(t.get("acc_trade_price_24h")),
+                }
+        else:
+            r = requests.get(
+                "https://polling.finance.naver.com/api/realtime/domestic/stock/" + ",".join(codes),
+                headers={
+                    "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+                    "Referer": "https://m.stock.naver.com/",
+                    "Accept": "application/json",
+                },
+                timeout=(2.5, 5.0),
+            )
+            r.raise_for_status()
+            for d in r.json().get("datas") or []:
+                c = str(d.get("itemCode") or "")
+                p = _radar_num(d.get("closePriceRaw"))
+                if not c or not p or p <= 0:
+                    continue
+                hi = _radar_num(d.get("highPriceRaw"))
+                lo = _radar_num(d.get("lowPriceRaw"))
+                out[c] = {
+                    "price": p,
+                    "chgPct": _radar_num(d.get("fluctuationsRatioRaw")),
+                    "high": hi if (hi and hi > 0) else None,
+                    "low": lo if (lo and lo > 0) else None,
+                    "value": _radar_num(d.get("accumulatedTradingValueRaw")),
+                }
+    except Exception as e:
+        app.logger.warning("radar live quote fetch %s failed: %s", kind, str(e)[:200])
+    if out:
+        with RADAR_CACHE_LOCK:
+            RADAR_CACHE[key] = {"ts": time.time(), "map": copy.deepcopy(out)}
+    return out
+
+
+def _radar_locked_why_lines(kind, it):
+    """고정 픽 카드용 '왜 잡혔나' 3줄 — 고정 사실 + 최신 시세 기준 흐름."""
+    val_lbl = "24시간 거래대금" if kind == "coin" else "당일 거래대금"
+    ref_txt = it.get("refPriceText") or "-"
+    lock_lbl = it.get("refLabel") or "고정"
+    peak = _radar_num(it.get("gainPeakPct")) or 0.0
+    nowp = _radar_num(it.get("gainNowPct"))
+    lines = [
+        f"① 고정 포착 — {lock_lbl} 당시 현재가 {ref_txt}을 포착 기준가로 고정 (이후 재스캔으로 교체되지 않음)",
+    ]
+    if nowp is not None:
+        lines.append(f"② 기준가 대비 흐름 — 현재 {nowp:+.2f}% · 장중 최고 도달 {peak:+.2f}%")
+    else:
+        lines.append(f"② 기준가 대비 흐름 — 장중 최고 도달 {peak:+.2f}%")
+    rng = _radar_num(it.get("rangePct")) or 0.0
+    lines.append(f"③ {val_lbl} — {it.get('valueText') or '-'}원 · 당일 변동폭 {rng:.1f}%")
+    return lines
+
+
+def _radar_locked_display_items(kind, locked_items, picked_at_kst):
+    """오늘 고정 픽(lockedItems)을 화면 카드용 item 배열 하나로 통일한다.
+    - 현재가·장중 최고 도달·상단 목표 구간·손절 참고선(-5%)은 고정 픽 refPrice 기준 최신 시세로 갱신.
+    - 고정 픽이 없는 순위는 절대 라이브 스캔 종목으로 채우지 않는다.
+    """
+    base_items = [_radar_normalize_locked_item(it, kind) for it in (locked_items or []) if isinstance(it, dict)]
+    codes = [str(it.get("code") or "") for it in base_items if it.get("code")]
+    quotes = _radar_live_quotes(kind, codes) if codes else {}
+    hm_m = re.search(r"(\d{2}:\d{2})", str(picked_at_kst or ""))
+    hm = hm_m.group(1) if hm_m else ""
+    out = []
+    for lit in base_items:
+        it = dict(lit)
+        # 이전 응답에서 items_json 에 저장된 라이브 스냅샷은 지금 시세로 다시 계산하므로 제거
+        for stale_k in ("livePrice", "livePriceText", "returnPct", "returnPctText", "status", "statusCode", "liveAvailable"):
+            it.pop(stale_k, None)
+        code = str(it.get("code") or "")
+        q = quotes.get(code) or {}
+        ref = _radar_num(it.get("refPrice"))
+        if not ref or ref <= 0:
+            ref = _radar_num(it.get("entryPrice"))
+        live = _radar_num(q.get("price"))
+        has_live = bool(live and live > 0 and ref and ref > 0)
+        if not has_live:
+            live = ref
+        prev_max = _radar_num(it.get("maxPrice"))
+        if prev_max is None or prev_max <= 0:
+            prev_max = ref
+        prev_max_pct = _radar_num(it.get("maxReachPct"))
+        if prev_max_pct is None:
+            prev_max_pct = _radar_num(it.get("max_pct")) or 0.0
+        prev_max_pct = max(0.0, prev_max_pct)
+        if has_live and prev_max is not None and live > prev_max:
+            prev_max = live
+        if has_live and ref and ref > 0 and prev_max:
+            max_pct = round(max(prev_max_pct, max(0.0, (prev_max / ref - 1.0) * 100.0)), 2)
+            now_pct = round((live / ref - 1.0) * 100.0, 2)
+        else:
+            max_pct = round(prev_max_pct, 2)
+            now_pct = None
+        q_high = _radar_num(q.get("high"))
+        q_low = _radar_num(q.get("low"))
+        high = q_high if (q_high and q_high > 0) else prev_max
+        low = q_low if (q_low and q_low > 0) else None
+        if high and low and low > 0 and high >= low:
+            rng = round((high - low) / low * 100.0, 2)
+        else:
+            rng = round(_radar_num(it.get("rangePct")) or 0.0, 2)
+        chg = _radar_num(q.get("chgPct"))
+        if chg is None:
+            chg = _radar_num(it.get("chgPct"))
+        chg = round(chg, 2) if chg is not None else 0.0
+        q_val = _radar_num(q.get("value"))
+        val_text = _radar_eok(q_val) if (q_val and q_val > 0) else (it.get("valueText") or "-")
+        pos = round(live / high * 100.0, 1) if (live and high and high > 0) else 0.0
+        base_lbl = (hm + " 고정") if hm else (it.get("refLabel") or "고정")
+        it.update({
+            "price": round(live, 4) if live else None,
+            "priceText": _radar_price_text(live) if live else "-",
+            "basePrice": round(ref, 4) if ref else None,
+            "basePriceText": _radar_price_text(ref) if ref else "-",
+            "baseLabel": base_lbl,
+            "gainNowPct": now_pct,
+            "gainPeakPct": max_pct,
+            "maxReachPct": max_pct,
+            "maxReachText": _radar_reach_text(max_pct),
+            "max_pct": max_pct,
+            "maxPct": max_pct,
+            "maxPrice": round(prev_max, 4) if prev_max else None,
+            "maxPriceText": _radar_price_text(prev_max) if prev_max else "-",
+            "peakPrice": round(high, 4) if high else None,
+            "peakPriceText": _radar_price_text(high) if high else "-",
+            "highText": _radar_price_text(high) if high else "-",
+            "lowText": _radar_price_text(low) if low else "-",
+            "chgPct": chg,
+            "openChgPct": round(_radar_num(it.get("openChgPct")) or 0.0, 2),
+            "rangePct": rng,
+            "posPct": pos,
+            "valueText": val_text,
+            "market": it.get("market") or ("업비트 KRW" if kind == "coin" else "KRX"),
+        })
+        it["why"] = _radar_locked_why_lines(kind, it)
+        out.append(it)
+    return out
+
+
+def _apply_locked_picks(payload, kind):
+    """고정된 날(day·오늘 고정 픽 존재)에는 라이브 재스캔 items 를 쓰지 않고
+    고정 픽(lockedItems) 하나만으로 위 배지·요약·3종목 분산 예시·상세 카드를 100% 통일한다.
+    - payload['items'] 와 payload['lockedItems'] 가 같은 고정 픽 배열이 된다.
+    - 고정 픽이 없는 순위는 절대 다른 라이브 스캔 종목으로 채우지 않는다.
+    """
+    if not payload or not payload.get("lockedToday"):
+        return payload
+    locked = payload.get("lockedItems") or []
+    unified = _radar_locked_display_items(kind, locked, payload.get("lockedAtKst")) if locked else []
+    payload["lockedItems"] = copy.deepcopy(unified)
+    payload["items"] = unified
+    payload["lockedMaxPct"] = round(max([_radar_num(it.get("maxReachPct")) or 0.0 for it in unified] or [0.0]), 2)
+    return payload
 
 
 def _radar_live_price_map(kind, codes):
@@ -4731,7 +4924,7 @@ def preview_radar_coin():
     denied = _preview_guard()
     if denied:
         return denied
-    return _radar_respond("coin", include_stable=True)
+    return _radar_respond("coin", include_stable=True, attach_locked=True)
 
 
 @app.get("/api/preview/radar/kr")
@@ -4739,7 +4932,7 @@ def preview_radar_kr():
     denied = _preview_guard()
     if denied:
         return denied
-    return _radar_respond("kr", include_stable=True)
+    return _radar_respond("kr", include_stable=True, attach_locked=True)
 
 
 # ===========================================================================
