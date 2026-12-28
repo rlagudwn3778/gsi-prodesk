@@ -4961,6 +4961,14 @@ function setRadarLevel(level) {
   if (!RADAR_LEVELS[lvId]) return;
   state.radarLevel = lvId;
   try { localStorage.setItem('gsi_radar_level', lvId); } catch (e) {}
+  // 상단 등급 버튼 ↔ 해외 큰손 시각 카드 잠금 동기화 (VIP만 2장 전체 공개 · 회원·거래회원은 2번 카드 잠금)
+  if (vipOverseasAllowed()) {
+    vipOverseasState.lockManual = false;
+    vipOverseasState.lockPreview = (lvId !== 'Lv.3');
+    const lockCb = document.getElementById('viphLockPreview');
+    if (lockCb) lockCb.checked = vipOverseasState.lockPreview;
+    vipRenderOverseas();
+  }
   renderRadarQuest();
   ['kr', 'coin'].forEach(k => { if (state.radar[k] && state.radar[k].data) renderRadar(k); });
 }
@@ -6531,7 +6539,15 @@ function evOpenManagerInquiry() {
    - 데이터: /api/master/vip-overseas (X-Master-Pin 필수 · 비인증·직원 401)
    - ?uid= · ?preview= HTML 응답에서는 서버가 섹션·확대 모달 마크업을 완전 제거
    ====================================================================== */
-const vipOverseasState = { data: null, loaded: false, loading: false, tab: 'kr', lockPreview: false, openBrief: {}, cardOnly: true };
+const vipOverseasState = { data: null, loaded: false, loading: false, tab: 'kr', lockPreview: false, lockManual: false, openBrief: {}, cardOnly: true };
+// 잠금 상태는 현재 레벨(state.radarLevel)을 따른다: Lv.3(VIP)만 2장 전체 공개 · Lv.1/Lv.2는 1번 카드 공개 + 2번 카드 잠금.
+// 체크박스(#viphLockPreview)를 수동으로 토글하면 lockManual=true 로 수동 상태를 유지한다(상단 레벨 버튼을 누르면 다시 레벨 기준으로 동기화).
+function vipSyncLockPreviewWithLevel() {
+  if (!vipOverseasAllowed()) return;
+  if (!vipOverseasState.lockManual) vipOverseasState.lockPreview = (state.radarLevel !== 'Lv.3');
+  const cb = document.getElementById('viphLockPreview');
+  if (cb) cb.checked = !!vipOverseasState.lockPreview;
+}
 const vipScorecardState = { byMarket: {}, loading: {} };
 
 function vipOverseasAllowed() {
@@ -6561,6 +6577,7 @@ function vipOverseasPickByKey(key) {
 
 async function loadVipOverseas(force) {
   if (!vipOverseasAllowed()) { syncVipOverseasVisibility(); return; }
+  vipSyncLockPreviewWithLevel();
   if (vipOverseasState.loading) return;
   if (vipOverseasState.loaded && !force) return;
   vipOverseasState.loading = true;
@@ -6603,6 +6620,7 @@ function setVipOverseasTab(tab) {
 
 function toggleVipOverseasLockPreview(checked) {
   if (!vipOverseasAllowed()) { syncMasterRadarLock(); return; }
+  vipOverseasState.lockManual = true;
   vipOverseasState.lockPreview = !!checked;
   vipRenderOverseas();
 }
@@ -6716,6 +6734,7 @@ function vipRenderOverseas() {
   const box = document.getElementById('viphList');
   if (!box) return;
   if (!vipOverseasAllowed()) { box.innerHTML = ''; return; }
+  vipSyncLockPreviewWithLevel();
   const onBtn = document.getElementById('vipCardOnlyOnBtn');
   const offBtn = document.getElementById('vipCardOnlyOffBtn');
   if (onBtn) onBtn.classList.toggle('active', !!vipOverseasState.cardOnly);
