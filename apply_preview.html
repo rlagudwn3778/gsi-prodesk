@@ -526,7 +526,7 @@
   }
   .lock-bar { width: 72px; height: 4px; border-radius: 99px; background: rgba(255,255,255,0.45); margin: 0 auto 5px; }
 
-  /* ===== 블록 4 · 활용 가이드 6장 무한 롤링 피드 ===== */
+  /* ===== 블록 4 · 실제 이용 회원 반응 3장 + 활용 가이드 3장 = 6장 무한 롤링 피드 ===== */
   .feed-marquee {
     position: relative;
     overflow: hidden;
@@ -586,6 +586,36 @@
   .rv-tag {
     font-size: 10.5px; font-weight: 700; color: #9aa5b5; white-space: nowrap;
   }
+
+  /* 실제 회원 카톡 반응 카드 (이름 마스킹·텍스트 전용, 프사·원본 이미지 미사용) */
+  .review-card.rv-real {
+    background: linear-gradient(165deg, rgba(31,29,21,0.96), rgba(12,15,23,0.98));
+    border-color: rgba(245,211,108,0.34);
+  }
+  .rv-avatar.real {
+    background: linear-gradient(135deg, #3a4152, #1f2431);
+    color: #ffe38f; font-size: 17px;
+    box-shadow: inset 0 0 0 1.5px rgba(245,211,108,0.38), 0 4px 12px rgba(0,0,0,0.3);
+  }
+  .rv-meta { font-size: 10.5px; font-weight: 700; color: #9aa5b5; margin-top: 2px; letter-spacing: -0.01em; }
+  .rv-bubbles { display: flex; flex-direction: column; gap: 8px; position: relative; z-index: 1; flex: 1 1 auto; }
+  .rv-bubble {
+    align-self: flex-start; max-width: 100%;
+    background: linear-gradient(160deg, #f8e8b0, #efd179);
+    color: #1c1708;
+    border-radius: 4px 14px 14px 14px;
+    padding: 10px 12px;
+    font-size: 12.8px; line-height: 1.58; font-weight: 700; letter-spacing: -0.01em;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.28);
+  }
+  .rv-badge.real {
+    margin-left: 0;
+    color: #ffe38f; background: rgba(245,211,108,0.14);
+    border: 1px dashed rgba(245,211,108,0.48);
+    font-size: 9.5px; padding: 4px 8px; line-height: 1.1;
+  }
+  .rv-real .rv-foot { border-top-color: rgba(245,211,108,0.16); }
+  .feed-note { margin-top: -4px; }
 
   /* ===== 블록 5 · 신청 폼 (기존 /apply 4문항 그대로) ===== */
   .apply-sec { display: flex; flex-direction: column; gap: 12px; }
@@ -858,6 +888,9 @@
     .rv-name { font-size: 14px; }
     .rv-quote { font-size: 14.5px; }
     .rv-tag { font-size: 12px; }
+    .rv-bubble { font-size: 13.5px; padding: 11px 13px; }
+    .rv-meta { font-size: 11.5px; }
+    .rv-badge.real { font-size: 10.5px; }
 
     .apply-sec { width: 100%; max-width: 600px; margin: 0 auto; gap: 14px; }
     .steps { gap: 5px; }
@@ -1211,15 +1244,64 @@ body{padding-bottom:calc(36px + env(safe-area-inset-bottom));}
     </div>
   </section>
 
-  <!-- ===== 블록 4 · 활용 가이드 6장 무한 롤링 피드 (2벌 복제 무한 순환) ===== -->
+  <!-- ===== 블록 4 · 실제 이용 회원 반응 3장 + 활용 가이드 3장 = 6장 무한 롤링 피드 (2벌 복제 무한 순환) ===== -->
   <section class="section reviews">
     <div class="sec-head">
-      <span class="sec-kicker">활용 가이드</span>
-      <h2 class="sec-title">이런 분들이 이렇게 쓰고 있어요</h2>
+      <span class="sec-kicker">실제 이용 회원 반응</span>
+      <h2 class="sec-title">실제 회원님 카톡 반응과 활용 가이드</h2>
+      <p class="sec-sub">회원님이 직접 보내주신 카톡 반응 3건과 활용 가이드 3건을 함께 담았습니다. (성함은 마스킹 표기)</p>
     </div>
-    <div class="feed-marquee" id="guideFeed" aria-label="GSI Pro-Desk 활용 가이드">
+    <div class="feed-marquee" id="guideFeed" aria-label="GSI Pro-Desk 실제 이용 회원 반응 및 활용 가이드">
       <div class="feed-track">
         <div class="feed-group">
+      <article class="review-card rv-real">
+        <div class="rv-top">
+          <div class="rv-avatar real" aria-hidden="true">강</div>
+          <div class="rv-id">
+            <div class="rv-name">강0미 회원님</div>
+            <div class="rv-meta">카카오톡 · 오후 4:10~4:11</div>
+          </div>
+        </div>
+        <div class="rv-bubbles">
+          <p class="rv-bubble">GSI 프로데스크 VIP 성적표 평균적으로 3~4% 이상 수익권 나와주네요. 좋은 정보 잘 받아보고 있습니다.</p>
+          <p class="rv-bubble">나스닥 지표 설정해주신것도 승률 좋아 주식이랑 선물 비율 조정해 같이 대응해보고 있습니다. 감사합니다.</p>
+        </div>
+        <div class="rv-foot">
+          <span class="rv-badge real">실제 카톡 반응 · 성함 마스킹</span>
+        </div>
+      </article>
+      <article class="review-card rv-real">
+        <div class="rv-top">
+          <div class="rv-avatar real" aria-hidden="true">이</div>
+          <div class="rv-id">
+            <div class="rv-name">이0현 회원님</div>
+            <div class="rv-meta">카카오톡 · 오후 5:08</div>
+          </div>
+        </div>
+        <div class="rv-bubbles">
+          <p class="rv-bubble">팀장님.. 바로 익절 근처까지 가네요</p>
+          <p class="rv-bubble">대단하십니다!!!</p>
+        </div>
+        <div class="rv-foot">
+          <span class="rv-badge real">실제 카톡 반응 · 성함 마스킹</span>
+        </div>
+      </article>
+      <article class="review-card rv-real">
+        <div class="rv-top">
+          <div class="rv-avatar real" aria-hidden="true">정</div>
+          <div class="rv-id">
+            <div class="rv-name">정0셉 회원님</div>
+            <div class="rv-meta">카카오톡 · 오후 4:00</div>
+          </div>
+        </div>
+        <div class="rv-bubbles">
+          <p class="rv-bubble">팀장님 GSI 프로데스크 나스닥 15분봉 정말 잘맞는것같아요! 15분봉 타점 거의 다 TP자리 찍어주고 있습니다.</p>
+          <p class="rv-bubble">좋은 프로그램 만들어주셔서 정말 감사합니다!</p>
+        </div>
+        <div class="rv-foot">
+          <span class="rv-badge real">실제 카톡 반응 · 성함 마스킹</span>
+        </div>
+      </article>
       <article class="review-card">
         <div class="rv-top">
           <div class="rv-avatar" aria-hidden="true">🌙</div>
@@ -1248,19 +1330,6 @@ body{padding-bottom:calc(36px + env(safe-area-inset-bottom));}
       </article>
       <article class="review-card">
         <div class="rv-top">
-          <div class="rv-avatar v3" aria-hidden="true">🪙</div>
-          <div class="rv-id">
-            <div class="rv-name">30대 · 코인·해외선물</div>
-          </div>
-          <span class="rv-badge">알림·차트 한 화면</span>
-        </div>
-        <p class="rv-quote">여러 텔레그램 방을 돌아다니는 대신 GSI Pro-Desk 알림 하나로 코인·해외선물 신호를 받아 보고, 차트 화면에서 진입·익절·손절 기준선을 확인합니다. 3일 무료 체험으로 먼저 써 보고 맞으면 이어서 이용합니다.</p>
-        <div class="rv-foot">
-          <span class="rv-tag">활용 화면 · 실시간 알림</span>
-        </div>
-      </article>
-      <article class="review-card">
-        <div class="rv-top">
           <div class="rv-avatar v4" aria-hidden="true">📈</div>
           <div class="rv-id">
             <div class="rv-name">초보 입문자 · 트레이딩뷰 결제·설정 NO</div>
@@ -1270,36 +1339,58 @@ body{padding-bottom:calc(36px + env(safe-area-inset-bottom));}
         <p class="rv-quote">트레이딩뷰 유료 결제나 복잡한 지표 설정 없이, GSI Pro-Desk 홈페이지 하나만 켜면 타점·익절·손절 자리와 자동 알림까지 무료로 볼 수 있습니다. 처음 시작하는 분도 어디를 봐야 하는지 화면에서 바로 알 수 있습니다.</p>
         <div class="rv-foot">
           <span class="rv-tag">활용 화면 · 차트 기준선</span>
-        </div>
-      </article>
-      <article class="review-card">
-        <div class="rv-top">
-          <div class="rv-avatar v5" aria-hidden="true">🔔</div>
-          <div class="rv-id">
-            <div class="rv-name">바쁜 직장인 · 자동 알림</div>
-          </div>
-          <span class="rv-badge">하루 5회 핵심 시간대만</span>
-        </div>
-        <p class="rv-quote">하루 종일 차트를 들여다볼 수 없어서 핵심 시간대 자동 알림만 받아 봅니다. 장전 시황, 09:05 국내주식, 기준선 도달 알림까지 필요한 순간에만 휴대폰이 알려 줍니다.</p>
-        <div class="rv-foot">
-          <span class="rv-tag">활용 화면 · 실시간 알림</span>
-        </div>
-      </article>
-      <article class="review-card">
-        <div class="rv-top">
-          <div class="rv-avatar v6" aria-hidden="true">🤝</div>
-          <div class="rv-id">
-            <div class="rv-name">1:1 전담 매니저 · 온보딩</div>
-          </div>
-          <span class="rv-badge">설치부터 화면 안내까지</span>
-        </div>
-        <p class="rv-quote">접속 링크를 받은 뒤 첫 화면 세팅부터 기준선 읽는 법까지 담당 매니저가 1:1로 안내합니다. 모르는 부분은 카카오톡·텔레그램으로 바로 물어볼 수 있습니다.</p>
-        <div class="rv-foot">
-          <span class="rv-tag">1:1 전담 안내</span>
         </div>
       </article>
         </div>
         <div class="feed-group" aria-hidden="true">
+      <article class="review-card rv-real">
+        <div class="rv-top">
+          <div class="rv-avatar real" aria-hidden="true">강</div>
+          <div class="rv-id">
+            <div class="rv-name">강0미 회원님</div>
+            <div class="rv-meta">카카오톡 · 오후 4:10~4:11</div>
+          </div>
+        </div>
+        <div class="rv-bubbles">
+          <p class="rv-bubble">GSI 프로데스크 VIP 성적표 평균적으로 3~4% 이상 수익권 나와주네요. 좋은 정보 잘 받아보고 있습니다.</p>
+          <p class="rv-bubble">나스닥 지표 설정해주신것도 승률 좋아 주식이랑 선물 비율 조정해 같이 대응해보고 있습니다. 감사합니다.</p>
+        </div>
+        <div class="rv-foot">
+          <span class="rv-badge real">실제 카톡 반응 · 성함 마스킹</span>
+        </div>
+      </article>
+      <article class="review-card rv-real">
+        <div class="rv-top">
+          <div class="rv-avatar real" aria-hidden="true">이</div>
+          <div class="rv-id">
+            <div class="rv-name">이0현 회원님</div>
+            <div class="rv-meta">카카오톡 · 오후 5:08</div>
+          </div>
+        </div>
+        <div class="rv-bubbles">
+          <p class="rv-bubble">팀장님.. 바로 익절 근처까지 가네요</p>
+          <p class="rv-bubble">대단하십니다!!!</p>
+        </div>
+        <div class="rv-foot">
+          <span class="rv-badge real">실제 카톡 반응 · 성함 마스킹</span>
+        </div>
+      </article>
+      <article class="review-card rv-real">
+        <div class="rv-top">
+          <div class="rv-avatar real" aria-hidden="true">정</div>
+          <div class="rv-id">
+            <div class="rv-name">정0셉 회원님</div>
+            <div class="rv-meta">카카오톡 · 오후 4:00</div>
+          </div>
+        </div>
+        <div class="rv-bubbles">
+          <p class="rv-bubble">팀장님 GSI 프로데스크 나스닥 15분봉 정말 잘맞는것같아요! 15분봉 타점 거의 다 TP자리 찍어주고 있습니다.</p>
+          <p class="rv-bubble">좋은 프로그램 만들어주셔서 정말 감사합니다!</p>
+        </div>
+        <div class="rv-foot">
+          <span class="rv-badge real">실제 카톡 반응 · 성함 마스킹</span>
+        </div>
+      </article>
       <article class="review-card">
         <div class="rv-top">
           <div class="rv-avatar" aria-hidden="true">🌙</div>
@@ -1328,19 +1419,6 @@ body{padding-bottom:calc(36px + env(safe-area-inset-bottom));}
       </article>
       <article class="review-card">
         <div class="rv-top">
-          <div class="rv-avatar v3" aria-hidden="true">🪙</div>
-          <div class="rv-id">
-            <div class="rv-name">30대 · 코인·해외선물</div>
-          </div>
-          <span class="rv-badge">알림·차트 한 화면</span>
-        </div>
-        <p class="rv-quote">여러 텔레그램 방을 돌아다니는 대신 GSI Pro-Desk 알림 하나로 코인·해외선물 신호를 받아 보고, 차트 화면에서 진입·익절·손절 기준선을 확인합니다. 3일 무료 체험으로 먼저 써 보고 맞으면 이어서 이용합니다.</p>
-        <div class="rv-foot">
-          <span class="rv-tag">활용 화면 · 실시간 알림</span>
-        </div>
-      </article>
-      <article class="review-card">
-        <div class="rv-top">
           <div class="rv-avatar v4" aria-hidden="true">📈</div>
           <div class="rv-id">
             <div class="rv-name">초보 입문자 · 트레이딩뷰 결제·설정 NO</div>
@@ -1350,41 +1428,15 @@ body{padding-bottom:calc(36px + env(safe-area-inset-bottom));}
         <p class="rv-quote">트레이딩뷰 유료 결제나 복잡한 지표 설정 없이, GSI Pro-Desk 홈페이지 하나만 켜면 타점·익절·손절 자리와 자동 알림까지 무료로 볼 수 있습니다. 처음 시작하는 분도 어디를 봐야 하는지 화면에서 바로 알 수 있습니다.</p>
         <div class="rv-foot">
           <span class="rv-tag">활용 화면 · 차트 기준선</span>
-        </div>
-      </article>
-      <article class="review-card">
-        <div class="rv-top">
-          <div class="rv-avatar v5" aria-hidden="true">🔔</div>
-          <div class="rv-id">
-            <div class="rv-name">바쁜 직장인 · 자동 알림</div>
-          </div>
-          <span class="rv-badge">하루 5회 핵심 시간대만</span>
-        </div>
-        <p class="rv-quote">하루 종일 차트를 들여다볼 수 없어서 핵심 시간대 자동 알림만 받아 봅니다. 장전 시황, 09:05 국내주식, 기준선 도달 알림까지 필요한 순간에만 휴대폰이 알려 줍니다.</p>
-        <div class="rv-foot">
-          <span class="rv-tag">활용 화면 · 실시간 알림</span>
-        </div>
-      </article>
-      <article class="review-card">
-        <div class="rv-top">
-          <div class="rv-avatar v6" aria-hidden="true">🤝</div>
-          <div class="rv-id">
-            <div class="rv-name">1:1 전담 매니저 · 온보딩</div>
-          </div>
-          <span class="rv-badge">설치부터 화면 안내까지</span>
-        </div>
-        <p class="rv-quote">접속 링크를 받은 뒤 첫 화면 세팅부터 기준선 읽는 법까지 담당 매니저가 1:1로 안내합니다. 모르는 부분은 카카오톡·텔레그램으로 바로 물어볼 수 있습니다.</p>
-        <div class="rv-foot">
-          <span class="rv-tag">1:1 전담 안내</span>
         </div>
       </article>
         </div>
       </div>
     </div>
-    <p class="benefit-note">※ 실제 회원 후기 확보 시 동일 롤링 피드로 교체 가능</p>
+    <p class="benefit-note feed-note">※ 실제 회원 개인의 경험이며, 시장 상황에 따라 결과는 다를 수 있고, 수익 보장이 아닙니다.</p>
   </section>
 
-  <!-- ===== 블록 5 · 기존 /apply 4문항 신청 폼 그대로 ===== -->
+  <!-- ===== 블록 5 · 신청 폼 (v7: 2번 문항 '투자 경험' 단일 선택으로 변경) ===== -->
   <section class="apply-sec" id="apply-form">
     <div class="sec-head">
       <span class="sec-kicker">신청</span>
@@ -1414,12 +1466,11 @@ body{padding-bottom:calc(36px + env(safe-area-inset-bottom));}
       </div>
 
       <div class="q-block">
-        <div class="q-label">2. 현재 진행중인 투자 <span class="opt-tag">중복 선택 가능</span></div>
-        <div class="chip-grid" data-group="otherInvest" data-mode="multi">
-          <div class="chip" onclick="pickChip(this)">국내주식</div>
-          <div class="chip" onclick="pickChip(this)">해외주식</div>
-          <div class="chip" onclick="pickChip(this)">코인</div>
-          <div class="chip" onclick="pickChip(this)">없음</div>
+        <div class="q-label">2. 투자 경험 <span class="opt-tag">단일 선택</span></div>
+        <div class="chip-grid cols-3" data-group="investExp" data-mode="single">
+          <div class="chip" onclick="pickChip(this)">입문</div>
+          <div class="chip" onclick="pickChip(this)">1년 미만</div>
+          <div class="chip" onclick="pickChip(this)">1년 이상</div>
         </div>
       </div>
 
@@ -1473,23 +1524,22 @@ body{padding-bottom:calc(36px + env(safe-area-inset-bottom));}
 
 <script>
 const pageLoadedAt = Date.now();
-const selected = { symbols: [], otherInvest: [] };
+const selected = { symbols: [], investExp: [] };
 
 function pickChip(el) {
-  const grp = el.parentElement.dataset.group;
-  const val = el.textContent.trim();
+  const grid = el.parentElement;
+  const grp = grid.dataset.group;
+  const mode = grid.dataset.mode || 'multi';
 
-  if (grp === 'otherInvest' && val === '없음') {
-    el.parentElement.querySelectorAll('.chip').forEach(c => { if (c !== el) c.classList.remove('active'); });
-    el.classList.toggle('active');
-  } else if (grp === 'otherInvest') {
-    const noneBtn = [...el.parentElement.querySelectorAll('.chip')].find(c => c.textContent.trim() === '없음');
-    if (noneBtn) noneBtn.classList.remove('active');
-    el.classList.toggle('active');
+  if (mode === 'single') {
+    /* 단일 선택(2번 투자 경험): 다른 선택 해제 후 토글 */
+    const wasActive = el.classList.contains('active');
+    grid.querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    if (!wasActive) el.classList.add('active');
   } else {
     el.classList.toggle('active');
   }
-  selected[grp] = [...el.parentElement.querySelectorAll('.chip.active')].map(c => c.textContent.trim());
+  selected[grp] = [...grid.querySelectorAll('.chip.active')].map(c => c.textContent.trim());
 }
 
 async function submitApply(e) {
@@ -1677,7 +1727,7 @@ function showErr(msg) {
 })();
 
 
-/* ===== 활용 가이드 롤링 피드: 터치 중 일시정지 ===== */
+/* ===== 실제 회원 반응·활용 가이드 롤링 피드: 터치 중 일시정지 ===== */
 (function () {
   const feed = document.getElementById('guideFeed');
   if (!feed) return;
