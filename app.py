@@ -2989,7 +2989,7 @@ def _radar_mask_item(it):
         if k in it:
             it[k] = "🔒 VIP"
     if "why" in it:
-        it["why"] = ["🔒 VIP 등급에서 종목명·가격이 공개됩니다."]
+        it["why"] = ["🔒 VIP 회원 전용 — VIP에서 종목명·가격이 공개됩니다."]
     return it
 
 

@@ -1016,6 +1016,7 @@
   .viph-lock-d { font-size: 10px; font-weight: 700; color: #cbd5e1; line-height: 1.5; max-width: 240px; }
   .viph-lock-chip { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; border: 1px dashed var(--gold-border); background: var(--gold-dim); color: var(--gold-strong); font-size: 9.5px; font-weight: 800; }
   .viph-locked-name { filter: blur(4.5px); opacity: 0.6; user-select: none; pointer-events: none; }
+  .viph-lock-ph { display: block; width: -webkit-fill-available; aspect-ratio: 4 / 5; min-height: 280px; background: linear-gradient(150deg, #0b1526 0%, #12203a 48%, #0a1220); }
   .viph-empty { text-align: center; font-size: 11px; color: var(--muted); padding: 14px; }
   #vipOverseasZoomModal { z-index: 80; }
   .viph-zoom-box { width: min(94vw, 520px); max-height: 94vh; display: flex; flex-direction: column; align-items: center; gap: 8px; }
@@ -1059,6 +1060,12 @@
   .vsc-st.sup.warn b { color: #fda4af; border-color: rgba(244,63,94,0.5); background: var(--red-dim); }
   .vsc-empty { text-align: center; font-size: 11px; color: var(--muted); padding: 12px; }
   .vsc-notice { font-size: 10.5px; font-weight: 800; color: #f6d878; background: rgba(229,193,88,0.10); border: 1px dashed var(--gold-border); border-radius: 10px; padding: 7px 9px; line-height: 1.5; }
+  .vsc-row.locked { border-style: dashed; }
+  .vsc-lock-body { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3px; padding: 14px 10px; border-radius: 11px; border: 1px dashed var(--border); background: linear-gradient(150deg, #0b1526 0%, #12203a 48%, #0a1220); }
+  .vsc-lock-ico { font-size: 22px; }
+  .vsc-lock-t { font-size: 12.5px; font-weight: 900; color: #f6d878; }
+  .vsc-lock-d { font-size: 10px; font-weight: 700; color: #cbd5e1; line-height: 1.5; }
+  .vsc-lockline { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; border: 1px dashed var(--gold-border); background: rgba(0,0,0,0.25); font-size: 9.5px; font-weight: 800; }
   /* 카드 단독 시안(마스터 전용): 복잡한 TOP 3·분산 예시·거래대금 상세 카드 숨김 + 시각 카드를 맨 위로 */
   body.vip-card-only #radarKrPanel, body.vip-card-only #radarCoinPanel { display: none !important; }
   body.vip-card-only #masterRadarView > .sc-view-toggle { order: -2; }
@@ -1461,7 +1468,7 @@
     </div>
     <div class="stat-grid">
       <div class="stat-box highlight">
-        <div class="stat-lbl">권장 총 랏수 (1차+분할)</div>
+        <div class="stat-lbl">권장 총 Lot (1차+분할)</div>
         <div class="stat-val" style="color:var(--gold-strong);" id="lotTotal">-- Lot</div>
         <div class="stat-sub" id="lotSplit">1차 -- · 분할 --</div>
       </div>
@@ -2549,7 +2556,7 @@ function recalc() {
   const nudge = document.getElementById('depositNudge');
   if (bal < 3000) {
     nudge.style.display = 'block';
-    nudge.textContent = `💡 $3,000 이상 운용 시 분할 진입 여유폭이 넓어져 권장 랏수 확대 및 월 ${state.goalLots} Lot 달성이 훨씬 수월합니다.`;
+    nudge.textContent = `💡 $3,000 이상 운용 시 분할 진입 여유폭이 넓어져 권장 Lot 확대 및 월 ${state.goalLots} Lot 달성이 훨씬 수월합니다.`;
   } else {
     nudge.style.display = 'none';
   }
@@ -3303,9 +3310,26 @@ function showPreviewToast(msg) {
   _pvToastTimer = setTimeout(() => { el.classList.remove('show'); }, 2400);
 }
 
-/* 마스터(관리자)·미리보기 상단 등급 카드 토글: 일반·거래회원 | 👑 VIP (실제 고객 화면에서는 절대 비노출) */
+/* 마스터(관리자)·미리보기 상단 등급 카드 토글: 일반·거래회원 | 👑 VIP (실제 고객 화면에서는 절대 비노출)
+   레벨 버튼(Lv.1/Lv.2/Lv.3) · 잠금 체크박스 · 해외 큰손 시각 카드/성적표 잠금과 같은 단일 규칙으로 연동한다. */
 function setGradePreview(v) {
-  state.gradePreview = (v === 'vip') ? 'vip' : 'normal';
+  const isVip = (v === 'vip');
+  if (!isActiveCustomerView() && typeof vipOverseasAllowed === 'function' && vipOverseasAllowed()) {
+    // VIP ↔ Lv.3 · 일반·거래회원 ↔ Lv.1/Lv.2 유지(Lv.3 이었다면 Lv.1)
+    let targetLv = state.radarLevel;
+    if (isVip) targetLv = 'Lv.3';
+    else if (state.radarLevel === 'Lv.3') targetLv = 'Lv.1';
+    if (RADAR_LEVELS[targetLv] && targetLv !== state.radarLevel) {
+      state.radarLevel = targetLv;
+      try { localStorage.setItem('gsi_radar_level', targetLv); } catch (e) {}
+      renderRadarQuest();
+      ['kr', 'coin'].forEach(k => { if (state.radar[k] && state.radar[k].data) renderRadar(k); });
+    }
+    vipApplyGradeSync(isVip);
+    if (state.radarView === 'score' && typeof renderScorecard === 'function') renderScorecard();
+    return;
+  }
+  state.gradePreview = isVip ? 'vip' : 'normal';
   if (!state.preview) { try { localStorage.setItem('gsi_grade_preview', state.gradePreview); } catch (e) {} }
   updateLotsUI();
 }
@@ -4499,7 +4523,7 @@ const RADAR_LEVELS = {
   'Lv.3': { name: 'VIP', when: '핵심 우수 회원 · 담당자 문의', limit: 3, next: '',
     now: '오늘 TOP 3 전체 공개 · 이중 알림 · 종목 진단 하루 3회',
     perks: ['해외선물 전 종목 · 전 분봉 무제한', 'VIP 1:1 포지션 진단 최우선 회신', '대형 지표(CPI·고용·FOMC) 직전 사전 시나리오 경보'],
-    nextGuide: '최고 등급이에요 · 전부 열려 있어요' },
+    nextGuide: '최고 VIP예요 · 전부 열려 있어요' },
 };
 
 // 레벨 값 정규화: Lv.1(회원)~Lv.3(VIP), 0·잘못된 값은 회원(Lv.1)으로 클램프
@@ -4848,9 +4872,41 @@ function selectScoreDate(dateKst) {
   renderScorecard();
 }
 
+// 성적표 탭도 레벨(VIP Lv.3)만 전체 공개 — 회원·거래회원(Lv.1·Lv.2)은 날짜별 2·3위 종목명·코드·가격을 평문에서 제거한다
+// (비VIP 고객은 서버가 이미 마스킹하고, 마스터·직원·미리보기 화면도 같은 문구를 클라이언트에서 적용)
+function scorecardVisibleData(d) {
+  if (!d || !d.ok) return d;
+  if (state.radarLevel === 'Lv.3') return d;
+  const maskOne = (it) => {
+    if (!it || it.symbolName === 'VIP 공개') return it;
+    const out = Object.assign({}, it);
+    out.symbolName = 'VIP 공개';
+    out.symbolCode = '••••';
+    ['basePrice', 'targetPrice', 'lowerPrice', 'peakPrice', 'closePrice', 'stopRefPrice', 'entryPrice'].forEach(k => { if (k in out) out[k] = 0; });
+    ['basePriceText', 'targetPriceText', 'lowerPriceText', 'peakPriceText', 'closePriceText', 'stopRefPriceText', 'entryPriceText'].forEach(k => { if (k in out) out[k] = '🔒 VIP'; });
+    return out;
+  };
+  const lockIds = (list) => {
+    const sorted = (list || []).slice().sort((a, b) => Number(a.id || 0) - Number(b.id || 0));
+    const ids = {};
+    sorted.forEach((it, idx) => { if (idx >= 1) ids[it.id] = true; });
+    return ids;
+  };
+  const allIds = {};
+  const byDate = {};
+  (d.items || []).forEach(it => { const k = it.dateKst || ''; (byDate[k] = byDate[k] || []).push(it); });
+  Object.keys(byDate).forEach(k => { Object.assign(allIds, lockIds(byDate[k])); });
+  const items = (d.items || []).map(it => allIds[it.id] ? maskOne(it) : it);
+  const days = (d.days || []).map(g => {
+    const ids = lockIds(g.items);
+    return Object.assign({}, g, { items: (g.items || []).map(it => ids[it.id] ? maskOne(it) : it) });
+  });
+  return Object.assign({}, d, { items: items, days: days });
+}
+
 function renderScorecard() {
   const sc = state.scorecard || {};
-  const d = sc.data;
+  const d = scorecardVisibleData(sc.data);
   const body = document.getElementById('scBody');
   const sumEl = document.getElementById('scSummary');
   const calEl = document.getElementById('scCalendar');
@@ -4961,16 +5017,11 @@ function setRadarLevel(level) {
   if (!RADAR_LEVELS[lvId]) return;
   state.radarLevel = lvId;
   try { localStorage.setItem('gsi_radar_level', lvId); } catch (e) {}
-  // 상단 등급 버튼 ↔ 해외 큰손 시각 카드 잠금 동기화 (VIP만 2장 전체 공개 · 회원·거래회원은 2번 카드 잠금)
-  if (vipOverseasAllowed()) {
-    vipOverseasState.lockManual = false;
-    vipOverseasState.lockPreview = (lvId !== 'Lv.3');
-    const lockCb = document.getElementById('viphLockPreview');
-    if (lockCb) lockCb.checked = vipOverseasState.lockPreview;
-    vipRenderOverseas();
-  }
+  // 상단 레벨 버튼 ↔ 현재 회원 상태 토글 ↔ 해외 큰손 시각 카드·성적표 잠금 (단일 규칙)
+  if (typeof vipApplyGradeSync === 'function') vipApplyGradeSync(lvId === 'Lv.3');
   renderRadarQuest();
   ['kr', 'coin'].forEach(k => { if (state.radar[k] && state.radar[k].data) renderRadar(k); });
+  if (state.radarView === 'score' && typeof renderScorecard === 'function') renderScorecard();
 }
 
 function renderRadarQuest() {
@@ -5084,6 +5135,19 @@ function setRadarProfile(kind, profile) {
   if (state.radar[kind] && state.radar[kind].data) renderRadar(kind);
 }
 
+// 잠긴 순위(2~3위)의 종목명·코드·가격 문구를 DOM 평문에서 제거하는 클라이언트 마스킹 사본
+// (비VIP 고객 화면은 서버가 이미 같은 값으로 마스킹해 내려오고, 마스터·직원·미리보기 화면도 같은 문구를 쓴다)
+function radarMaskedItem(it) {
+  const out = Object.assign({}, it);
+  out.name = 'VIP 공개';
+  out.code = '••••';
+  ['price', 'basePrice', 'peakPrice', 'targetPrice', 'lowerPrice', 'highPrice', 'lowPrice', 'refPrice', 'maxPrice', 'stopRefPrice', 'entryPrice', 'livePrice'].forEach(k => { if (k in out) out[k] = 0; });
+  ['priceText', 'basePriceText', 'peakPriceText', 'targetPriceText', 'lowerPriceText', 'highText', 'lowText', 'refPriceText', 'maxPriceText', 'stopRefPriceText', 'entryPriceText', 'livePriceText'].forEach(k => { if (k in out) out[k] = '🔒 VIP'; });
+  out.why = ['🔒 VIP 회원 전용 — VIP에서 종목명·가격이 공개됩니다.'];
+  if (out.imageAlt) out.imageAlt = 'VIP 공개';
+  return out;
+}
+
 function renderRadar(kind) {
   const isKr = kind === 'kr';
   const p = isKr ? 'radarKr' : 'radarCoin';
@@ -5169,6 +5233,8 @@ function renderRadar(kind) {
     if (useStable) {
       html += `<div class="radar-profile-hint">※ 안정형 테스트 화면입니다. 참고용이며 매매 추천이 아닙니다.</div>`;
     }
+    // 잠긴 순위는 종목명·코드·가격 문구를 DOM 에 넣지 않는다(고객 화면 서버 마스킹과 동일 문구)
+    const viewItems = cardItems.map(it => (!useStable && !reveal.includes(Number(it.rank))) ? radarMaskedItem(it) : it);
     // 상단 요약: 오늘 핵심 3종목의 기준가 대비 평균 최고 상승률 / 최고 1위
     const topBaseLabel = (cardItems.find(x => x && x.baseLabel) || {}).baseLabel || (isKr ? '시가 기준' : '09:00 기준');
     const peakVals = cardItems.map(x => Number(x.gainPeakPct)).filter(v => isFinite(v));
@@ -5181,10 +5247,10 @@ function renderRadar(kind) {
         <div class="radar-gain-summary-note">${lockedToday ? ('※ 오늘 ' + radarEsc(lockHM) + ' 고정된 포착 기준가(당시 현재가) 기준입니다. 이후 재스캔으로 종목이 바뀌지 않습니다. · 손절 참고선 -5% · ※ 투자 참고용 · 수익 보장 아님') : ('※ 현재는 당일 기준가(' + radarEsc(topBaseLabel) + ') 기준 계산치이며, 손절 참고선 -5% · ※ 투자 참고용 · 수익 보장 아님')}</div>
       </div>`;
     }
-    // 3종목 분산 예시 (참고용 · 잠긴 종목은 종목명만 모자이크, 비중·수치는 그대로)
+    // 3종목 분산 예시 (참고용 · 잠긴 종목은 종목명·코드·가격 평문 0건, 비중·수치는 그대로)
     const pfMode = state.portfolioMode === 'equal' ? 'equal' : 'aggressive';
     const pfWeights = (RADAR_PORTFOLIO_MODES[pfMode] || RADAR_PORTFOLIO_MODES.aggressive).weights;
-    const pfRowsHtml = cardItems.map((it, idx) => {
+    const pfRowsHtml = viewItems.map((it, idx) => {
       const w = pfWeights[Math.min(idx, pfWeights.length - 1)];
       const pfLocked = !reveal.includes(Number(it.rank));
       return `<div class="pf-row">
@@ -5207,7 +5273,7 @@ function renderRadar(kind) {
       ${pfRowsHtml}
       <div class="pf-note">※ 참고용 리스크 분산 예시이며 실제 매수 지시가 아닙니다.</div>
     </div>`;
-    html += cardItems.map(it => {
+    html += viewItems.map(it => {
       const up = Number(it.chgPct) >= 0;
       const chgTxt = (up ? '+' : '') + Number(it.chgPct).toFixed(2) + '%';
       const isLocked = !reveal.includes(Number(it.rank));
@@ -6544,9 +6610,33 @@ const vipOverseasState = { data: null, loaded: false, loading: false, tab: 'kr',
 // 체크박스(#viphLockPreview)를 수동으로 토글하면 lockManual=true 로 수동 상태를 유지한다(상단 레벨 버튼을 누르면 다시 레벨 기준으로 동기화).
 function vipSyncLockPreviewWithLevel() {
   if (!vipOverseasAllowed()) return;
-  if (!vipOverseasState.lockManual) vipOverseasState.lockPreview = (state.radarLevel !== 'Lv.3');
+  if (!vipOverseasState.lockManual) {
+    const locked = state.radarLevel !== 'Lv.3';
+    vipOverseasState.lockPreview = locked;
+    // 상단 "현재 회원 상태" 토글(일반·거래회원 | VIP)도 같은 규칙을 따른다: Lv.3 = VIP, Lv.1/Lv.2 = 일반·거래회원
+    const wantGrade = locked ? 'normal' : 'vip';
+    if (state.gradePreview !== wantGrade) {
+      state.gradePreview = wantGrade;
+      if (!state.preview) { try { localStorage.setItem('gsi_grade_preview', wantGrade); } catch (e) {} }
+      if (typeof updateLotsUI === 'function') updateLotsUI();
+    }
+  }
   const cb = document.getElementById('viphLockPreview');
   if (cb) cb.checked = !!vipOverseasState.lockPreview;
+}
+// 레벨 전환 컨트롤 단일 규칙: 레벨 버튼(Lv.1/Lv.2/Lv.3) · 현재 회원 상태 토글(일반·거래회원 | VIP) ·
+// 잠금 체크박스(#viphLockPreview) · 시각 카드/브리핑/성적표 잠금이 전부 이 함수 하나로 맞춰진다.
+function vipApplyGradeSync(isVip, opts) {
+  const o = opts || {};
+  const vip = !!isVip;
+  state.gradePreview = vip ? 'vip' : 'normal';
+  if (!state.preview) { try { localStorage.setItem('gsi_grade_preview', state.gradePreview); } catch (e) {} }
+  if (!o.keepManual) vipOverseasState.lockManual = false;
+  vipOverseasState.lockPreview = !vip;
+  const cb = document.getElementById('viphLockPreview');
+  if (cb) cb.checked = vipOverseasState.lockPreview;
+  if (typeof updateLotsUI === 'function') updateLotsUI();
+  if (o.render !== false && vipOverseasAllowed()) vipRenderOverseas();
 }
 const vipScorecardState = { byMarket: {}, loading: {} };
 
@@ -6620,13 +6710,33 @@ function setVipOverseasTab(tab) {
 
 function toggleVipOverseasLockPreview(checked) {
   if (!vipOverseasAllowed()) { syncMasterRadarLock(); return; }
+  const wantLock = !!checked;
+  // 잠금 체크박스도 레벨 버튼·현재 회원 상태 토글과 같은 상태로 맞춘다: 잠금 ON = 일반·거래회원(Lv.1/Lv.2), 잠금 OFF = VIP(Lv.3)
+  let target = state.radarLevel;
+  if (!wantLock) target = 'Lv.3';
+  else if (state.radarLevel === 'Lv.3') target = 'Lv.1';
+  if (target !== state.radarLevel && RADAR_LEVELS[target]) {
+    state.radarLevel = target;
+    try { localStorage.setItem('gsi_radar_level', target); } catch (e) {}
+    renderRadarQuest();
+    ['kr', 'coin'].forEach(k => { if (state.radar[k] && state.radar[k].data) renderRadar(k); });
+  }
   vipOverseasState.lockManual = true;
-  vipOverseasState.lockPreview = !!checked;
+  vipOverseasState.lockPreview = wantLock;
+  vipApplyGradeSync(!wantLock, { keepManual: true, render: false });
   vipRenderOverseas();
+  if (state.radarView === 'score' && typeof renderScorecard === 'function') renderScorecard();
+}
+// 잠금 순위(2위 이하)인지 판정 — 잠긴 카드·브리핑·확대는 어떤 경로로도 열릴 수 없다.
+function vipOverseasPickLocked(key) {
+  const p = vipOverseasPickByKey(key);
+  if (!p) return true;
+  return !!(vipOverseasState.lockPreview && p.rank !== 1);
 }
 
 function toggleVipOverseasBrief(key) {
   if (!vipOverseasAllowed()) { syncMasterRadarLock(); return; }
+  if (vipOverseasPickLocked(key)) return;
   const b = document.getElementById('viphBrief-' + key);
   if (!b) return;
   const open = b.hidden;
@@ -6642,6 +6752,7 @@ function toggleVipOverseasBrief(key) {
 
 function openVipOverseasZoom(key) {
   if (!vipOverseasAllowed()) { syncMasterRadarLock(); return; }
+  if (vipOverseasPickLocked(key)) return;
   const p = vipOverseasPickByKey(key);
   if (!p) return;
   const img = document.getElementById('vipOverseasZoomImg');
@@ -6653,6 +6764,9 @@ function openVipOverseasZoom(key) {
 function closeVipOverseasZoom() {
   const m = document.getElementById('vipOverseasZoomModal');
   if (m) m.classList.remove('show');
+  // 확대 모달에 남은 원본 이미지 주소도 즉시 지운다(잠금 전환 시 DOM 평문 0건 유지)
+  const img = document.getElementById('vipOverseasZoomImg');
+  if (img) { img.removeAttribute('src'); img.alt = '해외 큰손 시각 카드 확대'; }
 }
 
 function vipRulerHtml(p) {
@@ -6692,24 +6806,26 @@ function vipBriefHtml(p) {
 function vipPickHtml(p) {
   const first = p.rank === 1;
   const locked = vipOverseasState.lockPreview && !first;
-  const rankRow = '<div class="viph-rank-row"><span class="viph-rank-badge' + (first ? '' : ' second') + '">' + p.rank + '위</span>' +
-    '<span class="viph-rank-mkt">' + vipEsc(p.market) + '</span>' +
-    (locked ? '<span class="viph-lock-chip">🔒 VIP 전용</span>' : '') +
-    '<span class="viph-rank-asof">' + vipEsc(p.asOf) + '</span></div>';
-
   if (locked) {
-    return '<div class="viph-pick locked" data-key="' + vipEsc(p.key) + '">' + rankRow +
+    // 잠긴 카드는 종목명·코드·가격·브리핑 본문·원본 이미지 주소·확대/브리핑 핸들러를 DOM 에 절대 넣지 않는다.
+    return '<div class="viph-pick locked" data-locked="1">' +
+      '<div class="viph-rank-row"><span class="viph-rank-badge second">' + vipEsc(p.rank) + '위</span>' +
+      '<span class="viph-rank-mkt">' + vipEsc(p.market) + '</span>' +
+      '<span class="viph-lock-chip">🔒 VIP 전용</span></div>' +
       '<div class="viph-locked-body">' +
-        '<img class="viph-img" src="' + vipEsc(p.image) + '" alt="VIP 전용 시각 카드" loading="lazy" width="720" height="900">' +
+        '<div class="viph-lock-ph" aria-hidden="true"></div>' +
         '<div class="viph-lock-ov"><div class="viph-lock-ico">🔒</div><div class="viph-lock-t">VIP 회원 전용</div>' +
-        '<div class="viph-lock-d">' + p.rank + '위 종목의 시각 카드와 VIP 핵심 브리핑은 VIP 회원에게만 공개됩니다.</div></div>' +
+        '<div class="viph-lock-d">' + vipEsc(p.rank) + '번 종목 리포트는 VIP에서 공개됩니다.</div></div>' +
       '</div>' +
-      '<div class="viph-name-row"><div class="viph-name viph-locked-name">' + vipEsc(p.name) + '<span class="viph-ticker">' + vipEsc(p.ticker) + '</span></div>' +
-      '<div class="viph-price-box"><span class="viph-price viph-locked-name">' + vipEsc(p.price) + '</span></div></div>' +
-      '<div class="viph-tagline viph-locked-name">' + vipEsc(p.tagline) + '</div>' +
+      '<div class="viph-name-row"><div class="viph-name viph-locked-name">🔒 VIP 회원 전용 종목</div>' +
+      '<div class="viph-price-box"><span class="viph-price viph-locked-name">🔒 VIP</span></div></div>' +
+      '<div class="viph-tagline viph-locked-name">' + vipEsc(p.rank) + '번 종목의 시각 카드와 VIP 핵심 브리핑은 VIP 회원에게만 공개됩니다.</div>' +
       '<button class="viph-more-btn" disabled style="opacity:.55; cursor:default;">🔒 VIP 회원 전용 브리핑</button>' +
     '</div>';
   }
+  const rankRow = '<div class="viph-rank-row"><span class="viph-rank-badge' + (first ? '' : ' second') + '">' + p.rank + '위</span>' +
+    '<span class="viph-rank-mkt">' + vipEsc(p.market) + '</span>' +
+    '<span class="viph-rank-asof">' + vipEsc(p.asOf) + '</span></div>';
 
   const open = !!vipOverseasState.openBrief[p.key];
   const priceHtml = '<span class="viph-price">' + vipEsc(p.price) + '</span>' +
@@ -6749,6 +6865,8 @@ function vipRenderOverseas() {
   if (asOf && vipOverseasState.data && vipOverseasState.data.asOf) asOf.textContent = String(vipOverseasState.data.asOf).replace(/-/g, '.') + ' 기준';
   const note = document.getElementById('viphLockNote');
   if (note) note.hidden = !vipOverseasState.lockPreview;
+  // 잠금 상태로 바뀌면 열려 있던 확대 모달(원본 이미지 주소)을 즉시 닫고 비운다
+  if (vipOverseasState.lockPreview) closeVipOverseasZoom();
   if (!tab) { box.innerHTML = '<div class="viph-empty">표시할 브리핑이 없습니다.</div>'; return; }
   box.innerHTML = (tab.picks || []).map(vipPickHtml).join('') || '<div class="viph-empty">표시할 브리핑이 없습니다.</div>';
 }
@@ -6804,6 +6922,28 @@ function vipScorecardRowHtml(it) {
   '</div>';
 }
 
+function vipScorecardLockedRowHtml(it) {
+  const rank = Number(it && it.rank) || 2;
+  return '<div class="vsc-row locked" data-locked="1">' +
+    '<div class="vsc-row-hd">' +
+      '<span class="vsc-rank second">' + vipEsc(rank) + '위</span>' +
+      '<span class="vsc-name">🔒 VIP 회원 전용</span>' +
+      '<span class="viph-lock-chip">🔒 VIP 전용</span>' +
+    '</div>' +
+    '<div class="vsc-lock-body">' +
+      '<div class="vsc-lock-ico">🔒</div>' +
+      '<div class="vsc-lock-t">' + vipEsc(rank) + '번 종목 성적표는 VIP에서 공개됩니다</div>' +
+      '<div class="vsc-lock-d">종목명 · 기준가 · 현재가 · 막힐 자리 · 방어선 모두 VIP 회원 전용입니다.</div>' +
+    '</div>' +
+  '</div>';
+}
+
+function vipVscSignedPct(v) {
+  const n = Number(v);
+  const x = isFinite(n) ? n : 0;
+  return (x >= 0 ? '+' : '') + x.toFixed(1) + '%';
+}
+
 function renderVipScorecard() {
   const box = document.getElementById('vscList');
   const sumEl = document.getElementById('vscSummary');
@@ -6814,10 +6954,27 @@ function renderVipScorecard() {
   const d = slot.data;
   if (!d) return;
   const s = d.summary || {};
-  sumEl.innerHTML = vipEsc(s.headline || '') + '<span class="vsc-gen">' + vipEsc(d.quoteSource || '') + ' · ' + vipEsc(d.generatedAtKst || '') + ' · 30초 캐시</span>';
+  const items = Array.isArray(d.items) ? d.items : [];
+  const lockOn = !!vipOverseasState.lockPreview;
+  let shownItems = items;
+  if (lockOn) {
+    // 잠금 시안: 1번 종목만 공개 — 2번 종목 이하는 종목명·코드·기준가·현재가·막힐 자리·방어선·도달/유지 수치를 DOM 에 전혀 넣지 않는다.
+    const vis = items.filter(it => Number(it.rank) === 1);
+    const hiddenN = Math.max(0, items.length - vis.length);
+    const n = vis.length;
+    const avgHigh = n ? vis.reduce((a, it) => a + (Number(it.highPct) || 0), 0) / n : 0;
+    const reached = vis.filter(it => it.resistReached).length;
+    const held = vis.filter(it => it.supportHeld).length;
+    sumEl.innerHTML = '공개 ' + n + '건 / 잠금 ' + hiddenN + '건 · 평균 최고 ' + vipVscSignedPct(avgHigh) +
+      ' · 막힐 자리 도달 ' + reached + '건 · 방어선 유지 ' + held + '/' + n +
+      '<span class="vsc-lockline">🔒 VIP에서 전체 성적표 확인</span>' +
+      '<span class="vsc-gen">' + vipEsc(d.quoteSource || '') + ' · ' + vipEsc(d.generatedAtKst || '') + ' · 30초 캐시</span>';
+  } else {
+    sumEl.innerHTML = vipEsc(s.headline || '') + '<span class="vsc-gen">' + vipEsc(d.quoteSource || '') + ' · ' + vipEsc(d.generatedAtKst || '') + ' · 30초 캐시</span>';
+  }
   let html = '';
   if (d.liveAvailable === false) html += '<div class="vsc-notice">⚠️ 실시간 시세를 불러오지 못해 기준가만 표시합니다. 잠시 후 새로고침해 주세요.</div>';
-  html += (d.items || []).map(vipScorecardRowHtml).join('') || '<div class="vsc-empty">표시할 기록이 없습니다.</div>';
+  html += shownItems.map(it => (lockOn && Number(it.rank) !== 1) ? vipScorecardLockedRowHtml(it) : vipScorecardRowHtml(it)).join('') || '<div class="vsc-empty">표시할 기록이 없습니다.</div>';
   box.innerHTML = html;
 }
 
