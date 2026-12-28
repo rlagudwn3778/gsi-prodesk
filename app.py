@@ -46,6 +46,23 @@ MTR_INTERVAL_MAP = {
     "60m": ("H1", 86400 * 1000 * 20),
 }
 
+# MTR /v1/candles 는 요청 범위가 넓으면 from 쪽부터 최대 100개만 돌려준다.
+# → 1회 응답이 100개 상한을 절대 넘지 않게, 청크 폭은 1캔들 길이(bar_ms) × 90캔들(창 안 최대 91개)로 잡는다.
+MTR_BAR_MS = {
+    "1m": 60 * 1000,
+    "5m": 300 * 1000,
+    "15m": 900 * 1000,
+    "60m": 3600 * 1000,
+}
+MTR_CHUNK_BARS = 90
+# 450개 백필에 필요한 거래 시간 + 주말·연휴 휴장 여유. 이보다 더 과거로는 탐색하지 않는다.
+MTR_MAX_LOOKBACK_MS = {
+    "1m": 5 * 86400 * 1000,    # 450캔들(7.5시간) + 주말·휴장 여유
+    "5m": 12 * 86400 * 1000,   # 450캔들(37.5시간) + 주말·연휴
+    "15m": 25 * 86400 * 1000,  # 450캔들(112.5시간) + 주말·연휴
+    "60m": 60 * 86400 * 1000,  # 450캔들(약 19거래일) + 주말·연휴
+}
+
 INTERVAL_MAP = {
     "1m": ("1m", "5d"),
     "5m": ("5m", "5d"),
@@ -1779,12 +1796,14 @@ def _quote_payload(sym="US100", tf="5m"):
         token = os.environ.get("MTR_TRADER_API_TOKEN", "").strip()
         if not token:
             return None
-        mtr_tf, span_ms = MTR_INTERVAL_MAP.get(tf, ("M5", 86400 * 1000 * 3))
+        mtr_tf = MTR_INTERVAL_MAP.get(tf, ("M5", 86400 * 1000 * 3))[0]
+        bar_ms = MTR_BAR_MS.get(tf, 300 * 1000)
+        chunk_ms = MTR_CHUNK_BARS * bar_ms  # 90캔들 = 1m 90분 · 5m 7.5시간 · 15m 22.5시간 · 60m 90시간
+        max_lookback_ms = MTR_MAX_LOOKBACK_MS.get(tf, 12 * 86400 * 1000)
         headers = {"Authorization": f"Bearer {token}"}
         now_ts = datetime.now(timezone.utc).timestamp()
         ckey = f"{sym}:{tf}"
         target_count = 450
-        step_ms = span_ms // 2
         now_ms = int(now_ts * 1000)
         # MTR은 토큰 버킷(엔드포인트당 순간 ~15회, 이후 약 3초에 1회 충전)으로 429를 준다.
         # gunicorn 단일 워커(30초 worker timeout)가 막히지 않도록 한 요청의 MTR 조회 시간을 예산(9초) 안으로 제한한다.
@@ -1850,33 +1869,71 @@ def _quote_payload(sym="US100", tf="5m"):
             return len(ts_sorted)
 
         candles = None
+        do_backfill = not complete
         if complete:
             if now_ts - cached_c["ts"] < 30:
                 candles = cached_c["candles"]
             else:
-                # 1) 증분 갱신: 이미 450개 캐시가 있으면 과거 백필 없이 최신 1청크만 받아 timestamp 기준으로 병합한다.
+                # 1) 증분 갱신: 이미 450개 캐시가 있으면 과거 백필 없이 최신 구간만 받아 timestamp 기준으로 병합한다.
+                #    MTR은 from 쪽부터 최대 100개만 주므로, 창을 90캔들(chunk_ms)로 잡아야 진짜 최신 캔들이 100개 상한 안에 들어온다.
                 #    429/오류면 재시도로 워커를 붙잡지 않고 기존 450개 캐시를 그대로 유지한다.
                 last_ts = max(cached_rows)
-                inc_from = min(last_ts, now_ms) - step_ms
-                inc_map = _get_candles(inc_from, now_ms, backoff_retry=False)
                 merged = dict(cached_rows)
-                if inc_map:
-                    merged.update(inc_map)  # 같은 timestamp(진행 중 캔들 포함)는 최신 응답으로 대체
-                ts_sorted = sorted(merged)[-target_count:]
-                if inc_map is None or len(ts_sorted) < cached_count:
-                    # 429·오류·부분 응답: 기존 캐시를 더 적은 개수로 덮어쓰지 않는다 (30초 쿨다운만 갱신)
-                    candles = cached_c["candles"]
-                    MTR_CANDLE_CACHE[ckey] = {"ts": now_ts, "candles": candles, "rows": cached_rows}
+                inc_ok = True
+                fresh_backfill = False
+                if now_ms - last_ts <= chunk_ms:
+                    # 평소 증분: 최신 chunk_ms 구간 1회 조회 (캐시의 마지막 캔들과 겹쳐 구멍 없이 이어진다)
+                    inc_map = _get_candles(now_ms - chunk_ms, now_ms, backoff_retry=False)
+                    if inc_map is None:
+                        inc_ok = False
+                    elif inc_map:
+                        merged.update(inc_map)  # 같은 timestamp(진행 중 캔들 포함)는 최신 응답으로 대체
                 else:
-                    _save_cache(merged)
-        else:
+                    # 캐시가 한 청크보다 오래됐다(주말·휴장·장기 미접속): 마지막 캔들 다음부터 순방향으로 90캔들씩 따라잡는다.
+                    cursor = last_ts - bar_ms
+                    budget_out = False
+                    for step in range(10):
+                        if cursor > now_ms:
+                            break
+                        if step > 0:
+                            if _time_left() <= 0.25 + 0.5:
+                                budget_out = True  # 시간 예산 초과 → 받은 데까지 병합해 두고 다음 요청에서 이어서 따라잡는다
+                                break
+                            time.sleep(0.25)
+                        win_to = min(cursor + chunk_ms, now_ms)
+                        part = _get_candles(cursor, win_to, backoff_retry=False)
+                        if part is None:
+                            inc_ok = False  # 429/오류: 기존 캐시 유지
+                            break
+                        if part:
+                            merged.update(part)
+                        cursor = win_to + 1
+                    if inc_ok and not budget_out and cursor <= now_ms:
+                        fresh_backfill = True  # 10스텝으로도 따라잡기 미완료 → 오래된 캐시는 버리고 지금부터 새로 450개 백필
+                if fresh_backfill:
+                    do_backfill = True
+                    MTR_CANDLE_CACHE.pop(ckey, None)  # 오래된 캐시가 빈 백필 결과 대신 반환되지 않게 제거
+                    cached_c = None
+                    cached_rows = {}
+                    cached_count = 0
+                else:
+                    ts_sorted = sorted(merged)[-target_count:]
+                    if not inc_ok or len(ts_sorted) < cached_count:
+                        # 429·오류·부분 응답: 기존 캐시를 더 적은 개수로 덮어쓰지 않는다 (30초 쿨다운만 갱신)
+                        candles = cached_c["candles"]
+                        MTR_CANDLE_CACHE[ckey] = {"ts": now_ts, "candles": candles, "rows": cached_rows}
+                    else:
+                        _save_cache(merged)
+
+        if do_backfill:
             # 2) 초기 백필: 캐시가 없거나 450개 미만일 때만 과거 방향으로 채운다.
             #    첫 요청이 워커 타임아웃을 넘기지 않도록 요청당 시간 예산·최대 10스텝으로 끊고,
             #    진행 상황(rows·bf_to 커서·bf_ts)을 캐시에 남겨 다음 요청이 이어서 450개까지 채운다.
+            #    청크 폭이 90캔들(MTR 100개 상한 이하)이라 100개 경계마다 시간 구멍이 생기지 않는다.
             bf_to = cached_c.get("bf_to") if cached_c else None
             bf_ts = cached_c.get("bf_ts", 0) if cached_c else 0
             can_try = (cached_c is None) or (now_ts - bf_ts >= 5.0)
-            if bf_to is not None and now_ms - bf_to > 10 * step_ms:
+            if bf_to is not None and now_ms - bf_to > max_lookback_ms:
                 can_try = False  # 이보다 더 과거는 찾지 않는다
             if can_try:
                 if bf_to is None:
@@ -1890,7 +1947,7 @@ def _quote_payload(sym="US100", tf="5m"):
                         if _time_left() <= 0.25 + 0.5:
                             break
                         time.sleep(0.25)  # 백필 스텝 간 대기
-                    chunk_from = bf_to - step_ms
+                    chunk_from = bf_to - chunk_ms
                     chunk_map = _get_candles(chunk_from, bf_to, backoff_retry=True)
                     if chunk_map is None:
                         break  # 429/오류 → 진행 상황만 저장하고 다음 요청에서 이어간다
@@ -1899,7 +1956,8 @@ def _quote_payload(sym="US100", tf="5m"):
                         bf_to = chunk_from - 1
                         continue
                     all_map.update(chunk_map)
-                    bf_to = min(chunk_from, min(chunk_map)) - 1
+                    # 받은 캔들 중 가장 오래된 캔들 바로 앞(과거)부터 이어서 채운다 → 1캔들도 건너뛰지 않고, 커서는 반드시 줄어든다
+                    bf_to = min(bf_to - 1, min(chunk_map) - 1)
                 ts_sorted = sorted(all_map)[-target_count:]
                 if ts_sorted and len(ts_sorted) >= cached_count:
                     # 진행 상황 저장. 기존 캐시보다 적어지면 절대 덮어쓰지 않는다.
