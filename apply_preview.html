@@ -97,27 +97,6 @@
     font-size: 13.5px; line-height: 1.6; color: #b9c2d0;
     margin-top: 10px;
   }
-  .stats {
-    position: relative; z-index: 1;
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
-    margin-top: 16px;
-  }
-  .stat {
-    background: rgba(8, 10, 16, 0.72);
-    border: 1px solid rgba(212, 175, 55, 0.28);
-    border-radius: 14px;
-    padding: 11px 5px 10px;
-    text-align: center;
-  }
-  .stat-num {
-    min-height: 26px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 22px; font-weight: 900; color: var(--gold-strong);
-    letter-spacing: -0.02em; line-height: 1.1;
-  }
-  .stat-num.sm { font-size: 14.5px; letter-spacing: -0.04em; }
-  .stat-label { font-size: 12px; font-weight: 700; color: #c7d0de; margin-top: 4px; }
-
   .cta-wrap { position: relative; z-index: 1; margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
   .cta {
     display: block; width: 100%;
@@ -814,11 +793,6 @@
     .collab-sub { font-size: 12px; letter-spacing: 0.12em; }
     .headline { font-size: 40px; margin-top: 24px; }
     .hero-desc { font-size: 15.5px; margin-top: 12px; max-width: 680px; }
-    .stats { gap: 12px; margin-top: 24px; }
-    .stat { padding: 15px 10px 14px; border-radius: 16px; }
-    .stat-num { font-size: 30px; min-height: 34px; }
-    .stat-num.sm { font-size: 20px; }
-    .stat-label { font-size: 14px; margin-top: 6px; }
     .cta-wrap { flex-direction: row; align-items: center; justify-content: flex-start; gap: 16px; margin-top: 24px; }
     .cta { width: auto; padding: 16px 34px; font-size: 17px; }
     .cta-sub { text-align: left; font-size: 13px; }
@@ -928,11 +902,6 @@ body{padding-bottom:calc(36px + env(safe-area-inset-bottom));}
     </div>
     <h1 class="headline">신호·차트·1:1 안내를 한 화면에,<br><span class="hl">GSI 실시간 매매 도우미</span></h1>
     <p class="hero-desc">해외선물·국내주식·코인 신호와 차트 기준선, 담당 매니저 1:1 안내를 앱 설치 없이 접속 링크 하나로 확인하세요.</p>
-    <div class="stats">
-      <div class="stat"><div class="stat-num">3일</div><div class="stat-label">무료 체험</div></div>
-      <div class="stat"><div class="stat-num">1:1</div><div class="stat-label">담당 배정</div></div>
-      <div class="stat"><div class="stat-num sm">PC·모바일</div><div class="stat-label">지원</div></div>
-    </div>
     <div class="cta-wrap">
       <a class="cta" href="#apply-form">무료 체험 신청하기</a>
       <div class="cta-sub">3일 무료 체험 · 설치 불필요 · 전담 매니저 1:1 안내</div>
@@ -952,12 +921,12 @@ body{padding-bottom:calc(36px + env(safe-area-inset-bottom));}
         <div class="lc-num num-long">43,000<span class="lc-unit">+</span></div>
       </div>
       <div class="live-card">
-        <div class="lc-label">평일 자동 알림</div>
-        <div class="lc-num">일 5<span class="lc-unit">회</span></div>
+        <div class="lc-label">트레이딩뷰 결제 없이 무료</div>
+        <div class="lc-num">0<span class="lc-unit">원</span></div>
       </div>
       <div class="live-card">
-        <div class="lc-label">전담 1:1 배정</div>
-        <div class="lc-num">3일 <span class="lc-unit">무료</span></div>
+        <div class="lc-label">평일 자동 알림</div>
+        <div class="lc-num">일 5<span class="lc-unit">회</span></div>
       </div>
     </div>
     <div class="ticker" aria-label="GSI Pro-Desk 감시 항목">
