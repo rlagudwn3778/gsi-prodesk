@@ -7859,11 +7859,13 @@ def _events_telegram_send(chat_id, text):
 
 
 def _events_apply_notify_text(actor, ev, now_kst):
-    name = str(actor.get("memberName") or "회원").strip()
+    name = str(actor.get("memberName") or "").strip()
     uid = str(actor.get("uid") or actor.get("memberId") or "").strip()
+    # 성함이 비어 있는 구형 고객은 uid 를 이름으로 쓰고, 이름==uid 면 중복 표기하지 않는다
+    who = f"{name}({uid})" if (name and uid and name != uid) else (name or uid or "회원")
     when = now_kst.strftime("%Y-%m-%d %H:%M")
     return (
-        f"🎁 [이벤트 신청] {name}({uid})님이 '{ev.get('title')}'에 참여 신청했습니다!\n"
+        f"🎁 [이벤트 신청] {who}님이 '{ev.get('title')}'에 참여 신청했습니다!\n"
         f"· 시각: {when} KST\n"
         f"· 진행: {ev.get('period') or '-'}"
     )
@@ -7897,7 +7899,8 @@ def _events_actor_from_auth(auth):
         }
     if role == "customer":
         uid = str(auth.get("uid") or "").strip()
-        name = str(auth.get("displayName") or "").strip() or "회원"
+        # 성함(display_name)이 비어 있는 구형 고객은 uid 를 표시 이름으로 쓴다
+        name = str(auth.get("displayName") or "").strip() or uid or "회원"
         return {
             "memberId": uid, "memberName": name, "role": "customer",
             "isMaster": False, "isCustomer": True, "staffId": "", "uid": uid,
