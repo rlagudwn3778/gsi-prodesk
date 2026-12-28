@@ -36,6 +36,7 @@
 
   /* 시안 미리보기 고지 (라이브 반영 시 제거) */
   .preview-note {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
     text-align: center;
     font-size: 11px;
     font-weight: 600;
@@ -44,8 +45,9 @@
     background: rgba(212, 175, 55, 0.08);
     border-bottom: 1px solid rgba(212, 175, 55, 0.18);
     padding: 7px 10px;
-    line-height: 1.3;
+    line-height: 1.35;
   }
+  .preview-note .pn-demo { color: #ecd27c; font-weight: 800; }
 
   .wrap { max-width: 560px; margin: 0 auto; padding: 14px 14px 0; display: flex; flex-direction: column; gap: 14px; }
 
@@ -127,8 +129,81 @@
     background: linear-gradient(135deg, #f5d36c, #c7961e);
     color: #090b10;
     box-shadow: 0 10px 26px rgba(212,175,55,0.28);
+    transition: transform 0.12s ease;
   }
+  .cta:active { transform: scale(0.985); }
   .cta-sub { text-align: center; font-size: 12px; color: var(--muted); line-height: 1.45; }
+
+  /* ===== 블록 1.5 · LIVE 실시간 현황 바 ===== */
+  .livebar {
+    position: relative;
+    background: linear-gradient(160deg, rgba(16,22,32,0.96), rgba(9,12,19,0.98));
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 20px;
+    padding: 13px 11px 11px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+    display: flex; flex-direction: column; gap: 10px;
+    overflow: hidden;
+  }
+  .livebar::before {
+    content: ''; position: absolute; left: 0; right: 0; top: 0; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(34,197,94,0.6), transparent);
+  }
+  .live-head { display: flex; align-items: center; gap: 8px; padding: 0 3px; }
+  .live-pill {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 900; letter-spacing: 0.08em; line-height: 1;
+    color: #4ade80;
+    background: rgba(34,197,94,0.10); border: 1px solid rgba(34,197,94,0.38);
+    border-radius: 999px; padding: 4px 9px 4px 8px;
+    flex-shrink: 0;
+  }
+  .live-dot { position: relative; width: 7px; height: 7px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 8px rgba(34,197,94,0.9); }
+  .live-dot::after {
+    content: ''; position: absolute; inset: -3px; border-radius: 50%;
+    border: 1.5px solid rgba(34,197,94,0.65);
+    animation: livePulse 1.9s ease-out infinite;
+  }
+  @keyframes livePulse { 0% { transform: scale(0.55); opacity: 0.95; } 100% { transform: scale(2.4); opacity: 0; } }
+  .live-title { font-size: 13px; font-weight: 800; color: #e8edf5; letter-spacing: -0.01em; }
+  .live-sub { margin-left: auto; font-size: 10.5px; font-weight: 600; color: #8b95a7; white-space: nowrap; }
+  .live-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .live-card {
+    position: relative;
+    background: rgba(8,10,16,0.78);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+    padding: 11px 3px 10px;
+    text-align: center;
+    overflow: hidden;
+    transition: border-color 0.35s ease, box-shadow 0.35s ease, background 0.35s ease;
+  }
+  .live-card .lc-label { font-size: 11px; font-weight: 700; color: #aab4c4; letter-spacing: -0.03em; white-space: nowrap; }
+  .live-card .lc-num {
+    margin-top: 4px;
+    display: flex; align-items: baseline; justify-content: center; gap: 2px;
+    font-size: 23px; font-weight: 900; color: var(--gold-strong); letter-spacing: -0.02em; line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+  }
+  .live-card .lc-unit { font-size: 10.5px; font-weight: 700; color: #b8a15a; }
+  .live-card.flash {
+    border-color: rgba(34,197,94,0.55);
+    background: rgba(10,22,18,0.85);
+    box-shadow: 0 0 0 1px rgba(34,197,94,0.18), 0 0 20px rgba(34,197,94,0.16);
+  }
+  .lc-delta {
+    position: absolute; right: 7px; top: 6px;
+    font-size: 10px; font-weight: 900; color: #4ade80;
+    opacity: 0; pointer-events: none;
+  }
+  .lc-delta.minus { color: #94a3b8; }
+  .lc-delta.pop { animation: deltaPop 1.5s ease forwards; }
+  @keyframes deltaPop {
+    0% { opacity: 0; transform: translateY(6px) scale(0.8); }
+    18% { opacity: 1; transform: translateY(0) scale(1); }
+    70% { opacity: 1; transform: translateY(-2px); }
+    100% { opacity: 0; transform: translateY(-9px); }
+  }
 
   /* ===== 공통 섹션 ===== */
   .section {
@@ -211,21 +286,78 @@
 
   .benefit-note { font-size: 11.5px; line-height: 1.55; color: var(--muted); }
 
-  /* ===== 블록 3 · GSI Pro-Desk 실제 화면 미리보기 ===== */
+  /* ===== 블록 3 · GSI Pro-Desk 멀티뷰 (3탭) ===== */
+  .tabs {
+    position: relative;
+    display: grid; grid-template-columns: repeat(3, 1fr);
+    background: rgba(8, 10, 16, 0.82);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 4px;
+  }
+  .tab-ind {
+    position: absolute; top: 4px; bottom: 4px; left: 0; width: 0;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #f5d36c, #c7961e);
+    box-shadow: 0 6px 16px rgba(212,175,55,0.28);
+    transition: transform 0.28s cubic-bezier(0.3, 0.8, 0.3, 1), width 0.28s cubic-bezier(0.3, 0.8, 0.3, 1);
+    will-change: transform, width;
+    pointer-events: none;
+  }
+  .tab-btn {
+    position: relative; z-index: 1;
+    appearance: none; -webkit-appearance: none;
+    border: none; background: none; cursor: pointer;
+    min-height: 44px; padding: 6px 2px;
+    font-family: inherit;
+    font-size: clamp(11px, 3.05vw, 13px); font-weight: 800; letter-spacing: -0.04em;
+    color: #aeb8c8; white-space: nowrap;
+    border-radius: 10px;
+    transition: color 0.22s ease, transform 0.1s ease;
+  }
+  .tab-btn:active { transform: scale(0.96); }
+  .tab-btn.active { color: #0a0c12; }
+
+  .tab-panels { position: relative; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; animation: panelIn 0.3s cubic-bezier(0.22, 0.8, 0.3, 1); }
+  @keyframes panelIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+  }
+
   .desk-grid { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .phone-wrap { display: flex; flex-direction: column; align-items: center; width: 100%; }
   .phone {
-    width: 244px;
-    padding: 8px;
-    border-radius: 34px;
-    background: linear-gradient(160deg, #1b2130, #0a0d14);
-    border: 1.5px solid rgba(212,175,55,0.42);
-    box-shadow: 0 18px 40px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.04) inset, 0 0 30px rgba(212,175,55,0.12);
+    position: relative;
+    width: min(100%, 312px);
+    padding: 9px;
+    border-radius: 46px;
+    background: linear-gradient(150deg, #4a5163 0%, #1b202b 22%, #0a0d13 55%, #232936 100%);
+    box-shadow: 0 28px 60px rgba(0,0,0,0.62), inset 0 0 0 1.5px rgba(255,255,255,0.14), 0 0 0 1px rgba(0,0,0,0.9), 0 0 46px rgba(212,175,55,0.14);
+    flex-shrink: 0;
   }
-  .phone img {
-    display: block; width: 100%; height: auto;
-    border-radius: 26px;
+  .ph-btn { position: absolute; width: 3px; border-radius: 2px; background: linear-gradient(180deg, #4a5263, #171c26); }
+  .ph-b1 { left: -3px; top: 104px; height: 28px; }
+  .ph-b2 { left: -3px; top: 146px; height: 54px; }
+  .ph-b3 { left: -3px; top: 210px; height: 54px; }
+  .ph-pw { right: -3px; top: 150px; height: 82px; }
+  .phone .screen {
+    position: relative;
+    border-radius: 37px;
+    overflow: hidden;
     background: #07090d;
+    border: 1px solid rgba(255,255,255,0.06);
+    aspect-ratio: 390 / 844;
+    display: flex; flex-direction: column;
   }
+  .phone .screen::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 3;
+    background: linear-gradient(115deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0) 26%);
+  }
+  .phone .screen > img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+  .phone-cap { margin-top: 9px; font-size: 11px; color: #8b95a7; text-align: center; line-height: 1.4; }
+
   .points { list-style: none; width: 100%; display: flex; flex-direction: column; gap: 9px; }
   .point {
     display: flex; align-items: flex-start; gap: 10px;
@@ -238,13 +370,134 @@
     width: 34px; height: 34px; border-radius: 10px;
     background: rgba(212,175,55,0.12);
     border: 1px solid rgba(212,175,55,0.26);
+    color: var(--gold-strong);
     display: flex; align-items: center; justify-content: center;
-    font-size: 16px; flex-shrink: 0;
+    flex-shrink: 0;
   }
-  .pt-t { font-size: 14.5px; font-weight: 800; color: #f0f3f8; line-height: 1.35; }
+  .ico { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .pt-t { font-size: 14px; font-weight: 800; color: #f0f3f8; line-height: 1.35; }
   .pt-d { font-size: 12.5px; line-height: 1.5; color: #a3adbd; margin-top: 2px; }
 
-  /* ===== 블록 4 · 이용/상담 사례 3줄 ===== */
+  /* 탭 2 · 국내주식 09:05 목업 */
+  .kr-screen {
+    padding: 14px 12px 12px; gap: 10px;
+    background:
+      radial-gradient(260px 180px at 85% -8%, rgba(212,175,55,0.16), transparent 70%),
+      linear-gradient(180deg, #0c1018, #07090d);
+  }
+  .kr-appbar { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .kr-logo { font-size: 11.5px; font-weight: 900; letter-spacing: 0.05em; color: var(--gold-strong); }
+  .kr-pill {
+    font-size: 9.5px; font-weight: 800; color: #0a0c12;
+    background: linear-gradient(135deg, #f5d36c, #c7961e);
+    padding: 3px 7px; border-radius: 999px; white-space: nowrap;
+  }
+  .kr-head { display: flex; flex-direction: column; gap: 3px; margin-top: 2px; }
+  .kr-kicker { font-size: 10px; font-weight: 800; letter-spacing: 0.05em; color: var(--gold-strong); }
+  .kr-title { font-size: 16px; font-weight: 900; letter-spacing: -0.03em; color: #f3f6fb; line-height: 1.25; }
+  .kr-date { font-size: 10px; color: #8b95a7; }
+  .kr-list { display: flex; flex-direction: column; gap: 7px; margin-top: 2px; }
+  .kr-row {
+    display: flex; align-items: center; gap: 8px;
+    background: rgba(22,27,40,0.9); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 13px; padding: 10px 9px;
+  }
+  .kr-rank {
+    width: 23px; height: 23px; border-radius: 8px;
+    background: rgba(212,175,55,0.14); border: 1px solid rgba(212,175,55,0.3);
+    color: var(--gold-strong); font-size: 11px; font-weight: 900;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .kr-info { flex: 1; min-width: 0; }
+  .kr-name { font-size: 13px; font-weight: 800; color: #eef2f8; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kr-code { font-size: 9px; font-weight: 600; color: #7d8798; margin-left: 3px; }
+  .kr-meta { font-size: 9.5px; color: #8b95a7; margin-top: 2px; line-height: 1.45; }
+  .kr-pct { font-size: 14px; font-weight: 900; color: #f87171; letter-spacing: -0.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .kr-pct small { display: block; font-size: 9px; font-weight: 700; color: #8b95a7; text-align: right; margin-top: 1px; }
+  .kr-filter {
+    margin-top: 6px;
+    background: rgba(22,27,40,0.72);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 13px;
+    padding: 9px 10px 10px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .kr-filter-t { font-size: 9.5px; font-weight: 800; color: #8b95a7; letter-spacing: 0.04em; }
+  .kr-filter-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .kr-filter-chips span {
+    font-size: 9.5px; font-weight: 700; color: #e9d98f;
+    background: rgba(212,175,55,0.10);
+    border: 1px solid rgba(212,175,55,0.24);
+    border-radius: 999px; padding: 4px 7px; white-space: nowrap;
+  }
+  .kr-bars {
+    background: rgba(22,27,40,0.72);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 13px;
+    padding: 9px 10px 10px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .kr-bars-t { font-size: 9.5px; font-weight: 800; color: #8b95a7; letter-spacing: 0.04em; }
+  .kr-bar-row { display: flex; align-items: center; gap: 7px; }
+  .kr-bar-name { width: 24px; font-size: 9px; font-weight: 800; color: #c7d0de; white-space: nowrap; }
+  .kr-bar-track { flex: 1; height: 7px; border-radius: 99px; background: rgba(255,255,255,0.07); overflow: hidden; }
+  .kr-bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #f5d36c, #c7961e); }
+  .kr-bar-val { width: 34px; text-align: right; font-size: 9px; font-weight: 700; color: #e9d98f; white-space: nowrap; }
+  .kr-note {
+    margin-top: auto; padding-top: 9px;
+    border-top: 1px dashed rgba(255,255,255,0.1);
+    font-size: 9px; color: #6b7688; text-align: center; line-height: 1.5;
+  }
+
+  /* 탭 3 · 잠금화면 알림 목업 */
+  .lock-screen {
+    padding: 24px 11px 12px; gap: 10px;
+    background:
+      radial-gradient(240px 220px at 15% 0%, rgba(212,175,55,0.26), transparent 65%),
+      radial-gradient(260px 240px at 105% 30%, rgba(56,90,160,0.38), transparent 70%),
+      linear-gradient(180deg, #121825 0%, #0a0e16 55%, #07090d 100%);
+  }
+  .lock-clock { text-align: center; margin-bottom: 4px; }
+  .lock-date { font-size: 11.5px; font-weight: 700; color: #d6dce6; letter-spacing: 0.01em; }
+  .lock-time { font-size: 50px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.08; color: #fff; font-variant-numeric: tabular-nums; }
+  .lock-notis { display: flex; flex-direction: column; gap: 7px; margin-top: auto; }
+  .noti {
+    background: rgba(30,36,50,0.8);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 15px; padding: 9px 10px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.35);
+    animation: notiIn 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  }
+  .noti:nth-child(2) { animation-delay: 0.07s; }
+  .noti:nth-child(3) { animation-delay: 0.14s; }
+  @keyframes notiIn {
+    from { opacity: 0; transform: translateY(-6px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+  .noti-head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+  .noti-ico {
+    width: 18px; height: 18px; border-radius: 5px; flex-shrink: 0;
+    background: linear-gradient(135deg, #f5d36c, #b88918);
+    color: #090b10; font-size: 10px; font-weight: 900;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .noti-app { font-size: 9.5px; font-weight: 800; color: #c9d2df; letter-spacing: 0.02em; }
+  .noti-time { margin-left: auto; font-size: 9.5px; font-weight: 700; color: #9aa5b5; white-space: nowrap; }
+  .noti-title { font-size: 12.5px; font-weight: 800; color: #fff; line-height: 1.3; }
+  .noti-body { font-size: 10px; line-height: 1.48; color: #c2cbd9; margin-top: 2px; }
+  .noti.hot {
+    border-color: rgba(245,211,108,0.48);
+    background: rgba(46,41,26,0.76);
+  }
+  .noti.hot .noti-title { color: #ffe38f; }
+  .lock-bottom {
+    margin-top: auto; text-align: center;
+    font-size: 9px; color: #7f8a9b; letter-spacing: 0.04em;
+    padding-bottom: 4px;
+  }
+  .lock-bar { width: 72px; height: 4px; border-radius: 99px; background: rgba(255,255,255,0.45); margin: 0 auto 5px; }
+
+  /* ===== 블록 4 · 이용/상담 사례 3개 ===== */
   .honest-tag {
     display: inline-block;
     margin-top: 8px;
@@ -255,20 +508,46 @@
     border-radius: 8px;
     padding: 4px 8px;
   }
-  .review-grid { display: flex; flex-direction: column; gap: 9px; }
-  .review {
+  .review-grid { display: flex; flex-direction: column; gap: 10px; }
+  .review-card {
     position: relative;
-    background: var(--panel-2);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 13px 14px 13px 34px;
+    background: linear-gradient(165deg, rgba(24,30,44,0.92), rgba(14,18,27,0.94));
+    border: 1px solid rgba(255,255,255,0.09);
+    border-radius: 16px;
+    padding: 14px 14px 12px;
+    display: flex; flex-direction: column; gap: 10px;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.3);
+    overflow: hidden;
   }
-  .review .q {
-    position: absolute; left: 11px; top: 8px;
-    font-size: 26px; font-weight: 900; color: rgba(245,211,108,0.6); line-height: 1;
-    font-family: Georgia, serif;
+  .review-card::before {
+    content: '\201C';
+    position: absolute; right: 14px; top: 4px;
+    font-family: Georgia, serif; font-size: 46px; line-height: 1;
+    color: rgba(245,211,108,0.13); pointer-events: none;
   }
-  .review p { font-size: 14px; line-height: 1.55; color: #e2e8f1; font-weight: 600; }
+  .rv-top { display: flex; align-items: center; gap: 10px; position: relative; z-index: 1; }
+  .rv-avatar {
+    width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 900; color: #0a0c12;
+    background: linear-gradient(135deg, #f5d36c, #c7961e);
+    box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.25), 0 4px 12px rgba(212,175,55,0.22);
+  }
+  .rv-avatar.v2 { background: linear-gradient(135deg, #b6c6e2, #6c86b0); }
+  .rv-avatar.v3 { background: linear-gradient(135deg, #86e2b6, #2f9e73); }
+  .rv-id { flex: 1; min-width: 0; }
+  .rv-name { font-size: 13px; font-weight: 800; color: #f0f3f8; line-height: 1.35; letter-spacing: -0.02em; }
+  .rv-badge {
+    flex-shrink: 0;
+    font-size: 10px; font-weight: 800; line-height: 1;
+    color: var(--gold-strong); background: rgba(212,175,55,0.12);
+    border: 1px solid rgba(212,175,55,0.32);
+    padding: 5px 7px; border-radius: 999px; white-space: nowrap;
+  }
+  .rv-quote { position: relative; z-index: 1; font-size: 13.5px; line-height: 1.62; color: #e4e9f1; font-weight: 600; letter-spacing: -0.01em; }
+  .rv-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px dashed rgba(255,255,255,0.09); }
+  .rv-stars { font-size: 11px; letter-spacing: 1.5px; color: var(--gold-strong); white-space: nowrap; }
+  .rv-time { font-size: 10.5px; color: #7f8a9b; white-space: nowrap; }
 
   /* ===== 블록 5 · 신청 폼 (기존 /apply 4문항 그대로) ===== */
   .apply-sec { display: flex; flex-direction: column; gap: 12px; }
@@ -319,6 +598,8 @@
     border: 1px solid var(--border);
     border-radius: 12px;
     padding: 12px 10px;
+    min-height: 44px;
+    display: flex; align-items: center; justify-content: center;
     font-size: 13px; font-weight: 600; color: #c7d0de;
     text-align: center;
     cursor: pointer;
@@ -326,6 +607,7 @@
     user-select: none;
   }
   .chip:hover { border-color: rgba(212,175,55,0.45); }
+  .chip:active { transform: scale(0.98); }
   .chip.active {
     background: linear-gradient(135deg, rgba(212,175,55,0.22), rgba(212,175,55,0.08));
     border-color: var(--gold-strong);
@@ -361,6 +643,7 @@
   .agree-row {
     display: flex; align-items: center; gap: 10px; cursor: pointer;
     font-size: 13.5px; font-weight: 700; color: var(--text);
+    min-height: 32px;
   }
   .agree-row input[type="checkbox"] {
     width: 19px; height: 19px; accent-color: var(--gold); cursor: pointer; flex-shrink: 0;
@@ -442,10 +725,15 @@
     overflow: hidden;
   }
 
-  /* ===== 데스크톱 (1280px) ===== */
+  @media (prefers-reduced-motion: reduce) {
+    .live-dot::after, .lc-delta.pop, .tab-panel.active, .noti { animation: none !important; }
+    .tab-ind { transition: none; }
+  }
+
+  /* ===== 데스크톱 (860px+) ===== */
   @media (min-width: 860px) {
     body { padding-bottom: 56px; }
-    .preview-note { font-size: 12px; padding: 8px; }
+    .preview-note { flex-direction: row; justify-content: center; gap: 14px; font-size: 12px; padding: 8px; }
     .wrap { max-width: 980px; padding: 22px 24px 0; gap: 20px; }
     .hero { padding: 38px 44px 34px; border-radius: 26px; }
     .hero::after { width: 260px; height: 260px; top: -80px; right: -80px; }
@@ -463,6 +751,18 @@
     .cta { width: auto; padding: 16px 34px; font-size: 17px; }
     .cta-sub { text-align: left; font-size: 13px; }
 
+    .livebar { padding: 18px 22px 18px; border-radius: 24px; gap: 14px; }
+    .live-head { padding: 0 2px; }
+    .live-pill { font-size: 12px; padding: 5px 11px 5px 10px; }
+    .live-title { font-size: 15px; }
+    .live-sub { font-size: 12px; }
+    .live-grid { gap: 12px; }
+    .live-card { padding: 16px 8px 14px; border-radius: 16px; }
+    .live-card .lc-label { font-size: 13.5px; }
+    .live-card .lc-num { font-size: 34px; margin-top: 6px; }
+    .live-card .lc-unit { font-size: 13px; }
+    .lc-delta { font-size: 12px; right: 12px; top: 10px; }
+
     .section { padding: 26px 30px; border-radius: 24px; gap: 18px; }
     .sec-title { font-size: 26px; }
     .sec-sub { font-size: 14.5px; margin-top: 8px; }
@@ -478,19 +778,35 @@
     .benefit.featured .b-main strong { font-size: 42px; }
     .benefit-note { font-size: 12.5px; }
 
-    .desk-grid { display: grid; grid-template-columns: 300px 1fr; gap: 34px; align-items: center; }
-    .phone { width: 300px; padding: 9px; border-radius: 40px; }
-    .phone img { border-radius: 31px; }
+    .tabs { border-radius: 16px; padding: 5px; max-width: 640px; width: 100%; margin: 0 auto; }
+    .tab-ind { top: 5px; bottom: 5px; border-radius: 12px; }
+    .tab-btn { font-size: 14.5px; min-height: 50px; padding: 8px 6px; }
+    .desk-grid { display: grid; grid-template-columns: 350px 1fr; gap: 40px; align-items: center; }
+    .phone { width: 350px; padding: 11px; border-radius: 54px; }
+    .phone .screen { border-radius: 43px; }
+    .phone-cap { font-size: 12px; margin-top: 10px; }
+    .ph-b1 { top: 116px; } .ph-b2 { top: 162px; } .ph-b3 { top: 232px; } .ph-pw { top: 170px; }
     .points { gap: 12px; }
     .point { padding: 14px 16px; gap: 12px; border-radius: 16px; }
-    .pt-ico { width: 40px; height: 40px; border-radius: 12px; font-size: 19px; }
+    .pt-ico { width: 40px; height: 40px; border-radius: 12px; }
+    .ico { width: 20px; height: 20px; }
     .pt-t { font-size: 17px; }
     .pt-d { font-size: 14px; margin-top: 3px; }
 
+    .kr-title { font-size: 18px; }
+    .kr-name { font-size: 14.5px; }
+    .kr-pct { font-size: 16px; }
+    .kr-meta { font-size: 10.5px; }
+    .lock-time { font-size: 56px; }
+    .noti-title { font-size: 14px; }
+    .noti-body { font-size: 11px; }
+
     .honest-tag { font-size: 12px; }
-    .review-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
-    .review { padding: 16px 16px 16px 38px; border-radius: 16px; }
-    .review p { font-size: 15px; }
+    .review-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .review-card { padding: 18px 18px 15px; border-radius: 18px; gap: 12px; }
+    .rv-name { font-size: 14px; }
+    .rv-quote { font-size: 14.5px; }
+    .rv-time { font-size: 11.5px; }
 
     .apply-sec { width: 100%; max-width: 600px; margin: 0 auto; gap: 14px; }
     .steps { gap: 5px; }
@@ -503,7 +819,25 @@ body{padding-bottom:calc(36px + env(safe-area-inset-bottom));}
 </style>
 </head>
 <body>
-<div class="preview-note">시안 미리보기 · 실제 /apply 페이지에는 아직 반영되지 않음</div>
+
+<!-- 인라인 아이콘 스프라이트 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M3 17l5-5 4 3 5-7 4 4"/><path d="M3 21h18"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 16v-5a6 6 0 1 0-12 0v5l-2 2h16l-2-2z"/><path d="M10 21a2 2 0 0 0 4 0"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 7v6l-4 2v-8L4 5z"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><path d="M3 18h18M6 18a6 6 0 0 1 12 0"/><path d="M12 5v3M5.6 9.6l2 2M18.4 9.6l-2 2"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/></symbol>
+  </defs>
+</svg>
+
+<div class="preview-note">
+  <span>시안 미리보기 · 실제 /apply 페이지에는 아직 반영되지 않음</span>
+  <span class="pn-demo">※ 시안 데모 수치 — 정식 오픈 시 실제 DB 연동</span>
+</div>
 
 <div class="wrap">
 
@@ -528,6 +862,32 @@ body{padding-bottom:calc(36px + env(safe-area-inset-bottom));}
       <div class="cta-sub">3일 무료 체험 · 설치 불필요 · 전담 매니저 1:1 안내</div>
     </div>
   </header>
+
+  <!-- ===== 블록 1.5 · LIVE 실시간 현황 (시안 데모 수치) ===== -->
+  <section class="livebar" aria-label="실시간 현황">
+    <div class="live-head">
+      <span class="live-pill"><span class="live-dot" aria-hidden="true"></span>LIVE</span>
+      <span class="live-title">실시간 현황</span>
+      <span class="live-sub">실시간 업데이트 중</span>
+    </div>
+    <div class="live-grid">
+      <div class="live-card" id="cardToday">
+        <span class="lc-delta" id="deltaToday">+1</span>
+        <div class="lc-label">오늘 체험 신청</div>
+        <div class="lc-num"><span id="numToday">0</span><span class="lc-unit">명</span></div>
+      </div>
+      <div class="live-card" id="cardWaiting">
+        <span class="lc-delta" id="deltaWaiting">+1</span>
+        <div class="lc-label">현재 배정 대기</div>
+        <div class="lc-num"><span id="numWaiting">0</span><span class="lc-unit">명</span></div>
+      </div>
+      <div class="live-card" id="cardTotal">
+        <span class="lc-delta" id="deltaTotal">+1</span>
+        <div class="lc-label">누적 이용자</div>
+        <div class="lc-num"><span id="numTotal">0</span><span class="lc-unit">명</span></div>
+      </div>
+    </div>
+  </section>
 
   <!-- ===== 블록 2 · 신규 첫 입금 혜택 앵커 ===== -->
   <section class="section benefits">
@@ -565,53 +925,275 @@ body{padding-bottom:calc(36px + env(safe-area-inset-bottom));}
     <p class="benefit-note">※ 실제 적용 가능 혜택은 상담 후 담당 매니저가 안내드립니다 · 크레딧 자체 출금 불가</p>
   </section>
 
-  <!-- ===== 블록 3 · GSI Pro-Desk 실제 화면 미리보기 ===== -->
+  <!-- ===== 블록 3 · GSI Pro-Desk 멀티뷰(3탭) ===== -->
   <section class="section desk">
     <div class="sec-head">
       <span class="sec-kicker">실제 화면</span>
       <h2 class="sec-title">GSI Pro-Desk 미리보기</h2>
-      <p class="sec-sub">설치 없이 PC·모바일에서 바로 여는 실시간 차트 화면입니다.</p>
+      <p class="sec-sub">설치 없이 PC·모바일에서 바로 여는 실시간 화면입니다. 탭을 눌러 차트·09:05·알림을 바꿔 보세요.</p>
     </div>
-    <div class="desk-grid">
-      <div class="phone">
-        <img src="/apply-preview/prodesk_chart_mobile.png" alt="GSI Pro-Desk 실시간 차트 화면 (US100 5분, 기준선 ON)">
+
+    <div class="tabs" role="tablist" aria-label="GSI Pro-Desk 화면 선택">
+      <span class="tab-ind" id="tabInd" aria-hidden="true"></span>
+      <button type="button" class="tab-btn active" role="tab" id="tabChart" aria-selected="true" aria-controls="panelChart" data-tab="chart">해외선물 · 차트</button>
+      <button type="button" class="tab-btn" role="tab" id="tabKr" aria-selected="false" aria-controls="panelKr" data-tab="kr">국내주식 · 09:05</button>
+      <button type="button" class="tab-btn" role="tab" id="tabAlert" aria-selected="false" aria-controls="panelAlert" data-tab="alert">실시간 알림</button>
+    </div>
+
+    <div class="tab-panels">
+      <!-- 탭 1 · 해외선물 차트 -->
+      <div class="tab-panel active" id="panelChart" role="tabpanel" aria-labelledby="tabChart" data-panel="chart">
+        <div class="desk-grid">
+          <div class="phone-wrap">
+            <div class="phone">
+              <span class="ph-btn ph-b1"></span><span class="ph-btn ph-b2"></span><span class="ph-btn ph-b3"></span><span class="ph-btn ph-pw"></span>
+              <div class="screen">
+                <img src="/apply-preview/prodesk_chart_mobile.png" alt="GSI Pro-Desk 실시간 차트 화면 (US100 5분, 기준선 ON)">
+              </div>
+            </div>
+            <div class="phone-cap">실제 GSI Pro-Desk 화면 · US100 5분봉 · 기준선 ON</div>
+          </div>
+          <ul class="points">
+            <li class="point">
+              <span class="pt-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-target"/></svg></span>
+              <div>
+                <div class="pt-t">진입·익절·손절 한눈에</div>
+                <div class="pt-d">차트 위에 진입가·익절가·손절가 기준선을 자동으로 그려 줍니다.</div>
+              </div>
+            </li>
+            <li class="point">
+              <span class="pt-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chart"/></svg></span>
+              <div>
+                <div class="pt-t">실시간 이평선(120/240)·볼린저</div>
+                <div class="pt-d">추세는 이평선으로, 과열·과냉은 볼린저밴드로 한 화면에서 확인합니다.</div>
+              </div>
+            </li>
+            <li class="point">
+              <span class="pt-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bell"/></svg></span>
+              <div>
+                <div class="pt-t">자동 푸시 알림</div>
+                <div class="pt-d">기준선에 닿으면 앱 알림으로 바로 알려 드립니다.</div>
+              </div>
+            </li>
+          </ul>
+        </div>
       </div>
-      <ul class="points">
-        <li class="point">
-          <span class="pt-ico">🎯</span>
-          <div>
-            <div class="pt-t">09:05 기준가·손절선</div>
-            <div class="pt-d">시가 기준 익절·손절 라인을 차트에 바로 표시</div>
+
+      <!-- 탭 2 · 국내주식 09:05 -->
+      <div class="tab-panel" id="panelKr" role="tabpanel" aria-labelledby="tabKr" data-panel="kr">
+        <div class="desk-grid">
+          <div class="phone-wrap">
+            <div class="phone">
+              <span class="ph-btn ph-b1"></span><span class="ph-btn ph-b2"></span><span class="ph-btn ph-b3"></span><span class="ph-btn ph-pw"></span>
+              <div class="screen kr-screen">
+                <div class="kr-appbar">
+                  <span class="kr-logo">GSI Pro-Desk</span>
+                  <span class="kr-pill">09:05 포착</span>
+                </div>
+                <div class="kr-head">
+                  <div class="kr-kicker">국내주식 · 09:05</div>
+                  <div class="kr-title">오늘의 저변동 안정형 TOP 3</div>
+                  <div class="kr-date">2026.12.28 (월) 09:05 기준</div>
+                </div>
+                <div class="kr-list">
+                  <div class="kr-row">
+                    <div class="kr-rank">1</div>
+                    <div class="kr-info">
+                      <div class="kr-name">셀트리온<span class="kr-code">068270</span></div>
+                      <div class="kr-meta">변동폭 6.67% · 대금 951억</div>
+                    </div>
+                    <div class="kr-pct">+5.42%<small>상승</small></div>
+                  </div>
+                  <div class="kr-row">
+                    <div class="kr-rank">2</div>
+                    <div class="kr-info">
+                      <div class="kr-name">삼성바이오로직스<span class="kr-code">207940</span></div>
+                      <div class="kr-meta">변동폭 5.01% · 대금 421억</div>
+                    </div>
+                    <div class="kr-pct">+3.58%<small>상승</small></div>
+                  </div>
+                  <div class="kr-row">
+                    <div class="kr-rank">3</div>
+                    <div class="kr-info">
+                      <div class="kr-name">한라캐스트<span class="kr-code">125490</span></div>
+                      <div class="kr-meta">변동폭 7.89% · 대금 733억</div>
+                    </div>
+                    <div class="kr-pct">+3.80%<small>상승</small></div>
+                  </div>
+                </div>
+                <div class="kr-filter">
+                  <div class="kr-filter-t">오늘 적용된 기준</div>
+                  <div class="kr-filter-chips">
+                    <span>등락률 +1~7%</span>
+                    <span>변동폭 8% 이하</span>
+                    <span>시가 갭 4% 이하</span>
+                  </div>
+                </div>
+                <div class="kr-bars">
+                  <div class="kr-bars-t">거래대금 비교</div>
+                  <div class="kr-bar-row"><span class="kr-bar-name">1위</span><div class="kr-bar-track"><div class="kr-bar-fill" style="width:100%"></div></div><span class="kr-bar-val">951억</span></div>
+                  <div class="kr-bar-row"><span class="kr-bar-name">2위</span><div class="kr-bar-track"><div class="kr-bar-fill" style="width:44%"></div></div><span class="kr-bar-val">421억</span></div>
+                  <div class="kr-bar-row"><span class="kr-bar-name">3위</span><div class="kr-bar-track"><div class="kr-bar-fill" style="width:77%"></div></div><span class="kr-bar-val">733억</span></div>
+                </div>
+                <div class="kr-note">
+                  <div class="lock-bar"></div>
+                  ※ 12월 28일 장중 실측값 기반 예시 화면
+                </div>
+              </div>
+            </div>
+            <div class="phone-cap">장 시작 5분 뒤 자동으로 추려 낸 국내주식 화면</div>
           </div>
-        </li>
-        <li class="point">
-          <span class="pt-ico">🔔</span>
-          <div>
-            <div class="pt-t">실시간 차트 알림</div>
-            <div class="pt-d">1분·5분·15분·60분 차트와 실시간 알림</div>
+          <ul class="points">
+            <li class="point">
+              <span class="pt-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-clock"/></svg></span>
+              <div>
+                <div class="pt-t">매일 09:05 자동 포착</div>
+                <div class="pt-d">장 시작 5분 뒤 오늘 볼 종목을 자동으로 추려 알려 드립니다.</div>
+              </div>
+            </li>
+            <li class="point">
+              <span class="pt-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-filter"/></svg></span>
+              <div>
+                <div class="pt-t">저변동 안정형 필터</div>
+                <div class="pt-d">등락률·변동폭·시가 갭 기준을 통과한 종목만 골라 냅니다.</div>
+              </div>
+            </li>
+            <li class="point">
+              <span class="pt-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-list"/></svg></span>
+              <div>
+                <div class="pt-t">대금·변동폭까지 한 카드에</div>
+                <div class="pt-d">거래대금과 변동폭을 같이 보여 줘 판단이 빠릅니다.</div>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- 탭 3 · 실시간 알림 -->
+      <div class="tab-panel" id="panelAlert" role="tabpanel" aria-labelledby="tabAlert" data-panel="alert">
+        <div class="desk-grid">
+          <div class="phone-wrap">
+            <div class="phone">
+              <span class="ph-btn ph-b1"></span><span class="ph-btn ph-b2"></span><span class="ph-btn ph-b3"></span><span class="ph-btn ph-pw"></span>
+              <div class="screen lock-screen">
+                <div class="lock-clock">
+                  <div class="lock-date" id="lockDate">12월 28일 월요일</div>
+                  <div class="lock-time" id="lockTime">13:05</div>
+                </div>
+                <div class="lock-notis">
+                  <div class="noti">
+                    <div class="noti-head">
+                      <span class="noti-ico">G</span>
+                      <span class="noti-app">GSI Pro-Desk</span>
+                      <span class="noti-time">08:30</span>
+                    </div>
+                    <div class="noti-title">장전 시황</div>
+                    <div class="noti-body">밤사이 미국 지수·환율·오늘 주요 일정을 한눈에 정리했습니다.</div>
+                  </div>
+                  <div class="noti">
+                    <div class="noti-head">
+                      <span class="noti-ico">G</span>
+                      <span class="noti-app">GSI Pro-Desk</span>
+                      <span class="noti-time">09:05</span>
+                    </div>
+                    <div class="noti-title">국내주식·코인 TOP 3</div>
+                    <div class="noti-body">오늘 09:05 포착 종목이 정리되었습니다. 눌러서 바로 확인하세요.</div>
+                  </div>
+                  <div class="noti hot">
+                    <div class="noti-head">
+                      <span class="noti-ico">G</span>
+                      <span class="noti-app">GSI Pro-Desk</span>
+                      <span class="noti-time">21:47</span>
+                    </div>
+                    <div class="noti-title">US100 5분 기준선 도달</div>
+                    <div class="noti-body">5분봉이 진입 기준선 27,377.24에 닿았습니다. 차트를 확인하세요.</div>
+                  </div>
+                </div>
+                <div class="lock-bottom">
+                  <div class="lock-bar"></div>
+                  위로 스와이프하여 열기
+                </div>
+              </div>
+            </div>
+            <div class="phone-cap">잠금화면에 쌓이는 GSI Pro-Desk 알림 예시</div>
           </div>
-        </li>
-        <li class="point">
-          <span class="pt-ico">📊</span>
-          <div>
-            <div class="pt-t">국내주식·코인·해외선물 한 화면</div>
-            <div class="pt-d">종목 탭을 한 화면에서 바로 전환</div>
-          </div>
-        </li>
-      </ul>
+          <ul class="points">
+            <li class="point">
+              <span class="pt-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sun"/></svg></span>
+              <div>
+                <div class="pt-t">08:30 장전 시황</div>
+                <div class="pt-d">장 열기 전 밤사이 미국 지수·환율·주요 일정을 한 번에 정리합니다.</div>
+              </div>
+            </li>
+            <li class="point">
+              <span class="pt-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-list"/></svg></span>
+              <div>
+                <div class="pt-t">09:05 국내주식·코인 TOP 3</div>
+                <div class="pt-d">개장 직후 오늘의 후보 종목을 알림으로 바로 알려 드립니다.</div>
+              </div>
+            </li>
+            <li class="point">
+              <span class="pt-ico"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-bolt"/></svg></span>
+              <div>
+                <div class="pt-t">US100 5분 기준선 도달</div>
+                <div class="pt-d">5분봉이 진입·익절·손절선에 닿으면 즉시 알림을 보내 드립니다.</div>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
     </div>
   </section>
 
-  <!-- ===== 블록 4 · 이용/상담 사례 3줄 ===== -->
+  <!-- ===== 블록 4 · 이용/상담 사례 3개 ===== -->
   <section class="section reviews">
     <div class="sec-head">
       <h2 class="sec-title">이용·상담 사례</h2>
-      <span class="honest-tag">예시 구성 · 실제 고객 후기로 교체 가능</span>
+      <span class="honest-tag">예시 시나리오 · 정식 오픈 시 실제 회원 후기로 교체</span>
     </div>
     <div class="review-grid">
-      <div class="review"><span class="q">“</span><p>초보인데 설치부터 차트 기준선까지 10분 만에 끝났어요</p></div>
-      <div class="review"><span class="q">“</span><p>무작정 들어가지 않고 손절선부터 정하니 마음이 훨씬 편해요</p></div>
-      <div class="review"><span class="q">“</span><p>텔레그램 대신 한 화면에서 보니 보기 편합니다</p></div>
+      <article class="review-card">
+        <div class="rv-top">
+          <div class="rv-avatar" aria-hidden="true">박</div>
+          <div class="rv-id">
+            <div class="rv-name">박○○ · 40대 직장인 · 나스닥 야간</div>
+          </div>
+          <span class="rv-badge">체험 3일차</span>
+        </div>
+        <p class="rv-quote">“퇴근하고 9시 넘어 잠깐 보는데 예전엔 감으로 들어갔다가 물렸거든요. Pro-Desk에서 5분봉 손절선 먼저 보고 들어가니까 밤에 잠을 편하게 잡니다. 담당자분이 설치부터 10분 만에 잡아 줘서 쉬웠어요.”</p>
+        <div class="rv-foot">
+          <span class="rv-stars" aria-label="별점 5점">★★★★★</span>
+          <span class="rv-time">12월 27일 21:42 · 상담 후기</span>
+        </div>
+      </article>
+      <article class="review-card">
+        <div class="rv-top">
+          <div class="rv-avatar v2" aria-hidden="true">이</div>
+          <div class="rv-id">
+            <div class="rv-name">이○○ · 50대 자영업 · 골드·국내주식</div>
+          </div>
+          <span class="rv-badge">이용 3주차</span>
+        </div>
+        <p class="rv-quote">“휴대폰 글씨가 작으면 잘 안 보이는데 이건 화면이 깔끔하고 큼직해서 보기 편해요. 아침 9시 5분 알림으로 종목 추려 주고, 궁금한 건 담당 매니저님한테 바로 물어볼 수 있어 든든합니다.”</p>
+        <div class="rv-foot">
+          <span class="rv-stars" aria-label="별점 5점">★★★★★</span>
+          <span class="rv-time">12월 24일 09:18 · 상담 후기</span>
+        </div>
+      </article>
+      <article class="review-card">
+        <div class="rv-top">
+          <div class="rv-avatar v3" aria-hidden="true">정</div>
+          <div class="rv-id">
+            <div class="rv-name">정○○ · 30대 · 비트코인·해외선물</div>
+          </div>
+          <span class="rv-badge">체험 2일차</span>
+        </div>
+        <p class="rv-quote">“텔레그램 방 여기저기 들어가 있던 거 다 정리했습니다. 차트·기준선·알림이 한 화면에 다 모여 있으니까 헷갈릴 게 없어요. 무료 3일 써 보고 바로 연장했습니다.”</p>
+        <div class="rv-foot">
+          <span class="rv-stars" aria-label="별점 5점">★★★★★</span>
+          <span class="rv-time">12월 26일 23:10 · 상담 후기</span>
+        </div>
+      </article>
     </div>
   </section>
 
@@ -763,6 +1345,168 @@ function showErr(msg) {
   err.textContent = msg;
   err.classList.add('show');
 }
+
+/* ===== GSI Pro-Desk 3탭 전환 ===== */
+(function () {
+  const tabs = Array.from(document.querySelectorAll('.tab-btn'));
+  const panels = Array.from(document.querySelectorAll('.tab-panel'));
+  const ind = document.getElementById('tabInd');
+  if (!tabs.length || !ind) return;
+
+  function moveIndicator(btn) {
+    if (!btn) return;
+    ind.style.width = btn.offsetWidth + 'px';
+    ind.style.transform = 'translateX(' + btn.offsetLeft + 'px)';
+  }
+
+  function activate(btn) {
+    const name = btn.dataset.tab;
+    tabs.forEach(t => {
+      const on = t === btn;
+      t.classList.toggle('active', on);
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+    });
+    panels.forEach(p => p.classList.toggle('active', p.dataset.panel === name));
+    moveIndicator(btn);
+  }
+
+  tabs.forEach((btn, i) => {
+    btn.addEventListener('click', () => activate(btn));
+    btn.addEventListener('keydown', (ev) => {
+      if (ev.key !== 'ArrowRight' && ev.key !== 'ArrowLeft') return;
+      ev.preventDefault();
+      const next = tabs[(i + (ev.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+      next.focus();
+      activate(next);
+    });
+  });
+
+  function init() {
+    const active = tabs.find(t => t.classList.contains('active')) || tabs[0];
+    moveIndicator(active);
+  }
+  window.addEventListener('resize', () => moveIndicator(tabs.find(t => t.classList.contains('active'))));
+  window.addEventListener('load', init);
+  requestAnimationFrame(init);
+  setTimeout(init, 120);
+})();
+
+/* ===== LIVE 실시간 현황 카운터 (시안 데모 수치) ===== */
+(function () {
+  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const els = {
+    today: document.getElementById('numToday'),
+    waiting: document.getElementById('numWaiting'),
+    total: document.getElementById('numTotal')
+  };
+  const cards = {
+    today: document.getElementById('cardToday'),
+    waiting: document.getElementById('cardWaiting'),
+    total: document.getElementById('cardTotal')
+  };
+  const deltas = {
+    today: document.getElementById('deltaToday'),
+    waiting: document.getElementById('deltaWaiting'),
+    total: document.getElementById('deltaTotal')
+  };
+  if (!els.today || !els.waiting || !els.total) return;
+
+  const state = { today: 47, waiting: 6, total: 4826 };
+  const raf = {};
+
+  function fmt(n) { return Number(n).toLocaleString('ko-KR'); }
+
+  function setNum(key, from, to, dur) {
+    const el = els[key];
+    if (!el) return;
+    if (reduce || !dur) { el.textContent = fmt(to); return; }
+    cancelAnimationFrame(raf[key]);
+    const t0 = performance.now();
+    function step(t) {
+      const p = Math.min(1, (t - t0) / dur);
+      const e = 1 - Math.pow(1 - p, 3);
+      el.textContent = fmt(Math.round(from + (to - from) * e));
+      if (p < 1) raf[key] = requestAnimationFrame(step);
+    }
+    raf[key] = requestAnimationFrame(step);
+  }
+
+  function flash(key, text) {
+    const card = cards[key];
+    const d = deltas[key];
+    if (!card || reduce) return;
+    card.classList.remove('flash');
+    void card.offsetWidth;
+    card.classList.add('flash');
+    clearTimeout(card._ft);
+    card._ft = setTimeout(() => card.classList.remove('flash'), 1400);
+    if (d && text) {
+      d.textContent = text;
+      d.classList.toggle('minus', text.charAt(0) === '-');
+      d.classList.remove('pop');
+      void d.offsetWidth;
+      d.classList.add('pop');
+    }
+  }
+
+  // 첫 진입 시 부드럽게 올라가는 인트로
+  setNum('today', Math.max(0, state.today - 5), state.today, reduce ? 0 : 950);
+  setNum('waiting', state.waiting, state.waiting, 0);
+  setNum('total', state.total - 9, state.total, reduce ? 0 : 1250);
+
+  let timer = null;
+  function schedule() {
+    clearTimeout(timer);
+    timer = setTimeout(tick, 3300 + Math.random() * 2900);
+  }
+
+  function tick() {
+    if (!document.hidden) {
+      const prev = { today: state.today, waiting: state.waiting, total: state.total };
+
+      // 오늘 체험 신청 +1, 누적 이용자 +1~2
+      state.today += 1;
+      state.total += 1 + (Math.random() < 0.35 ? 1 : 0);
+
+      // 배정 대기: 새 신청이 들어오면 +1, 배정이 끝나면 -1 (4~10명 사이 유지)
+      let nw = state.waiting + 1;
+      if (state.waiting >= 7) nw = state.waiting - 1;
+      state.waiting = Math.max(4, Math.min(10, nw));
+
+      setNum('today', prev.today, state.today, 520);
+      setNum('waiting', prev.waiting, state.waiting, 520);
+      setNum('total', prev.total, state.total, 640);
+      flash('today', '+1');
+      flash('total', '+' + (state.total - prev.total));
+      if (state.waiting !== prev.waiting) {
+        flash('waiting', (state.waiting > prev.waiting ? '+' : '-') + Math.abs(state.waiting - prev.waiting));
+      }
+    }
+    schedule();
+  }
+  schedule();
+})();
+
+/* ===== 잠금화면 시계 (실시간 KST) ===== */
+(function () {
+  const timeEl = document.getElementById('lockTime');
+  const dateEl = document.getElementById('lockDate');
+  if (!timeEl || !dateEl) return;
+  function update() {
+    try {
+      const now = new Date();
+      const t = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false }).format(now);
+      const d = new Intl.DateTimeFormat('ko-KR', { timeZone: 'Asia/Seoul', month: 'long', day: 'numeric', weekday: 'long' }).format(now);
+      timeEl.textContent = t;
+      dateEl.textContent = d;
+    } catch (e) {
+      // Intl 미지원 환경은 기본값 유지
+    }
+  }
+  update();
+  setInterval(update, 15000);
+})();
 </script>
 </body>
 </html>
