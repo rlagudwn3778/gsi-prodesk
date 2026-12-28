@@ -1783,127 +1783,136 @@ def _quote_payload(sym="US100", tf="5m"):
         headers = {"Authorization": f"Bearer {token}"}
         now_ts = datetime.now(timezone.utc).timestamp()
         ckey = f"{sym}:{tf}"
-        cached_c = MTR_CANDLE_CACHE.get(ckey)
         target_count = 450
-        if cached_c and (now_ts - cached_c["ts"] < 30):
-            candles = cached_c["candles"]
-        else:
-            now_ms = int(now_ts * 1000)
-            step_ms = span_ms // 2
-            # 캐시 항목: {"ts": 갱신시각, "candles": [(o,c,h,l)...], "rows": {timestamp_ms: (o,c,h,l)}}
-            # rows를 함께 저장해야 timestamp 기준으로 증분 병합할 수 있다.
-            cached_rows = dict(cached_c.get("rows") or {}) if cached_c else {}
-            cached_count = len(cached_c.get("candles") or []) if cached_c else 0
+        step_ms = span_ms // 2
+        now_ms = int(now_ts * 1000)
+        # MTR은 토큰 버킷(엔드포인트당 순간 ~15회, 이후 약 3초에 1회 충전)으로 429를 준다.
+        # gunicorn 단일 워커(30초 worker timeout)가 막히지 않도록 한 요청의 MTR 조회 시간을 예산(9초) 안으로 제한한다.
+        deadline = time.monotonic() + 9.0
 
-            def _to_map(rows):
-                out = {}
-                for row in rows or []:
-                    ts = row.get("timestamp")
-                    if ts is None:
-                        continue
-                    try:
-                        out[int(ts)] = (
-                            float(row["open"]), float(row["close"]),
-                            float(row["high"]), float(row["low"]),
-                        )
-                    except (KeyError, TypeError, ValueError):
-                        continue
-                return out
+        def _time_left():
+            return deadline - time.monotonic()
 
-            def _fetch_chunk(chunk_from, chunk_to, delay_before=0.0):
-                # 1청크 조회. 429 Too many requests → 1.2s / 2.5s 백오프로 최대 2회 재시도.
-                # 성공 시 {ts: (o,c,h,l)} (빈 dict 가능), 429·오류로 실패하면 None.
-                if delay_before:
-                    time.sleep(delay_before)
-                url = (
-                    f"https://trader-api.match-trader.com/v1/candles?symbol={sym}&interval={mtr_tf}"
-                    f"&from={chunk_from}&to={chunk_to}"
-                )
-                for backoff in (None, 1.2, 2.5):
-                    if backoff is not None:
-                        time.sleep(backoff)
-                    try:
-                        r = requests.get(url, headers=headers, timeout=6)
-                    except requests.RequestException:
+        cached_c = MTR_CANDLE_CACHE.get(ckey)
+        cached_rows = dict(cached_c.get("rows") or {}) if cached_c else {}
+        cached_count = len(cached_c.get("candles") or []) if cached_c else 0
+        complete = bool(cached_rows) and cached_count >= target_count
+
+        def _to_map(rows):
+            out = {}
+            for row in rows or []:
+                ts = row.get("timestamp")
+                if ts is None:
+                    continue
+                try:
+                    out[int(ts)] = (
+                        float(row["open"]), float(row["close"]),
+                        float(row["high"]), float(row["low"]),
+                    )
+                except (KeyError, TypeError, ValueError):
+                    continue
+            return out
+
+        def _get_candles(chunk_from, chunk_to, backoff_retry):
+            # 1청크 조회. backoff_retry=True면 429에 한해 1.2s → 2.5s 백오프로 최대 2회 재시도(시간 예산 안에서만).
+            # 성공 시 {ts: (o,c,h,l)} (빈 dict 가능), 429·오류·예산 초과로 실패하면 None.
+            url = (
+                f"https://trader-api.match-trader.com/v1/candles?symbol={sym}&interval={mtr_tf}"
+                f"&from={chunk_from}&to={chunk_to}"
+            )
+            for backoff in ((None, 1.2, 2.5) if backoff_retry else (None,)):
+                if backoff is not None:
+                    if _time_left() <= backoff + 0.5:
                         return None
-                    if r.status_code == 200:
-                        try:
-                            return _to_map(r.json().get("candles", []))
-                        except ValueError:
-                            return None
-                    if r.status_code != 429:
+                    time.sleep(backoff)
+                try:
+                    r = requests.get(url, headers=headers, timeout=5)
+                except requests.RequestException:
+                    return None
+                if r.status_code == 200:
+                    try:
+                        return _to_map(r.json().get("candles", []))
+                    except ValueError:
                         return None
-                return None
+                if r.status_code != 429:
+                    return None
+            return None
 
-            def _store(rows_map):
-                nonlocal candles
-                ts_sorted = sorted(rows_map)[-target_count:]
-                new_rows = {ts: rows_map[ts] for ts in ts_sorted}
-                candles = [new_rows[ts] for ts in ts_sorted]
-                MTR_CANDLE_CACHE[ckey] = {"ts": now_ts, "candles": candles, "rows": new_rows}
+        def _save_cache(rows_map, extra=None):
+            nonlocal candles
+            ts_sorted = sorted(rows_map)[-target_count:]
+            new_rows = {ts: rows_map[ts] for ts in ts_sorted}
+            candles = [new_rows[ts] for ts in ts_sorted]
+            entry = {"ts": now_ts, "candles": candles, "rows": new_rows}
+            if extra:
+                entry.update(extra)
+            MTR_CANDLE_CACHE[ckey] = entry
+            return len(ts_sorted)
 
-            def _keep_cache():
-                nonlocal candles
+        candles = None
+        if complete:
+            if now_ts - cached_c["ts"] < 30:
                 candles = cached_c["candles"]
-                MTR_CANDLE_CACHE[ckey] = {"ts": now_ts, "candles": candles, "rows": cached_rows}
-
-            if cached_rows and cached_count >= target_count:
-                # 1) 증분 갱신: 이미 450개 캐시가 있으면 과거 10청크 백필 없이 최신 구간만 받아 병합한다.
-                #    보통 1청크. 주말·휴장 공백으로 캐시와 연결되지 않으면 이전 구간으로 조금 더 내려간다.
-                last_ts = max(cached_rows)
-                inc_map = {}
-                inc_to = now_ms
-                failed = False
-                for _ in range(4):
-                    inc_from = inc_to - step_ms
-                    chunk_map = _fetch_chunk(inc_from, inc_to, delay_before=(0.25 if inc_map else 0.0))
-                    if chunk_map is None:
-                        failed = True
-                        break
-                    if chunk_map:
-                        inc_map.update(chunk_map)
-                        if min(chunk_map) <= last_ts:
-                            break  # 기존 캐시와 timestamp가 이어졌다
-                        inc_to = min(chunk_map) - 1
-                    else:
-                        # 주말·연휴 빈 구간은 건너뛰고 더 이전 구간을 확인
-                        inc_to = inc_from - 1
-                merged = dict(cached_rows)
-                merged.update(inc_map)  # 같은 timestamp(진행 중 캔들 포함)는 최신 응답으로 대체
-                ts_sorted = sorted(merged)[-target_count:]
-                if failed or len(ts_sorted) < cached_count:
-                    # 429·오류·부분 응답: 기존 캐시를 더 적은 개수로 덮어쓰지 않고 그대로 유지 (30초 쿨다운만 갱신)
-                    _keep_cache()
-                else:
-                    _store(merged)
             else:
-                # 2) 초기 백필: 캐시가 없거나 450개 미만일 때만 과거 방향으로 채운다.
-                all_map = {}
-                chunk_to = now_ms
-                for idx in range(10):
-                    chunk_from = chunk_to - step_ms
-                    chunk_map = _fetch_chunk(chunk_from, chunk_to, delay_before=(0.25 if idx > 0 else 0.0))
-                    if chunk_map is None:
+                # 1) 증분 갱신: 이미 450개 캐시가 있으면 과거 백필 없이 최신 1청크만 받아 timestamp 기준으로 병합한다.
+                #    429/오류면 재시도로 워커를 붙잡지 않고 기존 450개 캐시를 그대로 유지한다.
+                last_ts = max(cached_rows)
+                inc_from = min(last_ts, now_ms) - step_ms
+                inc_map = _get_candles(inc_from, now_ms, backoff_retry=False)
+                merged = dict(cached_rows)
+                if inc_map:
+                    merged.update(inc_map)  # 같은 timestamp(진행 중 캔들 포함)는 최신 응답으로 대체
+                ts_sorted = sorted(merged)[-target_count:]
+                if inc_map is None or len(ts_sorted) < cached_count:
+                    # 429·오류·부분 응답: 기존 캐시를 더 적은 개수로 덮어쓰지 않는다 (30초 쿨다운만 갱신)
+                    candles = cached_c["candles"]
+                    MTR_CANDLE_CACHE[ckey] = {"ts": now_ts, "candles": candles, "rows": cached_rows}
+                else:
+                    _save_cache(merged)
+        else:
+            # 2) 초기 백필: 캐시가 없거나 450개 미만일 때만 과거 방향으로 채운다.
+            #    첫 요청이 워커 타임아웃을 넘기지 않도록 요청당 시간 예산·최대 10스텝으로 끊고,
+            #    진행 상황(rows·bf_to 커서·bf_ts)을 캐시에 남겨 다음 요청이 이어서 450개까지 채운다.
+            bf_to = cached_c.get("bf_to") if cached_c else None
+            bf_ts = cached_c.get("bf_ts", 0) if cached_c else 0
+            can_try = (cached_c is None) or (now_ts - bf_ts >= 5.0)
+            if bf_to is not None and now_ms - bf_to > 10 * step_ms:
+                can_try = False  # 이보다 더 과거는 찾지 않는다
+            if can_try:
+                if bf_to is None:
+                    bf_to = now_ms
+                all_map = dict(cached_rows)
+                bf_ts = now_ts
+                for step in range(10):
+                    if len(all_map) >= target_count or _time_left() <= 1.0:
                         break
+                    if step > 0:
+                        if _time_left() <= 0.25 + 0.5:
+                            break
+                        time.sleep(0.25)  # 백필 스텝 간 대기
+                    chunk_from = bf_to - step_ms
+                    chunk_map = _get_candles(chunk_from, bf_to, backoff_retry=True)
+                    if chunk_map is None:
+                        break  # 429/오류 → 진행 상황만 저장하고 다음 요청에서 이어간다
                     if not chunk_map:
                         # 주말·연휴(성탄절 등) 휴장 빈 구간을 만나도 멈추지 않고 이전 구간으로 계속 탐색
-                        chunk_to = chunk_from - 1
+                        bf_to = chunk_from - 1
                         continue
                     all_map.update(chunk_map)
-                    if len(all_map) >= target_count:
-                        break
-                    chunk_to = min(chunk_from, min(chunk_map)) - 1
-                merged = dict(cached_rows)
-                merged.update(all_map)
-                ts_sorted = sorted(merged)[-target_count:]
-                if not all_map or len(ts_sorted) < cached_count:
-                    # 백필 실패·부분 수집 시 기존 캐시 보호: 더 적은 개수로 덮어쓰지 않는다.
-                    if cached_c and cached_c.get("candles"):
-                        _keep_cache()
+                    bf_to = min(chunk_from, min(chunk_map)) - 1
+                ts_sorted = sorted(all_map)[-target_count:]
+                if ts_sorted and len(ts_sorted) >= cached_count:
+                    # 진행 상황 저장. 기존 캐시보다 적어지면 절대 덮어쓰지 않는다.
+                    if len(ts_sorted) >= target_count:
+                        _save_cache(all_map)
                     else:
-                        return None
-                else:
-                    _store(merged)
+                        _save_cache(all_map, {"bf_to": bf_to, "bf_ts": bf_ts})
+            entry = MTR_CANDLE_CACHE.get(ckey)
+            if entry and len(entry.get("candles") or []) >= target_count:
+                candles = entry["candles"]
+            else:
+                # 450개가 아직 안 모인 부분 캔들로는 차트(SMA120/240·BB60)를 그리지 않는다 → Yahoo 폴백
+                return None
 
         qcache = MTR_QUOTE_CACHE.get(sym)
         if qcache and (now_ts - qcache["ts"] < 4):
