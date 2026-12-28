@@ -1021,6 +1021,48 @@
   .viph-zoom-box { width: min(94vw, 520px); max-height: 94vh; display: flex; flex-direction: column; align-items: center; gap: 8px; }
   .viph-zoom-img { width: min(94vw, 520px); height: auto; max-height: 84vh; object-fit: contain; border-radius: 14px; border: 1px solid var(--gold-border); background: #0b1220; display: block; }
   .viph-zoom-close { padding: 8px 16px; border-radius: 999px; border: 1px solid var(--gold-border); background: rgba(13,19,34,0.92); color: var(--gold-strong); font-size: 12px; font-weight: 900; cursor: pointer; }
+  /* 마스터 전용 · 카드 단독 체제 & 기억할 가격 자동 성적표 (2026-12-28) */
+  .vsc-card { padding: 12px 12px 13px; display: flex; flex-direction: column; gap: 9px; }
+  .vsc-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; }
+  .vsc-title { font-size: 14.5px; font-weight: 900; color: var(--gold-strong); letter-spacing: -0.2px; }
+  .vsc-sub { font-size: 10.5px; color: var(--muted); font-weight: 700; line-height: 1.45; margin-top: 2px; }
+  .vsc-summary { padding: 8px 10px; border-radius: 11px; border: 1px solid var(--gold-border); background: var(--gold-dim); font-size: 11px; font-weight: 900; color: var(--gold-strong); line-height: 1.5; }
+  .vsc-gen { display: block; font-size: 9.5px; font-weight: 700; color: var(--muted); margin-top: 2px; }
+  .vsc-list { display: flex; flex-direction: column; gap: 9px; }
+  .vsc-row { border: 1px solid var(--border); border-radius: 14px; padding: 9px 10px 10px; background: rgba(255,255,255,0.02); display: flex; flex-direction: column; gap: 7px; }
+  .vsc-row.top1 { border-color: var(--gold-border); background: linear-gradient(160deg, rgba(229,193,88,0.08), rgba(20,28,46,0.5)); }
+  .vsc-row-hd { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .vsc-rank { font-size: 10px; font-weight: 900; padding: 2px 8px; border-radius: 999px; background: linear-gradient(120deg,#8a6a1a,#d4af37 55%,#f6d878); color: #1a1305; white-space: nowrap; }
+  .vsc-rank.second { background: rgba(255,255,255,0.08); color: var(--gold-strong); border: 1px solid var(--gold-border); }
+  .vsc-name { font-size: 14px; font-weight: 900; color: var(--text); }
+  .vsc-code { font-size: 10px; font-weight: 700; color: var(--muted); margin-left: 4px; }
+  .vsc-basechip { margin-left: auto; font-size: 9.5px; font-weight: 800; color: var(--muted); white-space: nowrap; }
+  .vsc-metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+  .vsc-m { border-radius: 10px; border: 1px solid var(--border); background: rgba(0,0,0,0.2); padding: 7px 8px; }
+  .vsc-m .k { font-size: 9.5px; font-weight: 800; color: var(--muted); }
+  .vsc-m .v { font-size: 17px; font-weight: 900; line-height: 1.25; margin-top: 1px; color: var(--gold-strong); }
+  .vsc-m .v.down { color: #7fb0ff; }
+  .vsc-m .n { font-size: 9.5px; font-weight: 700; color: #cbd5e1; line-height: 1.4; margin-top: 2px; word-break: keep-all; }
+  .vsc-status { display: flex; flex-direction: column; gap: 6px; }
+  .vsc-st { display: flex; align-items: center; gap: 7px; border-radius: 10px; padding: 7px 8px; border: 1px solid var(--border); background: rgba(255,255,255,0.03); }
+  .vsc-st > div { min-width: 0; flex: 1 1 auto; }
+  .vsc-st .k { font-size: 9px; font-weight: 800; color: var(--muted); display: block; }
+  .vsc-st .v { font-size: 11px; font-weight: 900; color: var(--text); line-height: 1.35; }
+  .vsc-st .n { display: block; font-size: 9px; font-weight: 700; color: var(--muted); line-height: 1.35; }
+  .vsc-st b { margin-left: auto; flex: 0 0 auto; font-size: 10.5px; font-weight: 900; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--border); white-space: nowrap; }
+  .vsc-st.res.ok { border-color: rgba(22,163,74,0.45); }
+  .vsc-st.res.ok b { color: #86efac; border-color: rgba(22,163,74,0.5); background: rgba(22,163,74,0.14); }
+  .vsc-st.res.wait b { color: var(--gold-strong); border-color: var(--gold-border); background: var(--gold-dim); }
+  .vsc-st.sup.ok { border-color: rgba(249,115,22,0.4); }
+  .vsc-st.sup.ok b { color: #fdba74; border-color: rgba(249,115,22,0.45); background: rgba(249,115,22,0.12); }
+  .vsc-st.sup.warn { border-color: rgba(244,63,94,0.45); }
+  .vsc-st.sup.warn b { color: #fda4af; border-color: rgba(244,63,94,0.5); background: var(--red-dim); }
+  .vsc-empty { text-align: center; font-size: 11px; color: var(--muted); padding: 12px; }
+  .vsc-notice { font-size: 10.5px; font-weight: 800; color: #f6d878; background: rgba(229,193,88,0.10); border: 1px dashed var(--gold-border); border-radius: 10px; padding: 7px 9px; line-height: 1.5; }
+  /* 카드 단독 시안(마스터 전용): 복잡한 TOP 3·분산 예시·거래대금 상세 카드 숨김 + 시각 카드를 맨 위로 */
+  body.vip-card-only #radarKrPanel, body.vip-card-only #radarCoinPanel { display: none !important; }
+  body.vip-card-only #masterRadarView > .sc-view-toggle { order: -2; }
+  body.vip-card-only #masterVipOverseas { order: -1; }
 </style>
 </head>
 <body>
@@ -1224,12 +1266,16 @@
           </div>
           <span class="viph-chip" id="viphAsOf">2026.12.28 기준</span>
         </div>
+        <div class="seg-row viph-mode-row" style="margin-top:8px;">
+          <button class="seg-btn active" id="vipCardOnlyOnBtn" onclick="setVipCardOnly(true)">✨ 카드 단독 시안 (신규)</button>
+          <button class="seg-btn" id="vipCardOnlyOffBtn" onclick="setVipCardOnly(false)">기존 TOP 3 화면 비교</button>
+        </div>
         <div class="seg-row viph-tabs" style="margin-top:8px;">
           <button class="seg-btn active" id="viphTabKr" onclick="setVipOverseasTab('kr')">🇰🇷 국내주식 (해외 시각)</button>
           <button class="seg-btn" id="viphTabCoin" onclick="setVipOverseasTab('coin')">🪙 코인 (고래·ETF)</button>
         </div>
         <div class="viph-switch-row" style="margin-top:8px;">
-          <div class="viph-switch-lbl">일반/거래회원 잠금 시안 보기<span class="viph-switch-sub">켜면 1위만 공개되고 2~3위는 이렇게 잠깁니다</span></div>
+          <div class="viph-switch-lbl">회원 시안 전환 · VIP (2장 전체 공개) / 일반·거래회원 (1장 공개 + 2번 카드 잠금)<span class="viph-switch-sub">일반/거래회원 잠금 시안 보기: 켜면 1위만 공개되고 2~3위는 이렇게 잠깁니다</span></div>
           <label class="viph-switch" aria-label="일반/거래회원 잠금 시안 보기">
             <input type="checkbox" id="viphLockPreview" onchange="toggleVipOverseasLockPreview(this.checked)">
             <span class="viph-slider"></span>
@@ -1238,6 +1284,19 @@
         <div class="viph-lock-note" id="viphLockNote" hidden style="margin-top:8px;">🔒 지금은 일반·거래회원에게 보이는 잠금 시안입니다. 1위만 공개되고 2~3위 카드는 이렇게 잠깁니다.</div>
         <div class="viph-list" id="viphList" style="margin-top:10px;"><div class="viph-empty">불러오는 중...</div></div>
         <div class="radar-legend">※ 투자 참고용 · 수익 보장 아님 · 마스터 전용 테스트 화면(고객·직원 화면에는 노출되지 않습니다).</div>
+      </div>
+      <!-- 마스터 전용 · 기억할 가격 자동 성적표 (시각 카드 바로 아래) -->
+      <div class="card gold-card vsc-card" id="vipScorecardCard">
+        <div class="vsc-head">
+          <div>
+            <div class="vsc-title">📊 기억할 가격 자동 성적표</div>
+            <div class="vsc-sub">카드에 적은 기준가 · 막힐 자리 · 버텨야 할 자리를 실시간 시세와 자동 대조 <span class="viph-chip">마스터 전용</span></div>
+          </div>
+          <button class="radar-refresh" id="vscRefreshBtn" onclick="loadVipScorecard(true)">🔄 새로고침</button>
+        </div>
+        <div class="vsc-summary" id="vscSummary">불러오는 중...</div>
+        <div class="vsc-list" id="vscList"></div>
+        <div class="radar-legend" id="vscLegend">※ 투자 참고용 · 수익 보장 아님 · 실시간 시세 30초 캐시 기준</div>
       </div>
     </div>
     <!-- VIP_OVERSEAS_SECTION_END -->
@@ -6472,7 +6531,8 @@ function evOpenManagerInquiry() {
    - 데이터: /api/master/vip-overseas (X-Master-Pin 필수 · 비인증·직원 401)
    - ?uid= · ?preview= HTML 응답에서는 서버가 섹션·확대 모달 마크업을 완전 제거
    ====================================================================== */
-const vipOverseasState = { data: null, loaded: false, loading: false, tab: 'kr', lockPreview: false, openBrief: {} };
+const vipOverseasState = { data: null, loaded: false, loading: false, tab: 'kr', lockPreview: false, openBrief: {}, cardOnly: true };
+const vipScorecardState = { byMarket: {}, loading: {} };
 
 function vipOverseasAllowed() {
   return isMasterRadarAllowed() && !state.uid && !isPreviewMode();
@@ -6523,9 +6583,16 @@ function syncVipOverseasVisibility() {
   const ok = vipOverseasAllowed() && (state.catTab === 'kr' || state.catTab === 'coin') && state.radarView !== 'score';
   sec.hidden = !ok;
   sec.style.display = ok ? 'flex' : 'none';
+  if (document.body) document.body.classList.toggle('vip-card-only', !!(ok && vipOverseasState.cardOnly));
   if (!ok) { closeVipOverseasZoom(); return; }
   if (!vipOverseasState.loaded) loadVipOverseas(false);
   else vipRenderOverseas();
+}
+
+function setVipCardOnly(on) {
+  if (!vipOverseasAllowed()) { syncMasterRadarLock(); return; }
+  vipOverseasState.cardOnly = !!on;
+  syncVipOverseasVisibility();
 }
 
 function setVipOverseasTab(tab) {
@@ -6649,6 +6716,11 @@ function vipRenderOverseas() {
   const box = document.getElementById('viphList');
   if (!box) return;
   if (!vipOverseasAllowed()) { box.innerHTML = ''; return; }
+  const onBtn = document.getElementById('vipCardOnlyOnBtn');
+  const offBtn = document.getElementById('vipCardOnlyOffBtn');
+  if (onBtn) onBtn.classList.toggle('active', !!vipOverseasState.cardOnly);
+  if (offBtn) offBtn.classList.toggle('active', !vipOverseasState.cardOnly);
+  loadVipScorecard(false);
   const tab = vipOverseasTabData();
   const btnKr = document.getElementById('viphTabKr');
   const btnCoin = document.getElementById('viphTabCoin');
@@ -6660,6 +6732,74 @@ function vipRenderOverseas() {
   if (note) note.hidden = !vipOverseasState.lockPreview;
   if (!tab) { box.innerHTML = '<div class="viph-empty">표시할 브리핑이 없습니다.</div>'; return; }
   box.innerHTML = (tab.picks || []).map(vipPickHtml).join('') || '<div class="viph-empty">표시할 브리핑이 없습니다.</div>';
+}
+
+/* ---------- 마스터 전용 · 기억할 가격 자동 성적표 (30초 캐시 · X-Master-Pin 가드) ---------- */
+function vipScorecardSlot(market) {
+  if (!vipScorecardState.byMarket[market]) vipScorecardState.byMarket[market] = { data: null, ts: 0 };
+  return vipScorecardState.byMarket[market];
+}
+
+async function loadVipScorecard(force) {
+  if (!vipOverseasAllowed()) { syncMasterRadarLock(); return; }
+  const market = vipOverseasState.tab === 'coin' ? 'coin' : 'kr';
+  const slot = vipScorecardSlot(market);
+  if (vipScorecardState.loading[market]) return;
+  if (!force && slot.data && (Date.now() - slot.ts < 30000)) { renderVipScorecard(); return; }
+  vipScorecardState.loading[market] = true;
+  const btn = document.getElementById('vscRefreshBtn');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ 조회 중'; }
+  try {
+    const res = await fetch('api/master/vip-overseas/scorecard?market=' + market, { headers: { 'X-Master-Pin': state.passcode } });
+    if (res.status === 401 || res.status === 403) { syncMasterRadarLock(); return; }
+    const d = await res.json();
+    if (d && d.ok) { slot.data = d; slot.ts = Date.now(); renderVipScorecard(); }
+  } catch (e) {
+    const box = document.getElementById('vscList');
+    if (box && !slot.data) box.innerHTML = '<div class="vsc-empty">⚠️ 성적표를 불러오지 못했습니다. 새로고침을 눌러 다시 시도해 주세요.</div>';
+  } finally {
+    vipScorecardState.loading[market] = false;
+    if (btn) { btn.disabled = false; btn.textContent = '🔄 새로고침'; }
+  }
+}
+
+function vipScorecardRowHtml(it) {
+  const curDown = Number(it.currentPct) < 0;
+  const hiDown = Number(it.highPct) < 0;
+  const resOk = !!it.resistReached;
+  const supOk = !!it.supportHeld;
+  return '<div class="vsc-row' + (Number(it.rank) === 1 ? ' top1' : '') + '">' +
+    '<div class="vsc-row-hd">' +
+      '<span class="vsc-rank' + (Number(it.rank) === 1 ? '' : ' second') + '">' + vipEsc(it.rank) + '위</span>' +
+      '<span class="vsc-name">' + vipEsc(it.symbolName) + '<span class="vsc-code">' + vipEsc(it.symbolCode) + '</span></span>' +
+      '<span class="vsc-basechip">기준가 ' + vipEsc(it.baseLabel) + '</span>' +
+    '</div>' +
+    '<div class="vsc-metrics">' +
+      '<div class="vsc-m"><div class="k">기준가 대비 현재</div><div class="v' + (curDown ? ' down' : '') + '">' + vipEsc(it.currentPctText) + '</div><div class="n">현재 ' + vipEsc(it.currentLabel) + '</div></div>' +
+      '<div class="vsc-m"><div class="k">장중 최고 도달</div><div class="v' + (hiDown ? ' down' : '') + '">' + vipEsc(it.highPctText) + '</div><div class="n">고가 ' + vipEsc(it.highLabel) + '</div></div>' +
+    '</div>' +
+    '<div class="vsc-status">' +
+      '<div class="vsc-st res ' + (resOk ? 'ok' : 'wait') + '"><div><span class="k">오를 때 막힐 자리</span><span class="v">' + vipEsc(it.resistLabel) + '</span><span class="n">' + vipEsc(it.resistNote || '') + '</span></div><b>' + vipEsc(it.resistStatus) + '</b></div>' +
+      '<div class="vsc-st sup ' + (supOk ? 'ok' : 'warn') + '"><div><span class="k">내릴 때 버텨야 할 자리</span><span class="v">' + vipEsc(it.supportLabel) + '</span><span class="n">' + vipEsc(it.supportNote || '') + '</span></div><b>' + vipEsc(it.supportStatus) + '</b></div>' +
+    '</div>' +
+  '</div>';
+}
+
+function renderVipScorecard() {
+  const box = document.getElementById('vscList');
+  const sumEl = document.getElementById('vscSummary');
+  if (!box || !sumEl) return;
+  if (!vipOverseasAllowed()) { box.innerHTML = ''; sumEl.textContent = ''; return; }
+  const market = vipOverseasState.tab === 'coin' ? 'coin' : 'kr';
+  const slot = vipScorecardSlot(market);
+  const d = slot.data;
+  if (!d) return;
+  const s = d.summary || {};
+  sumEl.innerHTML = vipEsc(s.headline || '') + '<span class="vsc-gen">' + vipEsc(d.quoteSource || '') + ' · ' + vipEsc(d.generatedAtKst || '') + ' · 30초 캐시</span>';
+  let html = '';
+  if (d.liveAvailable === false) html += '<div class="vsc-notice">⚠️ 실시간 시세를 불러오지 못해 기준가만 표시합니다. 잠시 후 새로고침해 주세요.</div>';
+  html += (d.items || []).map(vipScorecardRowHtml).join('') || '<div class="vsc-empty">표시할 기록이 없습니다.</div>';
+  box.innerHTML = html;
 }
 
 (async function init() {

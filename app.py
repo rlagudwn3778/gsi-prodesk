@@ -8489,6 +8489,414 @@ def api_master_vip_overseas():
     return jsonify(ok=True, asOf=VIP_OVERSEAS_AS_OF, fxRate=VIP_OVERSEAS_FX_KRW, tabs=VIP_OVERSEAS_TABS)
 
 
+# ===========================================================================
+# 마스터 전용 · 기억할 가격 자동 성적표 (vip_card_scorecard DB + API) (2026-12-28)
+# - GET /api/master/vip-overseas/scorecard?market=kr|coin  (첫 줄 _radar_guard() -> 비인증·직원·고객 401)
+# - 카드에 적은 기준가 · 오를 때 막힐 자리(resist) · 내릴 때 버텨야 할 자리(support)를
+#   vip_card_scorecard 테이블에 저장(초기 4장 실측 시드 · UNIQUE(trade_date, market, symbol_code))하고
+#   실시간 현재가(국내주식 Yahoo Finance · 코인 업비트 · 30초 캐시)와 자동 대조한다.
+# - 신규 테이블 vip_card_scorecard 만 lazy 생성 · 기존 radar_scorecard(is_demo=0)·이벤트 테이블 무접촉
+# ===========================================================================
+VIP_SCORECARD_TTL = 30
+VIP_SCORECARD_CACHE = {}
+VIP_SCORECARD_CACHE_LOCK = threading.Lock()
+VIP_SCORECARD_TABLE_SQL = (
+    "CREATE TABLE IF NOT EXISTS vip_card_scorecard ("
+    "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+    "trade_date TEXT NOT NULL, "
+    "market TEXT NOT NULL, "
+    "rank INTEGER NOT NULL DEFAULT 1, "
+    "symbol_code TEXT NOT NULL, "
+    "symbol_name TEXT NOT NULL, "
+    "currency TEXT NOT NULL DEFAULT 'KRW', "
+    "base_price REAL NOT NULL, "
+    "resist_low REAL NOT NULL, "
+    "resist_high REAL NOT NULL, "
+    "support_low REAL NOT NULL, "
+    "support_high REAL NOT NULL, "
+    "fx_rate REAL NOT NULL DEFAULT 0, "
+    "base_label TEXT NOT NULL DEFAULT '', "
+    "resist_label TEXT NOT NULL DEFAULT '', "
+    "support_label TEXT NOT NULL DEFAULT '', "
+    "created_at_kst TEXT NOT NULL, "
+    "UNIQUE(trade_date, market, symbol_code))"
+)
+# 2026-12-28 시각 카드 4장의 '기억할 가격' 실측값 시드 (중복은 UNIQUE + INSERT OR IGNORE 로 차단)
+VIP_SCORECARD_SEED = [
+    ("2026-12-28", "kr", 1, "105560", "KB금융", "KRW", 143500.0, 146000.0, 151000.0, 140000.0, 142600.0, 0.0,
+     "143,500원", "146,000~151,000원", "140,000~142,600원"),
+    ("2026-12-28", "kr", 2, "012450", "한화에어로스페이스", "KRW", 735000.0, 750000.0, 765000.0, 700000.0, 700000.0, 0.0,
+     "735,000원", "750,000~765,000원", "700,000원 부근"),
+    ("2026-12-28", "coin", 1, "BTC", "비트코인", "USD", 47745.0, 50000.0, 50662.0, 46443.0, 46443.0, 1332.8,
+     "$47,745 (약 6,363만원)", "$50,000~50,662 (약 6,664~6,752만원)", "$46,443 (약 6,190만원)"),
+    ("2026-12-28", "coin", 2, "ETH", "이더리움", "USD", 1529.0, 1656.0, 1691.0, 1304.0, 1381.0, 1332.8,
+     "$1,529 (약 204만원)", "$1,656~1,691 (약 221~225만원)", "$1,304~1,381 (약 174~184만원)"),
+]
+
+
+def _vip_scorecard_seed(conn):
+    now = _radar_kst_str()
+    for r in VIP_SCORECARD_SEED:
+        conn.execute(
+            "INSERT OR IGNORE INTO vip_card_scorecard "
+            "(trade_date, market, rank, symbol_code, symbol_name, currency, base_price, resist_low, resist_high, "
+            "support_low, support_high, fx_rate, base_label, resist_label, support_label, created_at_kst) "
+            "VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+            (r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], r[8], r[9], r[10], r[11], r[12], r[13], r[14], now),
+        )
+    conn.commit()
+
+
+def _vip_scorecard_conn():
+    conn = sqlite3.connect(DB_PATH, timeout=10)
+    conn.row_factory = sqlite3.Row
+    conn.execute(VIP_SCORECARD_TABLE_SQL)
+    _vip_scorecard_seed(conn)
+    return conn
+
+
+def _vip_scorecard_fetch_kr(codes):
+    """국내주식 실시간 현재가 + 최근 1달 일봉 (Yahoo Finance). codes -> {code: quote(KRW)}."""
+    out = {}
+    hdr = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+    for code in codes:
+        if not re.match(r"^[0-9A-Za-z]{6}$", str(code or "")):
+            continue
+        for suf in (".KS", ".KQ"):
+            sym = str(code) + suf
+            try:
+                r = requests.get(
+                    "https://query1.finance.yahoo.com/v8/finance/chart/" + sym,
+                    params={"interval": "1d", "range": "1mo", "includePrePost": "false"},
+                    headers=hdr, timeout=(2.5, 7.0),
+                )
+                r.raise_for_status()
+                res = ((r.json() or {}).get("chart") or {}).get("result") or []
+                if not res:
+                    continue
+                meta = res[0].get("meta") or {}
+                cur = _radar_num(meta.get("regularMarketPrice"))
+                if not cur or cur <= 0:
+                    continue
+                qlist = (res[0].get("indicators") or {}).get("quote") or [{}]
+                q = qlist[0] if qlist else {}
+                highs = q.get("high") or []
+                lows = q.get("low") or []
+                closes = q.get("close") or []
+                bars = {}
+                for i, t in enumerate(res[0].get("timestamp") or []):
+                    try:
+                        dstr = datetime.fromtimestamp(t, KST).strftime("%Y-%m-%d")
+                    except Exception:
+                        continue
+                    hi = _radar_num(highs[i]) if i < len(highs) else None
+                    lo = _radar_num(lows[i]) if i < len(lows) else None
+                    cl = _radar_num(closes[i]) if i < len(closes) else None
+                    if hi is None and lo is None and cl is None:
+                        continue
+                    prev = bars.get(dstr) or {}
+                    h_cands = [x for x in (prev.get("high"), hi) if x is not None]
+                    l_cands = [x for x in (prev.get("low"), lo) if x is not None]
+                    bars[dstr] = {
+                        "high": max(h_cands) if h_cands else None,
+                        "low": min(l_cands) if l_cands else None,
+                        "close": cl if cl is not None else prev.get("close"),
+                    }
+                rt = _radar_num(meta.get("regularMarketTime"))
+                qdt = datetime.fromtimestamp(rt, KST) if rt else datetime.now(KST)
+                out[str(code)] = {
+                    "currentKrw": cur,
+                    "dayHighKrw": _radar_num(meta.get("regularMarketDayHigh")),
+                    "dayLowKrw": _radar_num(meta.get("regularMarketDayLow")),
+                    "barsKrw": bars,
+                    "quotedAtKst": qdt.strftime("%Y-%m-%d %H:%M:%S KST"),
+                    "source": "Yahoo Finance",
+                    "symbol": sym,
+                }
+                break
+            except Exception:
+                continue
+    return out
+
+
+def _vip_scorecard_fetch_coin(codes):
+    """코인 실시간 현재가 + 일봉(09:00 KST 기준) (업비트 공개 API). codes -> {code: quote(KRW)}."""
+    out = {}
+    hdr = {"User-Agent": "Mozilla/5.0 (GSI ProDesk master scorecard)", "Accept": "application/json"}
+    markets = ["KRW-" + str(c) for c in codes]
+    if not markets:
+        return out
+    tick = {}
+    try:
+        r = requests.get(
+            "https://api.upbit.com/v1/ticker?markets=" + ",".join(markets),
+            headers=hdr, timeout=(2.5, 6.0),
+        )
+        r.raise_for_status()
+        for t in r.json() or []:
+            m = str(t.get("market") or "")
+            code = m.split("-", 1)[-1]
+            cur = _radar_num(t.get("trade_price"))
+            if not code or not cur or cur <= 0:
+                continue
+            tms = _radar_num(t.get("trade_timestamp"))
+            qdt = datetime.fromtimestamp(tms / 1000.0, KST) if tms else datetime.now(KST)
+            tick[code] = {
+                "currentKrw": cur,
+                "dayHighKrw": _radar_num(t.get("high_price")),
+                "dayLowKrw": _radar_num(t.get("low_price")),
+                "quotedAtKst": qdt.strftime("%Y-%m-%d %H:%M:%S KST"),
+            }
+    except Exception as e:
+        app.logger.warning("vip scorecard upbit ticker failed: %s", str(e)[:160])
+    for code in codes:
+        code = str(code)
+        if code not in tick:
+            continue
+        bars = {}
+        try:
+            r = requests.get(
+                "https://api.upbit.com/v1/candles/days",
+                params={"market": "KRW-" + code, "count": 30},
+                headers=hdr, timeout=(2.5, 6.0),
+            )
+            r.raise_for_status()
+            for c in r.json() or []:
+                dstr = str(c.get("candle_date_time_kst") or "")[:10]
+                hi = _radar_num(c.get("high_price"))
+                lo = _radar_num(c.get("low_price"))
+                cl = _radar_num(c.get("trade_price"))
+                if not dstr or hi is None or lo is None:
+                    continue
+                bars[dstr] = {"high": hi, "low": lo, "close": cl}
+        except Exception as e:
+            app.logger.warning("vip scorecard upbit candles %s failed: %s", code, str(e)[:160])
+        out[code] = dict(tick[code], barsKrw=bars, source="업비트 (Upbit)", symbol="KRW-" + code)
+    return out
+
+
+def _vip_scorecard_quotes(market, codes):
+    """30초 캐시 · 시장별 실시간 시세 일괄 조회. 실패해도 예외 없이 빈 dict."""
+    codes = sorted({str(c) for c in (codes or []) if c})
+    if not codes:
+        return {}
+    key = market + ":" + ",".join(codes)
+    with VIP_SCORECARD_CACHE_LOCK:
+        node = VIP_SCORECARD_CACHE.get(key)
+    if node and (time.time() - node["ts"] < VIP_SCORECARD_TTL):
+        return copy.deepcopy(node["map"])
+    raw = {}
+    try:
+        raw = _vip_scorecard_fetch_kr(codes) if market == "kr" else _vip_scorecard_fetch_coin(codes)
+    except Exception as e:
+        app.logger.warning("vip scorecard quote fetch %s failed: %s", market, str(e)[:200])
+        raw = {}
+    if raw:
+        with VIP_SCORECARD_CACHE_LOCK:
+            VIP_SCORECARD_CACHE[key] = {"ts": time.time(), "map": copy.deepcopy(raw)}
+    return raw
+
+
+def _vsc_signed_pct(v, digits=1):
+    try:
+        f = float(v)
+    except Exception:
+        return "-"
+    return (("+" if f >= 0 else "") + ("%." + str(int(digits)) + "f%%")) % f
+
+
+def _vsc_fmt_krw(v):
+    return f"{int(round(float(v))):,}원"
+
+
+def _vsc_fmt_coin(usd, fx):
+    """코인 가격 달러(원화) 병기 표기."""
+    usd_txt = f"${int(round(float(usd))):,}"
+    if fx and fx > 0:
+        man = float(usd) * float(fx) / 10000.0
+        if man >= 100:
+            return usd_txt + " (약 " + f"{int(round(man)):,}" + "만원)"
+        return usd_txt + " (약 " + f"{man:.0f}" + "만원)"
+    return usd_txt
+
+
+def _vip_scorecard_build_item(row, quote):
+    """DB 1행 + 실시간 시세 -> 기준가 대비 현재%·장중 최고 도달%·막힐 자리 도달/버팀 자리 유지 판정."""
+    market = row["market"]
+    code = str(row["symbol_code"])
+    is_coin = (row["currency"] == "USD")
+    fx = _radar_num(row["fx_rate"])
+    if is_coin and (not fx or fx <= 0):
+        fx = VIP_OVERSEAS_FX_KRW
+
+    def conv(v):
+        if v is None:
+            return None
+        v = float(v)
+        return (v / fx) if is_coin else v
+
+    def disp(v):
+        if v is None:
+            return "-"
+        return _vsc_fmt_coin(v, fx) if is_coin else _vsc_fmt_krw(v)
+
+    base = float(row["base_price"])
+    resist_low = float(row["resist_low"])
+    resist_high = float(row["resist_high"])
+    support_low = float(row["support_low"])
+    support_high = float(row["support_high"])
+    trade_date = str(row["trade_date"])
+    default_src = "Yahoo Finance" if market == "kr" else "업비트 (Upbit)"
+    live = bool(quote and quote.get("currentKrw"))
+    if live:
+        cur_raw = float(quote["currentKrw"])
+        highs = []
+        lows = []
+        for d, b in (quote.get("barsKrw") or {}).items():
+            if str(d) < trade_date:
+                continue
+            if b.get("high") is not None:
+                highs.append(float(b["high"]))
+            if b.get("low") is not None:
+                lows.append(float(b["low"]))
+        today_kst = datetime.now(KST).strftime("%Y-%m-%d")
+        if today_kst >= trade_date and (market == "kr" or not highs):
+            if quote.get("dayHighKrw") is not None:
+                highs.append(float(quote["dayHighKrw"]))
+            if quote.get("dayLowKrw") is not None:
+                lows.append(float(quote["dayLowKrw"]))
+        high_raw = max(highs) if highs else cur_raw
+        low_raw = min(lows) if lows else cur_raw
+        cur = conv(cur_raw)
+        high = max(conv(high_raw), cur)
+        low = min(conv(low_raw), cur)
+        src = quote.get("source") or default_src
+        quoted_at = quote.get("quotedAtKst") or ""
+        live_symbol = quote.get("symbol") or code
+    else:
+        cur = high = low = base
+        src = default_src
+        quoted_at = ""
+        live_symbol = code
+
+    cur_pct = round((cur - base) / base * 100.0, 2) if base else 0.0
+    high_pct = round((high - base) / base * 100.0, 2) if base else 0.0
+    resist_reached = bool(live and high >= resist_low - 1e-6)
+    support_held = bool(live and low >= support_low - 1e-6)
+    if not live:
+        resist_status = "확인 중"
+        support_status = "확인 중"
+        resist_note = "실시간 시세 확인 중"
+        support_note = "실시간 시세 확인 중"
+    else:
+        resist_status = "도달 ✓" if resist_reached else "진행중"
+        support_status = "유지 ✓" if support_held else "이탈 주의"
+        if resist_reached:
+            resist_note = "고가 " + disp(high)
+        else:
+            gap = ((resist_low - cur) / cur * 100.0) if cur else 0.0
+            resist_note = "도달까지 " + _vsc_signed_pct(gap, 1)
+        if support_held:
+            support_note = "저가 " + disp(low)
+        else:
+            gap = ((support_low - low) / support_low * 100.0) if support_low else 0.0
+            support_note = "방어선 아래 -" + ("%.1f" % gap) + "%"
+
+    return {
+        "id": row["id"],
+        "tradeDate": trade_date,
+        "market": market,
+        "rank": int(row["rank"] or 1),
+        "symbolCode": code,
+        "symbolName": row["symbol_name"],
+        "currency": row["currency"],
+        "live": live,
+        "liveSymbol": live_symbol,
+        "quoteSource": src,
+        "quotedAtKst": quoted_at,
+        "basePrice": round(base, 2),
+        "baseLabel": row["base_label"] or disp(base),
+        "resistLow": round(resist_low, 2),
+        "resistHigh": round(resist_high, 2),
+        "resistLabel": row["resist_label"] or disp(resist_low),
+        "supportLow": round(support_low, 2),
+        "supportHigh": round(support_high, 2),
+        "supportLabel": row["support_label"] or disp(support_low),
+        "currentPrice": round(cur, 2),
+        "currentLabel": disp(cur),
+        "currentPct": cur_pct,
+        "currentPctText": _vsc_signed_pct(cur_pct, 1),
+        "highPrice": round(high, 2),
+        "highLabel": disp(high),
+        "highPct": high_pct,
+        "highPctText": _vsc_signed_pct(high_pct, 1),
+        "lowPrice": round(low, 2),
+        "lowLabel": disp(low),
+        "resistReached": resist_reached,
+        "resistStatus": resist_status,
+        "resistNote": resist_note,
+        "supportHeld": support_held,
+        "supportStatus": support_status,
+        "supportNote": support_note,
+    }
+
+
+@app.get("/api/master/vip-overseas/scorecard")
+def api_master_vip_overseas_scorecard():
+    """마스터 전용 · 기억할 가격 자동 성적표 (X-Master-Pin 필수 · 무인증/직원/고객 401)."""
+    g = _radar_guard()
+    if g is not None:
+        return g
+    market = (request.args.get("market") or "").strip().lower()
+    if market not in ("kr", "coin"):
+        return jsonify(ok=False, error="market은 kr 또는 coin이어야 합니다."), 400
+    conn = _vip_scorecard_conn()
+    try:
+        rows = conn.execute(
+            "SELECT * FROM vip_card_scorecard WHERE market=? ORDER BY trade_date DESC, rank ASC, id ASC",
+            (market,),
+        ).fetchall()
+    finally:
+        conn.close()
+    codes = [str(r["symbol_code"]) for r in rows]
+    quotes = _vip_scorecard_quotes(market, codes) if codes else {}
+    items = [_vip_scorecard_build_item(r, quotes.get(str(r["symbol_code"]))) for r in rows]
+    n = len(items)
+    live_n = sum(1 for it in items if it.get("live"))
+    high_vals = [it["highPct"] for it in items]
+    cur_vals = [it["currentPct"] for it in items]
+    avg_high = (sum(high_vals) / n) if n else 0.0
+    avg_cur = (sum(cur_vals) / n) if n else 0.0
+    reached_n = sum(1 for it in items if it.get("resistReached"))
+    held_n = sum(1 for it in items if it.get("supportHeld"))
+    headline = "총 %d건 · 평균 최고 %s · 막힐 자리 도달 %d건 · 방어선 유지 %d/%d" % (
+        n, _vsc_signed_pct(avg_high, 1), reached_n, held_n, n,
+    )
+    return jsonify(
+        ok=True,
+        market=market,
+        marketLabel="국내주식" if market == "kr" else "코인",
+        asOf=VIP_OVERSEAS_AS_OF,
+        fxRate=VIP_OVERSEAS_FX_KRW,
+        cacheSeconds=VIP_SCORECARD_TTL,
+        liveAvailable=bool(live_n),
+        liveCount=live_n,
+        quoteSource="Yahoo Finance" if market == "kr" else "업비트 (Upbit)",
+        generatedAtKst=_radar_kst_str(),
+        summary={
+            "total": n,
+            "avgHighPct": round(avg_high, 2),
+            "avgHighPctText": _vsc_signed_pct(avg_high, 1),
+            "avgCurrentPct": round(avg_cur, 2),
+            "avgCurrentPctText": _vsc_signed_pct(avg_cur, 1),
+            "resistReachedCount": reached_n,
+            "supportHeldCount": held_n,
+            "headline": headline,
+        },
+        items=items,
+    )
+
+
 if not os.environ.get("GSI_DISABLE_WATCHER"):
     threading.Thread(target=_push_watcher_loop, daemon=True).start()
 
