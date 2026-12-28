@@ -2748,10 +2748,25 @@ RADAR_FORBIDDEN_COPY = (
     ("수익률 확정", "장중 최고 도달"),
 )
 # 매수 가능 종목 필터 (당일 포착 live 모드) — 실제로 매수 가능한 종목만 남긴다
-# - KR: 상승제한(+29% 이상)·거래정지·당일 시가 갭 +10% 이상·무효 시세 제외
-# - 코인: 09:00 시가 대비 +30% 이상 수직 추격 제외 (거래대금 하한 필터 없음 — 캡틴 지시 2026-12-22)
+# - KR(2026-12-28 캡틴 승인 · 저변동 안정형): 당일 등락률 +1.0~+7.0% · 고저 변동폭 8.0% 이하 · 시가 갭 +4.0% 이하.
+#   통과 종목이 3개 미만이면 1차 완화(0.5~9.0% · 10.0% · 5.0%) → 기존 limitUp/gapUp 필터 순으로 폴백.
+#   상승제한(+29% 이상)·거래정지·무효 시세는 전 단계 공통 제외.
+# - 코인: 09:00 시가 대비 +30% 이상 수직 추격 제외 (거래대금 하한 필터 없음 — 캡틴 지시 2026-12-22) — 변경 없음.
 RADAR_BUY_FILTER = {
-    "kr": {"limitUpChgPct": 29.0, "gapUpPct": 10.0},
+    "kr": {
+        "limitUpChgPct": 29.0,
+        "gapUpPct": 4.0,
+        "minChgPct": 1.0,
+        "maxChgPct": 7.0,
+        "maxRangePct": 8.0,
+        # 1차 완화(장 초반 통과 종목 < 3 폴백)
+        "relaxMinChgPct": 0.5,
+        "relaxMaxChgPct": 9.0,
+        "relaxMaxRangePct": 10.0,
+        "relaxGapUpPct": 5.0,
+        # 최종 폴백 — 기존 limitUp/gapUp 기준 (2026-12-28 이전 동작)
+        "legacyGapUpPct": 10.0,
+    },
     "coin": {"chaseOpenChgPct": 30.0},
 }
 RADAR_FILTER_LABEL = {
@@ -2760,6 +2775,15 @@ RADAR_FILTER_LABEL = {
     "halted": "거래정지",
     "invalid": "무효시세",
     "chase": "수직추격",
+    "chgLow": "하락·보합",
+    "chgHigh": "당일 급등",
+    "rangeHigh": "변동폭 과다",
+}
+RADAR_KR_FILTER_STAGES = ("strict", "relax", "legacy")
+RADAR_KR_FILTER_STAGE_LABEL = {
+    "strict": "저변동 안정형",
+    "relax": "1차 완화",
+    "legacy": "기존 필터",
 }
 
 
@@ -3259,17 +3283,19 @@ def _radar_score(kind, mode, r, sorted_vals):
 
 
 # ===========================================================================
-# 마스터 전용 안정형 가중치 테스트 (2026-12-23)
-# - 기존 _radar_score / 고객·직원·프리뷰 응답은 그대로 유지한다.
+# 안정형 가중치 점수 (2026-12-23 도입)
+# - 2026-12-28 캡틴 승인: 국내주식(kr) 당일(day) TOP 3 정렬을 이 저변동 안정형 점수로 전환.
+#   (코인·close 모드는 기존 _radar_score 그대로 유지)
 # - stablePreview 는 마스터 인증(/api/master/radar/*) 응답에만 노출하고
 #   _radar_finish 에서 비마스터 응답·캐시 원본에서는 항상 제거한다.
 # - 2026-12-24 캡틴 지시: 종목 등급 표기 제거 (안정형 점수 정렬만 유지)
 # ===========================================================================
 RADAR_STABLE_THRESHOLDS = {
     "kr": {
-        "a_chg_hi": 10.0,
-        "overheat_chg": 15.0, "overheat_rng": 20.0,
-        "stable_chg_cap": 7.0, "stable_rng_max": 20.0,
+        # 국내주식 저변동 안정형 필터 기준과 일치 (chg 캡 5% · 7% 초과 과열 · rng 8% 초과 과열)
+        "a_chg_hi": 7.0,
+        "overheat_chg": 7.0, "overheat_rng": 8.0,
+        "stable_chg_cap": 5.0, "stable_rng_max": 8.0,
     },
     "coin": {
         "a_chg_hi": 11.0,
@@ -3316,13 +3342,127 @@ def _radar_stable_score(kind, r, sorted_vals):
     return max(0.0, score)
 
 
+def _radar_kr_gap(r):
+    gap = r.get("gap")
+    if gap is None:
+        op, pc = r.get("open"), r.get("prevClose")
+        if op and op > 0 and pc and pc > 0:
+            gap = (op / pc - 1.0) * 100.0
+    return gap
+
+
+def _radar_kr_stage_check(r, stage):
+    """국내주식(day) 필터 단계별 판정. (통과 여부, 제외 사유 key) 반환.
+    strict : 저변동 안정형 — chg +1.0~+7.0% · rng <= 8.0% · gap <= +4.0%
+    relax  : 1차 완화     — chg +0.5~+9.0% · rng <= 10.0% · gap <= +5.0%
+    legacy : 기존 필터     — 상승제한(+29%) · 시가갭(+10%) 만 (2026-12-28 이전 동작)
+    invalid / halted / limitUp 은 모든 단계 공통 제외.
+    """
+    cfg = RADAR_BUY_FILTER["kr"]
+    price = r.get("price")
+    val = r.get("value")
+    if not price or price <= 0 or not val or val <= 0:
+        return False, "invalid"
+    if r.get("halted"):
+        return False, "halted"
+    chg = float(r.get("chg") or 0.0)
+    if chg >= cfg["limitUpChgPct"]:
+        return False, "limitUp"
+    gap = _radar_kr_gap(r)
+    rng = float(r.get("rng") or 0.0)
+    if stage == "strict":
+        if chg < cfg["minChgPct"]:
+            return False, "chgLow"
+        if chg > cfg["maxChgPct"]:
+            return False, "chgHigh"
+        if rng > cfg["maxRangePct"]:
+            return False, "rangeHigh"
+        if gap is not None and gap > cfg["gapUpPct"]:
+            return False, "gapUp"
+        return True, None
+    if stage == "relax":
+        if chg < cfg["relaxMinChgPct"]:
+            return False, "chgLow"
+        if chg > cfg["relaxMaxChgPct"]:
+            return False, "chgHigh"
+        if rng > cfg["relaxMaxRangePct"]:
+            return False, "rangeHigh"
+        if gap is not None and gap > cfg["relaxGapUpPct"]:
+            return False, "gapUp"
+        return True, None
+    # legacy — 기존 limitUp/gapUp 필터
+    if gap is not None and gap >= cfg["legacyGapUpPct"]:
+        return False, "gapUp"
+    return True, None
+
+
+def _radar_kr_filter_detail(rows):
+    """국내주식(day) 3단계 폴백 필터.
+    strict 통과 >= 3 이면 strict, 미만이면 relax, 그래도 < 3 이면 legacy 순으로 채택.
+    반환: {rows, counts, stage, label, stageCounts}
+    - counts: 채택 단계의 사유별 제외 수
+    - stageCounts: 계산된 각 단계의 통과 종목 수 (strict / relax / legacy)
+    """
+    stage_counts = {}
+    stage_reasons = {}
+    chosen = None
+    chosen_rows = []
+    for stage in RADAR_KR_FILTER_STAGES:
+        passed = []
+        reasons = {}
+        for r in rows:
+            ok, reason = _radar_kr_stage_check(r, stage)
+            if ok:
+                passed.append(r)
+            else:
+                reasons[reason] = reasons.get(reason, 0) + 1
+        stage_counts[stage] = len(passed)
+        stage_reasons[stage] = reasons
+        chosen = stage
+        chosen_rows = passed
+        if len(passed) >= 3:
+            break
+    return {
+        "rows": chosen_rows,
+        "counts": stage_reasons.get(chosen, {}),
+        "stage": chosen,
+        "label": RADAR_KR_FILTER_STAGE_LABEL.get(chosen, chosen),
+        "stageCounts": stage_counts,
+    }
+
+
+def _radar_kr_stage_meta(detail):
+    """_radar_kr_filter_detail 결과 → (stage_info, notice) — 폴백 시 각 단계 통과 수를 투명하게 기록."""
+    stage = detail["stage"]
+    sc = detail["stageCounts"]
+    info = {"stage": stage, "label": detail["label"], "stageCounts": dict(sc)}
+    if stage == "strict":
+        return info, ""
+    trace = [f"엄격 {sc.get('strict', 0)}종목"]
+    if "relax" in sc:
+        trace.append(f"1차 완화 {sc.get('relax', 0)}종목")
+    if "legacy" in sc:
+        trace.append(f"기존 필터 {sc.get('legacy', 0)}종목")
+    notice = (
+        f"저변동 안정형 기준 통과 종목이 3개 미만이어서 {detail['label']} 기준으로 채웠습니다. ("
+        + " → ".join(trace)
+        + ")"
+    )
+    return info, notice
+
+
 def _radar_filter_rows(kind, mode, rows):
     """매수 가능 종목 필터. (통과 rows, 사유별 제외 수 dict) 반환.
     close(장마감 회고) 모드는 필터 미적용 — 당일 실제 마감 상위 구간 그대로 노출.
+    국내주식(day)은 저변동 안정형 3단계 폴백 필터(_radar_kr_filter_detail),
+    코인(day)은 기존 수직 추격(+30%) 필터 그대로.
     """
     counts = {}
     if mode == "close":
         return list(rows), counts
+    if kind == "kr":
+        detail = _radar_kr_filter_detail(rows)
+        return detail["rows"], dict(detail["counts"])
 
     def bump(key):
         counts[key] = counts.get(key, 0) + 1
@@ -3337,30 +3477,17 @@ def _radar_filter_rows(kind, mode, rows):
         if r.get("halted"):
             bump("halted")
             continue
-        if kind == "kr":
-            if (r.get("chg") or 0.0) >= RADAR_BUY_FILTER["kr"]["limitUpChgPct"]:
-                bump("limitUp")
-                continue
-            gap = r.get("gap")
-            if gap is None:
-                op, pc = r.get("open"), r.get("prevClose")
-                if op and op > 0 and pc and pc > 0:
-                    gap = (op / pc - 1.0) * 100.0
-            if gap is not None and gap >= RADAR_BUY_FILTER["kr"]["gapUpPct"]:
-                bump("gapUp")
-                continue
-        else:
-            ochg = r.get("ochg")
-            if ochg is None and r.get("open") and r.get("open") > 0:
-                ochg = (r.get("price") - r.get("open")) / r.get("open") * 100.0
-            if ochg is not None and ochg >= RADAR_BUY_FILTER["coin"]["chaseOpenChgPct"]:
-                bump("chase")
-                continue
+        ochg = r.get("ochg")
+        if ochg is None and r.get("open") and r.get("open") > 0:
+            ochg = (r.get("price") - r.get("open")) / r.get("open") * 100.0
+        if ochg is not None and ochg >= RADAR_BUY_FILTER["coin"]["chaseOpenChgPct"]:
+            bump("chase")
+            continue
         out.append(r)
     return out, counts
 
 
-def _radar_buyable_filter_meta(kind, mode, counts):
+def _radar_buyable_filter_meta(kind, mode, counts, stage_info=None):
     counts = dict(counts or {})
     if mode == "close":
         return {
@@ -3370,22 +3497,57 @@ def _radar_buyable_filter_meta(kind, mode, counts):
             "note": "장마감 회고 모드 — 당일 마감 상위 구간을 필터 없이 그대로 표시합니다.",
         }
     if kind == "kr":
+        cfg = RADAR_BUY_FILTER["kr"]
         rules = {
-            "limitUpChgPct": RADAR_BUY_FILTER["kr"]["limitUpChgPct"],
-            "gapUpPct": RADAR_BUY_FILTER["kr"]["gapUpPct"],
+            "limitUpChgPct": cfg["limitUpChgPct"],
+            "gapUpPct": cfg["gapUpPct"],
+            "minChgPct": cfg["minChgPct"],
+            "maxChgPct": cfg["maxChgPct"],
+            "maxRangePct": cfg["maxRangePct"],
+            "relax": {
+                "minChgPct": cfg["relaxMinChgPct"],
+                "maxChgPct": cfg["relaxMaxChgPct"],
+                "maxRangePct": cfg["relaxMaxRangePct"],
+                "gapUpPct": cfg["relaxGapUpPct"],
+            },
+            "legacyFallback": {
+                "limitUpChgPct": cfg["limitUpChgPct"],
+                "gapUpPct": cfg["legacyGapUpPct"],
+            },
             "excludeHalted": True,
         }
-        note = "상승제한(+29% 이상)·거래정지·당일 시가 갭 +10% 이상·무효 시세 종목은 매수 불가/추격 리스크로 제외합니다."
+        note = (
+            f"저변동 안정형 — 당일 등락률 +{cfg['minChgPct']:.1f}~+{cfg['maxChgPct']:.1f}%·"
+            f"고저 변동폭 {cfg['maxRangePct']:.1f}% 이하·시가 갭 +{cfg['gapUpPct']:.1f}% 이하 종목만 노출합니다. "
+            f"통과 종목이 3개 미만이면 1차 완화(+{cfg['relaxMinChgPct']:.1f}~+{cfg['relaxMaxChgPct']:.1f}%·"
+            f"변동폭 {cfg['relaxMaxRangePct']:.1f}% 이하·갭 +{cfg['relaxGapUpPct']:.1f}% 이하) → "
+            f"기존 필터(상승제한 +{cfg['limitUpChgPct']:.0f}%·시가 갭 +{cfg['legacyGapUpPct']:.0f}%) 순으로 자동 폴백합니다. "
+            "상승제한(+29% 이상)·거래정지·무효 시세는 모든 단계에서 제외합니다."
+        )
     else:
         rules = {"chaseOpenChgPct": RADAR_BUY_FILTER["coin"]["chaseOpenChgPct"], "minValue": None}
         note = "09:00 시가 대비 +30% 이상 이미 수직 상승한 종목은 추격 매수 방지로 제외합니다. (거래대금 하한 필터 없음)"
-    return {
+    meta = {
         "applied": True,
         "mode": "day",
         "filteredCounts": counts,
         "rules": rules,
         "note": note,
     }
+    if kind == "kr" and stage_info:
+        meta["stage"] = stage_info.get("stage")
+        meta["stageLabel"] = stage_info.get("label")
+        meta["stageCounts"] = dict(stage_info.get("stageCounts") or {})
+        meta["fallback"] = stage_info.get("stage") != "strict"
+    return meta
+
+
+def _radar_pick_score(kind, mode, r, sorted_vals):
+    """TOP 3 정렬 점수 — 국내주식 당일(day)은 저변동 안정형 점수, 그 외(코인·close)는 기존 점수."""
+    if kind == "kr" and mode != "close":
+        return _radar_stable_score(kind, r, sorted_vals)
+    return _radar_score(kind, mode, r, sorted_vals)
+
 
 
 def _radar_pick_items(kind, mode, rows, universe_label, market_name):
@@ -3416,7 +3578,7 @@ def _radar_pick_items(kind, mode, rows, universe_label, market_name):
             break
     if not cand:
         return []
-    picked = sorted(cand, key=lambda r: _radar_score(kind, mode, r, sorted_vals), reverse=True)[:3]
+    picked = sorted(cand, key=lambda r: _radar_pick_score(kind, mode, r, sorted_vals), reverse=True)[:3]
     return [
         _radar_make_item(kind, mode, r, all_rows, sorted_vals, i, universe_label, market_name)
         for i, r in enumerate(picked, 1)
@@ -3451,7 +3613,7 @@ def _radar_make_item(kind, mode, r, all_rows, sorted_vals, rank, universe_label,
         "value": r["value"],
         "valueText": _radar_eok(r["value"]),
         "volPct": vol_pct,
-        "score": round(_radar_score(kind, mode, r, sorted_vals), 4),
+        "score": round(_radar_pick_score(kind, mode, r, sorted_vals), 4),
         "_vp": round(_radar_asc_pct(sorted_vals, r["value"]), 4),
         "basePrice": round(base, 4) if base else None,
         "basePriceText": _radar_price_text(base) if base else "-",
@@ -3746,13 +3908,22 @@ def _build_kr_radar(mode):
         market_status = "장전"
     else:
         market_status = "장마감"
-    _filtered_rows, _pick_counts = _radar_filter_rows("kr", mode, rows)
+    kr_stage_info = None
+    kr_notice = ""
+    if mode == "close":
+        _filtered_rows, _pick_counts = _radar_filter_rows("kr", mode, rows)
+    else:
+        # 국내주식(day) 저변동 안정형 3단계 폴백 필터 — 각 단계 통과 수를 응답에 그대로 기록
+        _kr_detail = _radar_kr_filter_detail(rows)
+        _filtered_rows = _kr_detail["rows"]
+        _pick_counts = _kr_detail["counts"]
+        kr_stage_info, kr_notice = _radar_kr_stage_meta(_kr_detail)
     filter_counts = dict(pre_counts)
     for _k, _v in _pick_counts.items():
         filter_counts[_k] = filter_counts.get(_k, 0) + _v
     items = _radar_pick_items("kr", mode, rows, f"KOSPI·KOSDAQ {len(rows)}종목", "KRX")
     stable_preview = _radar_build_stable_preview("kr", mode, rows, f"KOSPI·KOSDAQ {len(rows)}종목", "KRX", items)
-    return {
+    payload = {
         "ok": True,
         "kind": "kr",
         "mode": mode,
@@ -3766,14 +3937,22 @@ def _build_kr_radar(mode):
         "fetchedAtKst": _radar_kst_str(now),
         "fetchedAtIso": now.isoformat(timespec="seconds"),
         "cached": False,
-        "notice": "",
+        "notice": kr_notice,
         "universe": len(rows),
         "items": items,
         "filteredCounts": filter_counts,
-        "buyableFilter": _radar_buyable_filter_meta("kr", mode, filter_counts),
+        "buyableFilter": _radar_buyable_filter_meta("kr", mode, filter_counts, stage_info=kr_stage_info),
         "disclaimer": RADAR_DISCLAIMER,
         "_stablePreviewInternal": stable_preview,
     }
+    if kr_stage_info:
+        payload["filterStage"] = {
+            "stage": kr_stage_info["stage"],
+            "label": kr_stage_info["label"],
+            "fallback": kr_stage_info["stage"] != "strict",
+            "stageCounts": dict(kr_stage_info["stageCounts"]),
+        }
+    return payload
 
 
 def _radar_pick_date(dt=None):
