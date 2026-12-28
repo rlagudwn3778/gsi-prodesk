@@ -599,6 +599,12 @@ def apply_preview_chart_png():
     return send_from_directory("static_preview", "prodesk_chart_mobile.png", mimetype="image/png")
 
 
+# 정식 /apply(v8) 차트 실화면 이미지 (기존 /apply-preview 경로도 유지)
+@app.get("/apply/prodesk_chart_mobile.png")
+def apply_chart_png():
+    return send_from_directory("static_preview", "prodesk_chart_mobile.png", mimetype="image/png")
+
+
 # 영문 초단축 유입 링크: /yt · /ig · /blog · /tg → /apply?src=<code>
 SHORT_APPLY_CODES = ("yt", "ig", "blog", "tg")
 
