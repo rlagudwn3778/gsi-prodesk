@@ -374,6 +374,24 @@ def get_db():
         )
         """
     )
+    # - event_applications: 2027 신규 4종 이벤트 '이벤트 바로가기' 참여 신청 (마스터 테스트) — 중복 신청 방지 UNIQUE
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS event_applications (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            member_id TEXT NOT NULL,
+            member_name TEXT NOT NULL DEFAULT '',
+            event_key TEXT NOT NULL,
+            event_title TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL,
+            status TEXT NOT NULL DEFAULT '신청완료',
+            UNIQUE(member_id, event_key)
+        )
+        """
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_event_applications_key ON event_applications (event_key, created_at)"
+    )
     # - channel_clicks: /yt·/ig·/blog·/tg(및 /<channel>/<tag>) 리다이렉트 클릭 카운터 (2026-12-24)
     #   IP 등 개인정보 없음 · 통계는 마스터 전용 GET /api/master/channel-clicks
     conn.execute(
@@ -1082,6 +1100,16 @@ def icon_192():
 @app.get("/icon-512.png")
 def icon_512():
     resp = send_from_directory(".", "icon-512.png", mimetype="image/png")
+    resp.headers["Cache-Control"] = "public, max-age=86400"
+    return resp
+
+
+# 2026-12-28 2027 신규 4종 이벤트 포스터(마스터 테스트) 이미지 서빙 — 하루 캐시로 Render 대역폭 절감
+@app.get("/static_events/<path:filename>")
+def static_events_file(filename):
+    # 일부 파이썬 환경은 .webp 를 application/octet-stream 으로 보내므로 이미지 MIME 을 명시한다
+    mt = "image/webp" if filename.lower().endswith(".webp") else None
+    resp = send_from_directory("static_events", filename, mimetype=mt)
     resp.headers["Cache-Control"] = "public, max-age=86400"
     return resp
 
@@ -7063,6 +7091,195 @@ def api_master_event_claim_toggle():
     finally:
         conn.close()
     return jsonify(ok=True, key=key, paid=bool(paid))
+
+
+# ===========================================================================
+# 2027 신규 4종 이벤트 포스터 연동 + '이벤트 바로가기' 참여 신청 (마스터 전용 테스트)
+# - 절대 안전 원칙: 모든 API 첫 줄 _radar_guard()(X-Master-Pin == MASTER_PIN) → 고객·직원·미리보기 401
+# - HTML: 마스터 이벤트 모달 안에만 마크업 → ?uid=·?preview= 응답에서는 _strip_master_event_html 로 완전 제거
+# - 신청은 SQLite(event_applications)에만 저장(중복 방지 UNIQUE) · 텔레그램 알림은 테스트 모드라 조용히 생략
+# - 문구에는 금지어 미사용(검증 스크립트 참고) · 금액·기간은 포스터 그대로
+# ===========================================================================
+EVENTS_2027 = [
+    {
+        "key": "newyear_2027_mission",
+        "no": "01",
+        "tag": "시즌 이벤트 · 1225 후속",
+        "title": "신년 숫자 미션 2027",
+        "summary": "수익금 숫자 2027에 도전하고 크레딧 받기",
+        "period": "2027.1.1(금) ~ 1.10(일)",
+        "image": "/static_events/ev01_newyear_2027.webp",
+        "rules": [
+            "기간 내 신규 입금 $500 이상 (또는 잔고 $500 이상 유지)",
+            "0.5계약 이상 직접 청산 (TP/SL 자동청산 제외)",
+        ],
+        "rewards": [
+            "1구간 수익금 +$20.27 → $100 크레딧",
+            "2구간 수익금 +$202.70 → $300 크레딧",
+            "3구간 수익금 +$2,027.00 → $1,000 크레딧",
+        ],
+        "notes": [
+            "캡처 인증 · 각 구간 1인 1회",
+            "크레딧 자체는 출금 불가(수익금 출금 가능) · 1인 1계좌 · 양방/초단타(3분 미만) 제외",
+        ],
+    },
+    {
+        "key": "newyear_first_sl_coupon",
+        "no": "02",
+        "tag": "시즌 이벤트",
+        "title": "새해 첫 손절 50% 복구 쿠폰",
+        "summary": "새해 첫 거래, 손실 부담을 절반으로",
+        "period": "2026.12.28(월) ~ 2027.1.3(일)",
+        "image": "/static_events/ev02_first_sl_coupon.webp",
+        "rules": [
+            "기간 내 신규 입금 $1,000 이상",
+            "입금 후 첫 1건 거래 · 0.5계약 이상 · 3분 이상 보유",
+        ],
+        "rewards": [
+            "첫 거래 손절 마감 시 손실액 50% 복구",
+            "최대 $500 크레딧 · 1인 1회",
+        ],
+        "notes": [
+            "크레딧 자체는 출금 불가(수익금 출금 가능) · 1인 1계좌 · 양방/초단타(3분 미만) 제외",
+        ],
+    },
+    {
+        "key": "winloss_breaker",
+        "no": "03",
+        "tag": "상시 이벤트",
+        "title": "연승·연패 브레이커",
+        "summary": "연속 수익도, 연속 손절도 멈춰 주는 상시 혜택",
+        "period": "상시 운영 · 주 1회 지급",
+        "image": "/static_events/ev03_winloss_breaker.webp",
+        "rules": [
+            "잔고 $1,000 이상 · 동일 계좌",
+            "0.5계약 이상 · 3분 이상 보유",
+        ],
+        "rewards": [
+            "연속 수익 3연승 → $100 크레딧",
+            "연속 수익 5연승 → $300 크레딧",
+            "연속 손절 5연패 위로 → $100 크레딧",
+        ],
+        "notes": [
+            "판정: 수수료 포함 순수익 $1 이상 = 승 / 순손실 -$1 이하 = 패 · 본절 청산은 리셋 제외",
+            "주 1회 · 높은 구간 우선 · 중복 불가",
+            "크레딧 자체는 출금 불가(수익금 출금 가능) · 1인 1계좌 · 양방/초단타(3분 미만) 제외",
+        ],
+    },
+    {
+        "key": "weekly_attendance",
+        "no": "04",
+        "tag": "상시 이벤트 · 월~금 집계",
+        "title": "주간 매매 개근 챌린지",
+        "summary": "매일 1건씩, 매매 습관 만들고 크레딧 받기",
+        "period": "상시 운영 · 주간 단위 집계",
+        "image": "/static_events/ev04_weekly_attendance.webp",
+        "rules": [
+            "잔고 $500 이상",
+            "매일 0.5계약 이상 · 3분 이상 보유 1건 이상",
+        ],
+        "rewards": [
+            "주 3일 출석 → $70 크레딧",
+            "주 5일 개근 → $200 크레딧",
+        ],
+        "notes": [
+            "매주 주말 일괄 지급",
+            "빨간날(휴장일)은 모수에서 자동 제외 · 예: 4영업일 주는 4일 개근 인정",
+            "크레딧 자체는 출금 불가(수익금 출금 가능) · 1인 1계좌 · 양방/초단타(3분 미만) 제외",
+        ],
+    },
+]
+EVENTS_2027_BY_KEY = {e["key"]: e for e in EVENTS_2027}
+
+
+def _event_application_rows(conn, member_id):
+    rows = conn.execute(
+        "SELECT id, member_id, member_name, event_key, event_title, created_at, status "
+        "FROM event_applications WHERE member_id = ? ORDER BY id DESC",
+        (member_id,),
+    ).fetchall()
+    return [
+        {
+            "id": r["id"], "memberId": r["member_id"], "memberName": r["member_name"],
+            "eventKey": r["event_key"], "eventTitle": r["event_title"],
+            "createdAt": r["created_at"], "status": r["status"],
+        }
+        for r in rows
+    ]
+
+
+def _event_applied_map(rows):
+    return {
+        r["eventKey"]: {"status": r["status"], "createdAt": r["createdAt"]}
+        for r in rows
+    }
+
+
+def _events_state_payload(conn):
+    rows = _event_application_rows(conn, EVENT_ACTOR_MASTER)
+    return {
+        "events": EVENTS_2027,
+        "applied": _event_applied_map(rows),
+        "rows": rows,
+    }
+
+
+@app.get("/api/events/state")
+def api_events_state():
+    g = _radar_guard()
+    if g is not None:
+        return g
+    conn = get_db()
+    try:
+        payload = _events_state_payload(conn)
+    finally:
+        conn.close()
+    return jsonify(ok=True, testMode=True, **payload)
+
+
+@app.post("/api/events/apply")
+def api_events_apply():
+    g = _radar_guard()
+    if g is not None:
+        return g
+    body = request.get_json(silent=True) or {}
+    event_key = str(body.get("event_key") or "").strip()
+    ev = EVENTS_2027_BY_KEY.get(event_key)
+    if not ev:
+        return jsonify(ok=False, error="없는 이벤트입니다."), 400
+    if body.get("agree") is not True:
+        return jsonify(ok=False, error="참여 조건 확인에 동의해 주세요."), 400
+    member_id = EVENT_ACTOR_MASTER
+    member_name = "캡틴"
+    now_iso = datetime.now(KST).isoformat(timespec="seconds")
+    conn = get_db()
+    try:
+        dup = conn.execute(
+            "SELECT id, status, created_at FROM event_applications WHERE member_id = ? AND event_key = ?",
+            (member_id, event_key),
+        ).fetchone()
+        if dup:
+            payload = _events_state_payload(conn)
+            return jsonify(
+                ok=False, duplicate=True, error="이미 신청한 이벤트입니다.",
+                eventKey=event_key, eventTitle=ev["title"], testMode=True, **payload,
+            ), 409
+        cur = conn.execute(
+            "INSERT INTO event_applications (member_id, member_name, event_key, event_title, created_at, status) "
+            "VALUES (?, ?, ?, ?, ?, ?)",
+            (member_id, member_name, event_key, ev["title"], now_iso, "신청완료"),
+        )
+        app_id = cur.lastrowid
+        conn.commit()
+        payload = _events_state_payload(conn)
+    finally:
+        conn.close()
+    application = next((r for r in payload["rows"] if r["id"] == app_id), None)
+    # 마스터 테스트 모드: 텔레그램 알림 미발송(notified=False) · DB 저장/응답만
+    return jsonify(
+        ok=True, testMode=True, notified=False, eventKey=event_key, eventTitle=ev["title"],
+        application=application, **payload,
+    )
 
 
 if not os.environ.get("GSI_DISABLE_WATCHER"):

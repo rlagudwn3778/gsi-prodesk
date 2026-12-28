@@ -903,6 +903,41 @@
   .ev-toast.ok { background: rgba(16,185,129,0.12); border-color: rgba(16,185,129,0.4); color: #6ee7b7; }
   .ev-toast.err { background: rgba(244,63,94,0.12); border-color: rgba(244,63,94,0.4); color: #fda4af; }
   .ev-empty { font-size: 11px; color: var(--muted); text-align: center; padding: 8px; }
+  /* ===== 2027 신규 4종 이벤트 (마스터 전용 테스트) — 포스터 카드 · 이벤트 바로가기 ===== */
+  .ev-new-banner { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 9px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--gold-border); background: linear-gradient(120deg, rgba(229,193,88,0.22), rgba(229,193,88,0.06)); color: var(--gold-strong); font-size: 12px; font-weight: 900; cursor: pointer; letter-spacing: -0.2px; }
+  .ev-new-banner.active { box-shadow: inset 0 0 0 1.5px #f6d878, 0 4px 14px rgba(229,193,88,0.18); }
+  .ev-new-banner-r { font-size: 11px; font-weight: 800; white-space: nowrap; }
+  .evp-list { display: flex; flex-direction: column; gap: 9px; }
+  .evp-card { display: flex; gap: 10px; padding: 10px; border-radius: 14px; background: linear-gradient(145deg, rgba(18,26,44,0.98), rgba(11,16,28,0.98)); border: 1px solid var(--border); word-break: keep-all; }
+  .evp-card.done { border-color: rgba(16,185,129,0.42); background: linear-gradient(145deg, rgba(16,185,129,0.1), rgba(11,16,28,0.98) 60%); }
+  .evp-thumb { flex: 0 0 auto; width: 92px; height: 115px; border-radius: 10px; object-fit: cover; object-position: 50% 0%; background: #0b1220; border: 1px solid var(--border); display: block; }
+  .evp-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .evp-top { display: flex; align-items: center; gap: 5px; }
+  .evp-tag { font-size: 9px; font-weight: 800; padding: 2px 6px; border-radius: 999px; border: 1px solid var(--gold-border); background: var(--gold-dim); color: var(--gold-strong); white-space: nowrap; }
+  .evp-no { margin-left: auto; font-size: 9.5px; font-weight: 900; color: var(--muted); letter-spacing: 0.3px; white-space: nowrap; }
+  .evp-title { font-size: 13px; font-weight: 900; color: #f6e7b0; letter-spacing: -0.2px; line-height: 1.3; }
+  .evp-sum { font-size: 11px; font-weight: 700; color: var(--text); line-height: 1.42; }
+  .evp-period { font-size: 10px; font-weight: 800; color: var(--muted); line-height: 1.4; }
+  .evp-done { font-size: 10px; font-weight: 800; color: #6ee7b7; }
+  .evp-btn { margin-top: 5px; align-self: stretch; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--gold-border); background: linear-gradient(120deg, #8a6a1a 0%, #d4af37 45%, #f6d878); color: #1a1305; font-size: 11.5px; font-weight: 900; cursor: pointer; letter-spacing: -0.2px; }
+  .evp-btn.done { background: rgba(16,185,129,0.14); border-color: rgba(16,185,129,0.45); color: #6ee7b7; cursor: default; }
+  .eva-poster-wrap { display: flex; justify-content: center; border-radius: 12px; overflow: hidden; border: 1px solid var(--border); background: #0b1220; margin-bottom: 9px; }
+  .eva-poster { display: block; width: -webkit-fill-available; height: 240px; object-fit: cover; object-position: 50% 0%; }
+  .eva-tagline { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
+  .eva-title { font-size: 16px; font-weight: 900; color: #f6e7b0; letter-spacing: -0.3px; line-height: 1.3; margin-bottom: 3px; }
+  .eva-sum { font-size: 11.5px; font-weight: 700; color: var(--text); line-height: 1.45; }
+  .eva-rules { display: flex; flex-direction: column; gap: 5px; }
+  .eva-rule { display: flex; gap: 6px; font-size: 11px; font-weight: 700; color: var(--text); line-height: 1.45; }
+  .eva-rule i { flex: 0 0 auto; font-style: normal; color: var(--gold-strong); font-weight: 900; }
+  .eva-rule.reward { color: #f6e7b0; }
+  .eva-note { margin-top: 7px; padding-top: 7px; border-top: 1px dashed var(--border); display: flex; flex-direction: column; gap: 4px; }
+  .eva-note-row { font-size: 10px; font-weight: 700; color: var(--muted); line-height: 1.45; }
+  .eva-agree { display: flex; align-items: flex-start; gap: 8px; padding: 10px 11px; border-radius: 11px; border: 1px solid var(--gold-border); background: rgba(229,193,88,0.07); font-size: 11px; font-weight: 800; color: var(--text); line-height: 1.45; cursor: pointer; }
+  .eva-agree input { flex: 0 0 auto; width: 16px; height: 16px; margin: 1px 0 0; accent-color: #d4af37; }
+  .eva-submit { align-self: stretch; padding: 12px; border-radius: 12px; border: 1px solid var(--gold-border); background: linear-gradient(120deg, #8a6a1a 0%, #d4af37 45%, #f6d878); color: #1a1305; font-size: 13px; font-weight: 900; cursor: pointer; letter-spacing: -0.2px; }
+  .eva-submit:disabled { opacity: 0.45; cursor: default; }
+  .eva-submit.done { background: rgba(16,185,129,0.16); border-color: rgba(16,185,129,0.45); color: #6ee7b7; opacity: 1; }
+  .eva-manager { align-self: stretch; padding: 10px; border-radius: 12px; border: 1px solid var(--border); background: rgba(255,255,255,0.04); color: var(--text); font-size: 11.5px; font-weight: 800; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -1627,11 +1662,29 @@
       <div class="ev-head-title">🎁 이벤트</div>
       <button class="btn-soft" onclick="closeMasterEvent()" style="width:auto; white-space:nowrap; padding:6px 10px; font-size:11px;">✕ 닫기</button>
     </div>
+    <button class="ev-new-banner" id="evTab-posters" onclick="switchEventTab('posters')">
+      <span>🎉 2027 신규 4종 이벤트</span>
+      <span class="ev-new-banner-r">바로가기 →</span>
+    </button>
     <div class="ev-tabs" id="evTabs">
       <button class="ev-tab active" id="evTab-predict" onclick="switchEventTab('predict')">오늘의 맞히기</button>
       <button class="ev-tab" id="evTab-roulette" onclick="switchEventTab('roulette')">행운의 룰렛</button>
       <button class="ev-tab" id="evTab-mission" onclick="switchEventTab('mission')">주간 미션</button>
       <button class="ev-tab" id="evTab-admin" onclick="switchEventTab('admin')">지급 관리</button>
+    </div>
+
+    <!-- Tab 0: 2027 신규 4종 이벤트 (마스터 전용 테스트) — 포스터 + 이벤트 바로가기 -->
+    <div class="ev-panel" id="evPanel-posters" hidden>
+      <div class="ev-card gold" style="padding:11px 12px;">
+        <div class="ev-card-hd" style="margin-bottom:5px;">
+          <div class="ev-card-title">🎁 2027 신규 4종 이벤트</div>
+          <span class="ev-chip">마스터 테스트</span>
+        </div>
+        <div style="font-size:10.5px; color:var(--muted); line-height:1.55; word-break:keep-all;">포스터를 확인하고 <b style="color:var(--gold-strong);">이벤트 바로가기</b>로 참여 신청까지 테스트해 보세요. 지금은 마스터 계정에만 보입니다.</div>
+      </div>
+      <div class="evp-list" id="evpList"><div class="ev-empty">이벤트를 불러오는 중...</div></div>
+      <div class="ev-toast" id="evpMsg" hidden></div>
+      <div class="ev-foot-note">※ 마스터 전용 테스트 화면 · 고객·직원 화면에는 노출되지 않습니다.</div>
     </div>
 
     <!-- Tab 1: 오늘의 맞히기 -->
@@ -1734,6 +1787,42 @@
       </div>
       <div class="ev-foot-note">※ 모든 행은 마스터 전용 테스트 데이터이며 실제 고객 정보가 아닙니다.</div>
     </div>
+  </div>
+</div>
+
+<!-- ===== 마스터 전용 2027 신규 4종 이벤트 참여 신청 모달 (이벤트 바로가기) ===== -->
+<div class="modal-bg" id="eventApplyModal" onclick="if(event.target===this)closeEventApply()">
+  <div class="modal" style="max-width:430px; max-height:92vh; overflow-y:auto;">
+    <div class="ev-head">
+      <button class="btn-soft" onclick="closeEventApply()" style="width:auto; white-space:nowrap; padding:6px 10px; font-size:11px;">← 이벤트 목록</button>
+      <div class="ev-head-title" style="font-size:14px;">🎁 참여 신청</div>
+      <button class="btn-soft" onclick="closeEventApply()" style="width:auto; white-space:nowrap; padding:6px 10px; font-size:11px;">✕ 닫기</button>
+    </div>
+    <div class="ev-card gold">
+      <div class="eva-poster-wrap"><img class="eva-poster" id="evaPoster" src="" alt="이벤트 포스터"></div>
+      <div class="eva-tagline">
+        <span class="ev-chip" id="evaTag">--</span>
+        <span class="ev-chip muted" id="evaPeriod">--</span>
+      </div>
+      <div class="eva-title" id="evaTitle">이벤트명</div>
+      <div class="eva-sum" id="evaSummary"></div>
+    </div>
+    <div class="ev-card">
+      <div class="ev-card-hd" style="margin-bottom:7px;">
+        <div class="ev-card-title">참여 조건 · 보상 안내</div>
+        <span class="ev-chip muted">확인 필수</span>
+      </div>
+      <div class="eva-rules" id="evaRules"></div>
+      <div class="eva-note" id="evaNotes"></div>
+    </div>
+    <label class="eva-agree" for="evaAgreeChk">
+      <input type="checkbox" id="evaAgreeChk" onchange="evSyncApplyBtn()">
+      <span>위 참여 조건과 유의사항을 확인했으며, 이 이벤트 참여를 신청합니다.</span>
+    </label>
+    <div class="ev-toast" id="evaMsg" hidden></div>
+    <button class="eva-submit" id="evaSubmitBtn" onclick="submitEventApply()" disabled>참여 신청하기</button>
+    <button class="eva-manager" id="evaManagerBtn" onclick="evOpenManagerInquiry()">💬 담당 매니저 1:1 문의</button>
+    <div class="ev-foot-note">※ 마스터 테스트 모드 · 신청 내역은 DB에만 저장되며 텔레그램 알림은 발송하지 않습니다.</div>
   </div>
 </div>
 
@@ -5973,9 +6062,9 @@ document.addEventListener('visibilitychange', function() {
    - 고객(?uid=)·직원(role='staff')·미리보기(?preview=)에는 버튼·모달 100% 비노출 + API 401
    - 서버 API: api/master/event/{state|predict|test-ticket|spin|claim-toggle} (전부 X-Master-Pin 필수)
    ====================================================================== */
-const EV_TABS = ['predict', 'roulette', 'mission', 'admin'];
+const EV_TABS = ['posters', 'predict', 'roulette', 'mission', 'admin'];
 const EV_SLICE_LABELS = ['종목 진단 +1회', 'VIP 1일 체험', '보너스 스핀', '특별 혜택', '소액 리워드', '연승 부스터'];
-const masterEventState = { tab: 'predict', asset: 'btc', data: null, spinning: false, wheelBuilt: false, wheelRot: 0 };
+const masterEventState = { tab: 'posters', asset: 'btc', data: null, spinning: false, wheelBuilt: false, wheelRot: 0, events: null, applied: {}, applyKey: null, applyBusy: false };
 
 function canUseMasterEvent() {
   return isMasterRadarAllowed() && !state.uid && !isPreviewMode();
@@ -6015,9 +6104,10 @@ function openMasterEvent() {
   if (!canUseMasterEvent()) { syncMasterRadarLock(); return; }
   const m = document.getElementById('masterEventModal');
   if (m) m.classList.add('show');
-  masterEventState.tab = 'predict';
-  switchEventTab('predict');
+  masterEventState.tab = 'posters';
+  switchEventTab('posters');
   loadMasterEventState(true);
+  loadEventApplyState(true);
 }
 
 function closeMasterEvent() {
@@ -6353,6 +6443,179 @@ async function toggleEventClaim(key, curPaid) {
       evRenderAdmin();
     }
   } catch (e) {}
+}
+
+/* ======================================================================
+   2027 신규 4종 이벤트 포스터 · '이벤트 바로가기' 참여 신청 (마스터 전용 테스트)
+   - 전체 마스터 전용: canUseMasterEvent() 가드 + 서버 API api/events/{state|apply} (X-Master-Pin 필수)
+   - 신청은 DB(event_applications)에만 저장 · 중복 신청 방지 · 텔레그램 알림 미발송(테스트 모드)
+   ====================================================================== */
+async function evpApi(path, opts) {
+  const o = opts || {};
+  const headers = { 'X-Master-Pin': state.passcode || '' };
+  if (o.body) headers['Content-Type'] = 'application/json';
+  return fetch('api/events/' + path, {
+    method: o.method || 'GET',
+    headers: headers,
+    body: o.body ? JSON.stringify(o.body) : undefined
+  });
+}
+
+function evpEventByKey(key) {
+  const list = masterEventState.events || [];
+  for (let i = 0; i < list.length; i++) { if (list[i].key === key) return list[i]; }
+  return null;
+}
+
+function evpTimeLabel(iso) {
+  const s = String(iso || '');
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  return m ? (Number(m[2]) + '.' + Number(m[3]) + ' ' + m[4] + ':' + m[5]) : s;
+}
+
+async function loadEventApplyState(showErr) {
+  if (!canUseMasterEvent()) return;
+  try {
+    const res = await evpApi('state');
+    if (res.status === 401 || res.status === 403) { syncMasterRadarLock(); return; }
+    const d = await res.json();
+    if (d && d.ok) evpApplyState(d);
+  } catch (e) {
+    if (showErr) evShowToast('evpMsg', 'err', '⚠️ 이벤트 목록을 불러오지 못했습니다.');
+  }
+}
+
+function evpApplyState(d) {
+  if (!d || !d.ok) return;
+  masterEventState.events = d.events || [];
+  masterEventState.applied = d.applied || {};
+  evpRenderList();
+}
+
+function evpRenderList() {
+  const box = document.getElementById('evpList');
+  if (!box) return;
+  if (!canUseMasterEvent()) { box.innerHTML = ''; return; }
+  const list = masterEventState.events || [];
+  const applied = masterEventState.applied || {};
+  if (!list.length) {
+    box.innerHTML = '<div class="ev-empty">표시할 이벤트가 없습니다.</div>';
+    return;
+  }
+  box.innerHTML = list.map(e => {
+    const ap = applied[e.key];
+    const key = evEsc(e.key);
+    return '<div class="evp-card' + (ap ? ' done' : '') + '" data-key="' + key + '">' +
+      '<img class="evp-thumb" src="' + evEsc(e.image) + '" alt="' + evEsc(e.title) + ' 포스터" loading="lazy" width="92" height="115">' +
+      '<div class="evp-body">' +
+        '<div class="evp-top"><span class="evp-tag">' + evEsc(e.tag) + '</span><span class="evp-no">EVENT ' + evEsc(e.no) + ' / 04</span></div>' +
+        '<div class="evp-title">' + evEsc(e.title) + '</div>' +
+        '<div class="evp-sum">' + evEsc(e.summary) + '</div>' +
+        '<div class="evp-period">기간 · ' + evEsc(e.period) + '</div>' +
+        (ap ? '<div class="evp-done">✓ 신청 완료 · ' + evEsc(evpTimeLabel(ap.createdAt)) + '</div>' : '') +
+        '<button class="evp-btn' + (ap ? ' done' : '') + '"' + (ap ? ' disabled' : '') + ' onclick="openEventApply(\'' + key + '\')">' +
+          (ap ? '✓ 이미 신청됨' : '이벤트 바로가기 →') + '</button>' +
+      '</div>' +
+    '</div>';
+  }).join('');
+}
+
+function openEventApply(key) {
+  if (!canUseMasterEvent()) { syncMasterRadarLock(); return; }
+  const e = evpEventByKey(key);
+  if (!e) return;
+  masterEventState.applyKey = key;
+  masterEventState.applyBusy = false;
+  const applied = (masterEventState.applied || {})[key];
+  const img = document.getElementById('evaPoster');
+  if (img) { img.src = e.image; img.alt = e.title + ' 포스터'; }
+  const tg = document.getElementById('evaTag'); if (tg) tg.textContent = e.tag;
+  const pd = document.getElementById('evaPeriod'); if (pd) pd.textContent = e.period;
+  const tt = document.getElementById('evaTitle'); if (tt) tt.textContent = e.title;
+  const sm = document.getElementById('evaSummary'); if (sm) sm.textContent = e.summary;
+  const rulesEl = document.getElementById('evaRules');
+  if (rulesEl) {
+    const rows = [];
+    (e.rules || []).forEach(r => rows.push('<div class="eva-rule"><i>•</i><span>' + evEsc(r) + '</span></div>'));
+    (e.rewards || []).forEach(r => rows.push('<div class="eva-rule reward"><i>🎁</i><span>' + evEsc(r) + '</span></div>'));
+    rulesEl.innerHTML = rows.join('');
+  }
+  const notesEl = document.getElementById('evaNotes');
+  if (notesEl) {
+    notesEl.innerHTML = (e.notes || []).map(n => '<div class="eva-note-row">※ ' + evEsc(n) + '</div>').join('');
+  }
+  const chk = document.getElementById('evaAgreeChk');
+  if (chk) { chk.checked = !!applied; chk.disabled = !!applied; }
+  evShowToast('evaMsg', '', '');
+  if (applied) {
+    evShowToast('evaMsg', 'ok', '✓ 신청 완료 · ' + evpTimeLabel(applied.createdAt) + ' (이미 신청된 이벤트입니다)');
+  }
+  evSyncApplyBtn();
+  const m = document.getElementById('eventApplyModal');
+  if (m) m.classList.add('show');
+}
+
+function closeEventApply() {
+  const m = document.getElementById('eventApplyModal');
+  if (m) m.classList.remove('show');
+  masterEventState.applyKey = null;
+}
+
+function evSyncApplyBtn() {
+  const btn = document.getElementById('evaSubmitBtn');
+  if (!btn) return;
+  const key = masterEventState.applyKey;
+  const applied = key && (masterEventState.applied || {})[key];
+  const chk = document.getElementById('evaAgreeChk');
+  if (applied) {
+    btn.disabled = true;
+    btn.classList.add('done');
+    btn.textContent = '✓ 신청 완료';
+    return;
+  }
+  btn.classList.remove('done');
+  btn.textContent = masterEventState.applyBusy ? '신청 저장 중...' : '참여 신청하기';
+  btn.disabled = !(chk && chk.checked) || !!masterEventState.applyBusy;
+}
+
+async function submitEventApply() {
+  if (!canUseMasterEvent()) { syncMasterRadarLock(); return; }
+  const key = masterEventState.applyKey;
+  if (!key || masterEventState.applyBusy) return;
+  if ((masterEventState.applied || {})[key]) return;
+  const chk = document.getElementById('evaAgreeChk');
+  if (!chk || !chk.checked) { evShowToast('evaMsg', 'err', '참여 조건 확인에 체크해 주세요.'); return; }
+  masterEventState.applyBusy = true;
+  evSyncApplyBtn();
+  try {
+    const res = await evpApi('apply', { method: 'POST', body: { event_key: key, agree: true } });
+    if (res.status === 401 || res.status === 403) { masterEventState.applyBusy = false; syncMasterRadarLock(); return; }
+    const d = await res.json();
+    masterEventState.applyBusy = false;
+    if (d && (d.ok || d.duplicate)) {
+      masterEventState.applied = d.applied || masterEventState.applied || {};
+      evpRenderList();
+      const c2 = document.getElementById('evaAgreeChk');
+      if (c2) { c2.checked = true; c2.disabled = true; }
+      if (d.duplicate) {
+        evShowToast('evaMsg', 'ok', '이미 신청된 이벤트입니다. 신청 완료 상태로 유지됩니다.');
+      } else {
+        evShowToast('evaMsg', 'ok', '✓ 신청 완료! 참여 신청이 접수되었습니다.' + (d.testMode ? ' (마스터 테스트 · DB 저장만)' : ''));
+      }
+      evSyncApplyBtn();
+      return;
+    }
+    evShowToast('evaMsg', 'err', '⚠️ ' + ((d && d.error) || '신청을 저장하지 못했습니다.'));
+    evSyncApplyBtn();
+  } catch (e) {
+    masterEventState.applyBusy = false;
+    evShowToast('evaMsg', 'err', '⚠️ 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+    evSyncApplyBtn();
+  }
+}
+
+function evOpenManagerInquiry() {
+  evShowToast('evaMsg', '', '💬 담당 매니저 1:1 문의는 마스터 테스트 모드에서 연결되지 않습니다. 정식 오픈 시 고객의 담당 매니저 채널로 연결됩니다.');
 }
 
 (async function init() {
