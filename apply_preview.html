@@ -47,7 +47,6 @@
     padding: 7px 10px;
     line-height: 1.35;
   }
-  .preview-note .pn-demo { color: #ecd27c; font-weight: 800; }
 
   .wrap { max-width: 560px; margin: 0 auto; padding: 14px 14px 0; display: flex; flex-direction: column; gap: 14px; }
 
@@ -134,7 +133,7 @@
   .cta:active { transform: scale(0.985); }
   .cta-sub { text-align: center; font-size: 12px; color: var(--muted); line-height: 1.45; }
 
-  /* ===== 블록 1.5 · LIVE 실시간 현황 바 ===== */
+  /* ===== 블록 1.5 · 실측 현황 바 (사실 기반 수치) ===== */
   .livebar {
     position: relative;
     background: linear-gradient(160deg, rgba(16,22,32,0.96), rgba(9,12,19,0.98));
@@ -178,31 +177,25 @@
     overflow: hidden;
     transition: border-color 0.35s ease, box-shadow 0.35s ease, background 0.35s ease;
   }
-  .live-card .lc-label { font-size: 11px; font-weight: 700; color: #aab4c4; letter-spacing: -0.03em; white-space: nowrap; }
+  .live-card .lc-label {
+    font-size: 11px; font-weight: 700; color: #aab4c4; letter-spacing: -0.03em;
+    line-height: 1.25; min-height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    word-break: keep-all;
+  }
   .live-card .lc-num {
     margin-top: 4px;
     display: flex; align-items: baseline; justify-content: center; gap: 2px;
     font-size: 23px; font-weight: 900; color: var(--gold-strong); letter-spacing: -0.02em; line-height: 1.1;
-    font-variant-numeric: tabular-nums;
+    font-variant-numeric: tabular-nums; white-space: nowrap;
   }
+  .live-card .lc-num.num-long { font-size: 19.5px; }
   .live-card .lc-unit { font-size: 10.5px; font-weight: 700; color: #b8a15a; }
-  .live-card.flash {
-    border-color: rgba(34,197,94,0.55);
-    background: rgba(10,22,18,0.85);
-    box-shadow: 0 0 0 1px rgba(34,197,94,0.18), 0 0 20px rgba(34,197,94,0.16);
-  }
-  .lc-delta {
-    position: absolute; right: 7px; top: 6px;
-    font-size: 10px; font-weight: 900; color: #4ade80;
-    opacity: 0; pointer-events: none;
-  }
-  .lc-delta.minus { color: #94a3b8; }
-  .lc-delta.pop { animation: deltaPop 1.5s ease forwards; }
-  @keyframes deltaPop {
-    0% { opacity: 0; transform: translateY(6px) scale(0.8); }
-    18% { opacity: 1; transform: translateY(0) scale(1); }
-    70% { opacity: 1; transform: translateY(-2px); }
-    100% { opacity: 0; transform: translateY(-9px); }
+  .live-note {
+    padding: 0 3px 1px;
+    text-align: center;
+    font-size: 10.5px; font-weight: 600; letter-spacing: -0.01em;
+    color: #7c8799; line-height: 1.4;
   }
 
   /* ===== 공통 섹션 ===== */
@@ -497,17 +490,7 @@
   }
   .lock-bar { width: 72px; height: 4px; border-radius: 99px; background: rgba(255,255,255,0.45); margin: 0 auto 5px; }
 
-  /* ===== 블록 4 · 이용/상담 사례 3개 ===== */
-  .honest-tag {
-    display: inline-block;
-    margin-top: 8px;
-    font-size: 11px; font-weight: 600; line-height: 1.3;
-    color: #9aa5b5;
-    background: rgba(255,255,255,0.05);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 4px 8px;
-  }
+  /* ===== 블록 4 · 활용 가이드 3장 ===== */
   .review-grid { display: flex; flex-direction: column; gap: 10px; }
   .review-card {
     position: relative;
@@ -519,17 +502,11 @@
     box-shadow: 0 8px 22px rgba(0,0,0,0.3);
     overflow: hidden;
   }
-  .review-card::before {
-    content: '\201C';
-    position: absolute; right: 14px; top: 4px;
-    font-family: Georgia, serif; font-size: 46px; line-height: 1;
-    color: rgba(245,211,108,0.13); pointer-events: none;
-  }
   .rv-top { display: flex; align-items: center; gap: 10px; position: relative; z-index: 1; }
   .rv-avatar {
     width: 42px; height: 42px; border-radius: 50%; flex-shrink: 0;
     display: flex; align-items: center; justify-content: center;
-    font-size: 16px; font-weight: 900; color: #0a0c12;
+    font-size: 19px; font-weight: 900; color: #0a0c12;
     background: linear-gradient(135deg, #f5d36c, #c7961e);
     box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.25), 0 4px 12px rgba(212,175,55,0.22);
   }
@@ -546,8 +523,9 @@
   }
   .rv-quote { position: relative; z-index: 1; font-size: 13.5px; line-height: 1.62; color: #e4e9f1; font-weight: 600; letter-spacing: -0.01em; }
   .rv-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 8px; border-top: 1px dashed rgba(255,255,255,0.09); }
-  .rv-stars { font-size: 11px; letter-spacing: 1.5px; color: var(--gold-strong); white-space: nowrap; }
-  .rv-time { font-size: 10.5px; color: #7f8a9b; white-space: nowrap; }
+  .rv-tag {
+    font-size: 10.5px; font-weight: 700; color: #9aa5b5; white-space: nowrap;
+  }
 
   /* ===== 블록 5 · 신청 폼 (기존 /apply 4문항 그대로) ===== */
   .apply-sec { display: flex; flex-direction: column; gap: 12px; }
@@ -704,6 +682,15 @@
     text-decoration: none;
   }
 
+  .disclaimer {
+    text-align: center;
+    font-size: 11px;
+    line-height: 1.55;
+    color: #8b95a7;
+    padding: 11px 12px;
+    border-top: 1px solid rgba(255,255,255,0.07);
+    border-bottom: 1px solid rgba(255,255,255,0.07);
+  }
   .footer-brand {
     text-align: center;
     font-size: 11px;
@@ -726,7 +713,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .live-dot::after, .lc-delta.pop, .tab-panel.active, .noti { animation: none !important; }
+    .live-dot::after, .tab-panel.active, .noti { animation: none !important; }
     .tab-ind { transition: none; }
   }
 
@@ -760,8 +747,9 @@
     .live-card { padding: 16px 8px 14px; border-radius: 16px; }
     .live-card .lc-label { font-size: 13.5px; }
     .live-card .lc-num { font-size: 34px; margin-top: 6px; }
+    .live-card .lc-num.num-long { font-size: 31px; }
     .live-card .lc-unit { font-size: 13px; }
-    .lc-delta { font-size: 12px; right: 12px; top: 10px; }
+    .live-note { font-size: 12px; }
 
     .section { padding: 26px 30px; border-radius: 24px; gap: 18px; }
     .sec-title { font-size: 26px; }
@@ -785,6 +773,7 @@
     .phone { width: 350px; padding: 11px; border-radius: 54px; }
     .phone .screen { border-radius: 43px; }
     .phone-cap { font-size: 12px; margin-top: 10px; }
+    .disclaimer { font-size: 12px; padding: 12px 18px; }
     .ph-b1 { top: 116px; } .ph-b2 { top: 162px; } .ph-b3 { top: 232px; } .ph-pw { top: 170px; }
     .points { gap: 12px; }
     .point { padding: 14px 16px; gap: 12px; border-radius: 16px; }
@@ -801,12 +790,11 @@
     .noti-title { font-size: 14px; }
     .noti-body { font-size: 11px; }
 
-    .honest-tag { font-size: 12px; }
     .review-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
     .review-card { padding: 18px 18px 15px; border-radius: 18px; gap: 12px; }
     .rv-name { font-size: 14px; }
     .rv-quote { font-size: 14.5px; }
-    .rv-time { font-size: 11.5px; }
+    .rv-tag { font-size: 12px; }
 
     .apply-sec { width: 100%; max-width: 600px; margin: 0 auto; gap: 14px; }
     .steps { gap: 5px; }
@@ -835,8 +823,7 @@ body{padding-bottom:calc(36px + env(safe-area-inset-bottom));}
 </svg>
 
 <div class="preview-note">
-  <span>시안 미리보기 · 실제 /apply 페이지에는 아직 반영되지 않음</span>
-  <span class="pn-demo">※ 시안 데모 수치 — 정식 오픈 시 실제 DB 연동</span>
+  <span>※ 시안 미리보기 · 기존 /apply 미반영 (광고 집행 가능 버전)</span>
 </div>
 
 <div class="wrap">
@@ -863,30 +850,28 @@ body{padding-bottom:calc(36px + env(safe-area-inset-bottom));}
     </div>
   </header>
 
-  <!-- ===== 블록 1.5 · LIVE 실시간 현황 (시안 데모 수치) ===== -->
-  <section class="livebar" aria-label="실시간 현황">
+  <!-- ===== 블록 1.5 · 실측 현황 바 (사실 기반 수치) ===== -->
+  <section class="livebar" aria-label="GSI Pro-Desk 현황">
     <div class="live-head">
-      <span class="live-pill"><span class="live-dot" aria-hidden="true"></span>LIVE</span>
-      <span class="live-title">실시간 현황</span>
-      <span class="live-sub">실시간 업데이트 중</span>
+      <span class="live-pill"><span class="live-dot" aria-hidden="true"></span>실측 기준</span>
+      <span class="live-title">GSI Pro-Desk 현황</span>
+      <span class="live-sub">2026.12.28 기준</span>
     </div>
     <div class="live-grid">
-      <div class="live-card" id="cardToday">
-        <span class="lc-delta" id="deltaToday">+1</span>
-        <div class="lc-label">오늘 체험 신청</div>
-        <div class="lc-num"><span id="numToday">0</span><span class="lc-unit">명</span></div>
+      <div class="live-card">
+        <div class="lc-label">누적 DB·상담 기록</div>
+        <div class="lc-num num-long">43,000<span class="lc-unit">+</span></div>
       </div>
-      <div class="live-card" id="cardWaiting">
-        <span class="lc-delta" id="deltaWaiting">+1</span>
-        <div class="lc-label">현재 배정 대기</div>
-        <div class="lc-num"><span id="numWaiting">0</span><span class="lc-unit">명</span></div>
+      <div class="live-card">
+        <div class="lc-label">평일 자동 알림</div>
+        <div class="lc-num">일 5<span class="lc-unit">회</span></div>
       </div>
-      <div class="live-card" id="cardTotal">
-        <span class="lc-delta" id="deltaTotal">+1</span>
-        <div class="lc-label">누적 이용자</div>
-        <div class="lc-num"><span id="numTotal">0</span><span class="lc-unit">명</span></div>
+      <div class="live-card">
+        <div class="lc-label">전담 1:1 배정</div>
+        <div class="lc-num">3일 <span class="lc-unit">무료</span></div>
       </div>
     </div>
+    <div class="live-note">평일 자동 알림 09:05 · 12:00 · 15:00 · 15:35 · 21:30</div>
   </section>
 
   <!-- ===== 블록 2 · 신규 첫 입금 혜택 앵커 ===== -->
@@ -1037,7 +1022,7 @@ body{padding-bottom:calc(36px + env(safe-area-inset-bottom));}
                 </div>
                 <div class="kr-note">
                   <div class="lock-bar"></div>
-                  ※ 12월 28일 장중 실측값 기반 예시 화면
+                  화면 예시 · 2026.12.28 기준
                 </div>
               </div>
             </div>
@@ -1145,56 +1130,54 @@ body{padding-bottom:calc(36px + env(safe-area-inset-bottom));}
     </div>
   </section>
 
-  <!-- ===== 블록 4 · 이용/상담 사례 3개 ===== -->
+  <!-- ===== 블록 4 · 활용 가이드 3장 ===== -->
   <section class="section reviews">
     <div class="sec-head">
-      <h2 class="sec-title">이용·상담 사례</h2>
-      <span class="honest-tag">예시 시나리오 · 정식 오픈 시 실제 회원 후기로 교체</span>
+      <span class="sec-kicker">활용 가이드</span>
+      <h2 class="sec-title">이런 분들이 이렇게 쓰고 있어요</h2>
     </div>
     <div class="review-grid">
       <article class="review-card">
         <div class="rv-top">
-          <div class="rv-avatar" aria-hidden="true">박</div>
+          <div class="rv-avatar" aria-hidden="true">🌙</div>
           <div class="rv-id">
-            <div class="rv-name">박○○ · 40대 직장인 · 나스닥 야간</div>
+            <div class="rv-name">40대 직장인 · 나스닥 야간</div>
           </div>
-          <span class="rv-badge">체험 3일차</span>
+          <span class="rv-badge">퇴근 후 21~23시</span>
         </div>
-        <p class="rv-quote">“퇴근하고 9시 넘어 잠깐 보는데 예전엔 감으로 들어갔다가 물렸거든요. Pro-Desk에서 5분봉 손절선 먼저 보고 들어가니까 밤에 잠을 편하게 잡니다. 담당자분이 설치부터 10분 만에 잡아 줘서 쉬웠어요.”</p>
+        <p class="rv-quote">퇴근하고 저녁 9시 이후 US100 5분봉을 띄워 두고, 진입·익절·손절 기준선에 닿을 때 오는 알림만 확인합니다. 밤새 차트를 지켜보지 않아도 기준선에 닿은 순간을 놓치지 않습니다.</p>
         <div class="rv-foot">
-          <span class="rv-stars" aria-label="별점 5점">★★★★★</span>
-          <span class="rv-time">12월 27일 21:42 · 상담 후기</span>
+          <span class="rv-tag">활용 화면 · 해외선물 5분 차트</span>
         </div>
       </article>
       <article class="review-card">
         <div class="rv-top">
-          <div class="rv-avatar v2" aria-hidden="true">이</div>
+          <div class="rv-avatar v2" aria-hidden="true">☀️</div>
           <div class="rv-id">
-            <div class="rv-name">이○○ · 50대 자영업 · 골드·국내주식</div>
+            <div class="rv-name">50대 자영업 · 골드·국내주식</div>
           </div>
-          <span class="rv-badge">이용 3주차</span>
+          <span class="rv-badge">오전 09:05</span>
         </div>
-        <p class="rv-quote">“휴대폰 글씨가 작으면 잘 안 보이는데 이건 화면이 깔끔하고 큼직해서 보기 편해요. 아침 9시 5분 알림으로 종목 추려 주고, 궁금한 건 담당 매니저님한테 바로 물어볼 수 있어 든든합니다.”</p>
+        <p class="rv-quote">아침 9시 5분 알림이 오면 국내주식 TOP 3와 거래대금·변동폭을 먼저 확인하고, 궁금한 종목은 담당 매니저에게 1:1로 물어봅니다. 글씨가 크고 화면이 단순해 휴대폰으로도 편하게 봅니다.</p>
         <div class="rv-foot">
-          <span class="rv-stars" aria-label="별점 5점">★★★★★</span>
-          <span class="rv-time">12월 24일 09:18 · 상담 후기</span>
+          <span class="rv-tag">활용 화면 · 국내주식 09:05</span>
         </div>
       </article>
       <article class="review-card">
         <div class="rv-top">
-          <div class="rv-avatar v3" aria-hidden="true">정</div>
+          <div class="rv-avatar v3" aria-hidden="true">🪙</div>
           <div class="rv-id">
-            <div class="rv-name">정○○ · 30대 · 비트코인·해외선물</div>
+            <div class="rv-name">30대 · 코인·해외선물</div>
           </div>
-          <span class="rv-badge">체험 2일차</span>
+          <span class="rv-badge">알림·차트 한 화면</span>
         </div>
-        <p class="rv-quote">“텔레그램 방 여기저기 들어가 있던 거 다 정리했습니다. 차트·기준선·알림이 한 화면에 다 모여 있으니까 헷갈릴 게 없어요. 무료 3일 써 보고 바로 연장했습니다.”</p>
+        <p class="rv-quote">여러 텔레그램 방을 돌아다니는 대신 GSI Pro-Desk 알림 하나로 코인·해외선물 신호를 받아 보고, 차트 화면에서 진입·익절·손절 기준선을 확인합니다. 3일 무료 체험으로 먼저 써 보고 맞으면 이어서 이용합니다.</p>
         <div class="rv-foot">
-          <span class="rv-stars" aria-label="별점 5점">★★★★★</span>
-          <span class="rv-time">12월 26일 23:10 · 상담 후기</span>
+          <span class="rv-tag">활용 화면 · 실시간 알림</span>
         </div>
       </article>
     </div>
+    <p class="benefit-note">※ 실제 회원 후기 확보 시 동일 레이아웃으로 교체 가능</p>
   </section>
 
   <!-- ===== 블록 5 · 기존 /apply 4문항 신청 폼 그대로 ===== -->
@@ -1276,10 +1259,10 @@ body{padding-bottom:calc(36px + env(safe-area-inset-bottom));}
     </div>
   </section>
 
+  <p class="disclaimer">※ 본 서비스는 정보 제공 목적의 매매 보조 도구이며, 투자 자문·수익 보장이 아닙니다. 투자 판단과 책임은 본인에게 있습니다.</p>
+
   <div class="footer-brand">
     <strong>컬쳐캐피탈 × GSI</strong><br>
-    본 프로그램은 매매 의사결정을 돕기 위한 시세·지표 분석 참고 도구이며,<br>
-    모든 투자 판단과 최종 책임은 본인에게 있습니다.
     <span class="footer-note">※ 혜택은 상담 후 담당 매니저가 안내드립니다 · 크레딧 자체 출금 불가</span>
   </div>
 </div>
@@ -1392,101 +1375,6 @@ function showErr(msg) {
   setTimeout(init, 120);
 })();
 
-/* ===== LIVE 실시간 현황 카운터 (시안 데모 수치) ===== */
-(function () {
-  const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const els = {
-    today: document.getElementById('numToday'),
-    waiting: document.getElementById('numWaiting'),
-    total: document.getElementById('numTotal')
-  };
-  const cards = {
-    today: document.getElementById('cardToday'),
-    waiting: document.getElementById('cardWaiting'),
-    total: document.getElementById('cardTotal')
-  };
-  const deltas = {
-    today: document.getElementById('deltaToday'),
-    waiting: document.getElementById('deltaWaiting'),
-    total: document.getElementById('deltaTotal')
-  };
-  if (!els.today || !els.waiting || !els.total) return;
-
-  const state = { today: 47, waiting: 6, total: 4826 };
-  const raf = {};
-
-  function fmt(n) { return Number(n).toLocaleString('ko-KR'); }
-
-  function setNum(key, from, to, dur) {
-    const el = els[key];
-    if (!el) return;
-    if (reduce || !dur) { el.textContent = fmt(to); return; }
-    cancelAnimationFrame(raf[key]);
-    const t0 = performance.now();
-    function step(t) {
-      const p = Math.min(1, (t - t0) / dur);
-      const e = 1 - Math.pow(1 - p, 3);
-      el.textContent = fmt(Math.round(from + (to - from) * e));
-      if (p < 1) raf[key] = requestAnimationFrame(step);
-    }
-    raf[key] = requestAnimationFrame(step);
-  }
-
-  function flash(key, text) {
-    const card = cards[key];
-    const d = deltas[key];
-    if (!card || reduce) return;
-    card.classList.remove('flash');
-    void card.offsetWidth;
-    card.classList.add('flash');
-    clearTimeout(card._ft);
-    card._ft = setTimeout(() => card.classList.remove('flash'), 1400);
-    if (d && text) {
-      d.textContent = text;
-      d.classList.toggle('minus', text.charAt(0) === '-');
-      d.classList.remove('pop');
-      void d.offsetWidth;
-      d.classList.add('pop');
-    }
-  }
-
-  // 첫 진입 시 부드럽게 올라가는 인트로
-  setNum('today', Math.max(0, state.today - 5), state.today, reduce ? 0 : 950);
-  setNum('waiting', state.waiting, state.waiting, 0);
-  setNum('total', state.total - 9, state.total, reduce ? 0 : 1250);
-
-  let timer = null;
-  function schedule() {
-    clearTimeout(timer);
-    timer = setTimeout(tick, 3300 + Math.random() * 2900);
-  }
-
-  function tick() {
-    if (!document.hidden) {
-      const prev = { today: state.today, waiting: state.waiting, total: state.total };
-
-      // 오늘 체험 신청 +1, 누적 이용자 +1~2
-      state.today += 1;
-      state.total += 1 + (Math.random() < 0.35 ? 1 : 0);
-
-      // 배정 대기: 새 신청이 들어오면 +1, 배정이 끝나면 -1 (4~10명 사이 유지)
-      let nw = state.waiting + 1;
-      if (state.waiting >= 7) nw = state.waiting - 1;
-      state.waiting = Math.max(4, Math.min(10, nw));
-
-      setNum('today', prev.today, state.today, 520);
-      setNum('waiting', prev.waiting, state.waiting, 520);
-      setNum('total', prev.total, state.total, 640);
-      flash('today', '+1');
-      flash('total', '+' + (state.total - prev.total));
-      if (state.waiting !== prev.waiting) {
-        flash('waiting', (state.waiting > prev.waiting ? '+' : '-') + Math.abs(state.waiting - prev.waiting));
-      }
-    }
-    schedule();
-  }
-  schedule();
-})();
 
 /* ===== 잠금화면 시계 (실시간 KST) ===== */
 (function () {
