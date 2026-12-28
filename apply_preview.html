@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>컬쳐캐피탈 × GSI | GSI 실시간 매매 도우미 3일 무료 체험 신청</title>
+<meta name="theme-color" content="#07090d">
+<style>
+  :root {
+    --bg: #07090d;
+    --panel: rgba(15, 19, 28, 0.94);
+    --panel-2: rgba(22, 27, 40, 0.88);
+    --border: rgba(255, 255, 255, 0.08);
+    --gold-border: rgba(212, 175, 55, 0.36);
+    --gold: #d4af37;
+    --gold-strong: #f5d36c;
+    --text: #f3f6fb;
+    --muted: #8b95a7;
+    --green: #10b981;
+    --red: #f43f5e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Pretendard', 'Noto Sans CJK KR', -apple-system, BlinkMacSystemFont, sans-serif;
+    background:
+      radial-gradient(900px 500px at 50% -12%, rgba(212,175,55,0.18), transparent 60%),
+      radial-gradient(600px 400px at 90% 100%, rgba(212,175,55,0.08), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0 0 44px;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+  }
+
+  /* 시안 미리보기 고지 (라이브 반영 시 제거) */
+  .preview-note {
+    text-align: center;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: #b8a15a;
+    background: rgba(212, 175, 55, 0.08);
+    border-bottom: 1px solid rgba(212, 175, 55, 0.18);
+    padding: 7px 10px;
+    line-height: 1.3;
+  }
+
+  .wrap { max-width: 560px; margin: 0 auto; padding: 14px 14px 0; display: flex; flex-direction: column; gap: 14px; }
+
+  /* ===== 블록 1 · 공식 헤더 & 히어로 ===== */
+  .hero {
+    background: linear-gradient(160deg, rgba(22,27,40,0.96), rgba(11,14,22,0.98));
+    border: 1px solid var(--gold-border);
+    border-radius: 22px;
+    padding: 22px 20px 20px;
+    box-shadow: 0 18px 42px rgba(0,0,0,0.55), inset 0 1px 0 rgba(245,211,108,0.16);
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::after {
+    content: '';
+    position: absolute;
+    top: -50px; right: -50px;
+    width: 180px; height: 180px;
+    background: radial-gradient(circle, rgba(245,211,108,0.16), transparent 70%);
+    pointer-events: none;
+  }
+  .brandbar { display: flex; align-items: center; gap: 12px; position: relative; z-index: 1; }
+  .brand-mark {
+    width: 46px; height: 46px; border-radius: 13px;
+    background: linear-gradient(135deg, #f5d36c, #b88918);
+    color: #090b10; font-weight: 900; font-size: 16px; letter-spacing: -0.04em;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 6px 18px rgba(212,175,55,0.32);
+    flex-shrink: 0;
+  }
+  .collab {
+    font-size: 25px; font-weight: 900; line-height: 1.16; letter-spacing: -0.03em;
+    color: var(--text);
+  }
+  .collab .x { color: var(--gold-strong); margin: 0 3px; font-weight: 800; }
+  .collab-sub {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+    color: var(--muted); margin-top: 3px;
+  }
+  .headline {
+    position: relative; z-index: 1;
+    font-size: 24px; font-weight: 800; line-height: 1.34; letter-spacing: -0.02em;
+    margin-top: 18px;
+  }
+  .headline .hl { color: var(--gold-strong); }
+  .hero-desc {
+    position: relative; z-index: 1;
+    font-size: 13.5px; line-height: 1.6; color: #b9c2d0;
+    margin-top: 10px;
+  }
+  .stats {
+    position: relative; z-index: 1;
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    margin-top: 16px;
+  }
+  .stat {
+    background: rgba(8, 10, 16, 0.72);
+    border: 1px solid rgba(212, 175, 55, 0.28);
+    border-radius: 14px;
+    padding: 11px 5px 10px;
+    text-align: center;
+  }
+  .stat-num {
+    min-height: 26px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 900; color: var(--gold-strong);
+    letter-spacing: -0.02em; line-height: 1.1;
+  }
+  .stat-num.sm { font-size: 14.5px; letter-spacing: -0.04em; }
+  .stat-label { font-size: 12px; font-weight: 700; color: #c7d0de; margin-top: 4px; }
+
+  .cta-wrap { position: relative; z-index: 1; margin-top: 16px; display: flex; flex-direction: column; gap: 8px; }
+  .cta {
+    display: block; width: 100%;
+    text-align: center; text-decoration: none;
+    border-radius: 15px;
+    padding: 16px 18px;
+    font-size: 17px; font-weight: 900; letter-spacing: -0.01em;
+    background: linear-gradient(135deg, #f5d36c, #c7961e);
+    color: #090b10;
+    box-shadow: 0 10px 26px rgba(212,175,55,0.28);
+  }
+  .cta-sub { text-align: center; font-size: 12px; color: var(--muted); line-height: 1.45; }
+
+  /* ===== 공통 섹션 ===== */
+  .section {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 18px 16px;
+    display: flex; flex-direction: column; gap: 14px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+  }
+  .sec-head { display: flex; flex-direction: column; align-items: flex-start; }
+  .sec-kicker {
+    display: inline-block;
+    font-size: 11px; font-weight: 800; letter-spacing: 0.06em;
+    color: var(--gold-strong);
+    background: rgba(212,175,55,0.12);
+    border: 1px solid rgba(212,175,55,0.25);
+    border-radius: 999px;
+    padding: 4px 10px;
+    margin-bottom: 8px;
+  }
+  .sec-title { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; }
+  .sec-sub { font-size: 13px; line-height: 1.55; color: #aeb8c8; margin-top: 6px; }
+
+  /* ===== 블록 2 · 신규 첫 입금 혜택 앵커 ===== */
+  .benefit-list { display: flex; flex-direction: column; gap: 10px; }
+  .benefit {
+    position: relative;
+    display: flex; align-items: flex-start; gap: 11px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 14px 14px 13px;
+  }
+  .b-icon {
+    width: 42px; height: 42px; border-radius: 12px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; flex-shrink: 0;
+  }
+  .b-body { flex: 1; min-width: 0; }
+  .b-title {
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+    font-size: 14.5px; font-weight: 800; color: #dfe5ee; line-height: 1.3;
+  }
+  .b-pill {
+    font-size: 10.5px; font-weight: 800; line-height: 1;
+    color: #090b10;
+    background: linear-gradient(135deg, #f5d36c, #c7961e);
+    padding: 4px 7px; border-radius: 999px;
+    white-space: nowrap;
+  }
+  .b-main {
+    display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap;
+    margin-top: 5px;
+    font-size: 16px; font-weight: 800; color: #eef2f8; line-height: 1.25;
+  }
+  .b-main strong {
+    font-size: 29px; font-weight: 900; color: var(--gold-strong); letter-spacing: -0.02em;
+  }
+  .b-note { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  /* 주력 강조 카드 */
+  .benefit.featured {
+    background: linear-gradient(155deg, rgba(212,175,55,0.20), rgba(212,175,55,0.05) 55%, rgba(22,27,40,0.9));
+    border: 1.5px solid rgba(245,211,108,0.62);
+    box-shadow: 0 10px 26px rgba(212,175,55,0.14), inset 0 1px 0 rgba(245,211,108,0.22);
+    padding: 16px 14px 15px;
+  }
+  .benefit.featured .b-icon {
+    background: linear-gradient(135deg, rgba(245,211,108,0.28), rgba(184,137,24,0.16));
+    border-color: rgba(245,211,108,0.5);
+    width: 46px; height: 46px; font-size: 23px;
+  }
+  .benefit.featured .b-title { color: #fff4cf; font-size: 15.5px; }
+  .benefit.featured .b-main { color: #fff7dd; }
+  .benefit.featured .b-main strong { font-size: 38px; color: #ffe38f; }
+  .benefit.featured .b-note { color: #cdb970; font-weight: 700; }
+
+  .benefit-note { font-size: 11.5px; line-height: 1.55; color: var(--muted); }
+
+  /* ===== 블록 3 · GSI Pro-Desk 실제 화면 미리보기 ===== */
+  .desk-grid { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .phone {
+    width: 244px;
+    padding: 8px;
+    border-radius: 34px;
+    background: linear-gradient(160deg, #1b2130, #0a0d14);
+    border: 1.5px solid rgba(212,175,55,0.42);
+    box-shadow: 0 18px 40px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.04) inset, 0 0 30px rgba(212,175,55,0.12);
+  }
+  .phone img {
+    display: block; width: 100%; height: auto;
+    border-radius: 26px;
+    background: #07090d;
+  }
+  .points { list-style: none; width: 100%; display: flex; flex-direction: column; gap: 9px; }
+  .point {
+    display: flex; align-items: flex-start; gap: 10px;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 11px 12px;
+  }
+  .pt-ico {
+    width: 34px; height: 34px; border-radius: 10px;
+    background: rgba(212,175,55,0.12);
+    border: 1px solid rgba(212,175,55,0.26);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; flex-shrink: 0;
+  }
+  .pt-t { font-size: 14.5px; font-weight: 800; color: #f0f3f8; line-height: 1.35; }
+  .pt-d { font-size: 12.5px; line-height: 1.5; color: #a3adbd; margin-top: 2px; }
+
+  /* ===== 블록 4 · 이용/상담 사례 3줄 ===== */
+  .honest-tag {
+    display: inline-block;
+    margin-top: 8px;
+    font-size: 11px; font-weight: 600; line-height: 1.3;
+    color: #9aa5b5;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 4px 8px;
+  }
+  .review-grid { display: flex; flex-direction: column; gap: 9px; }
+  .review {
+    position: relative;
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 13px 14px 13px 34px;
+  }
+  .review .q {
+    position: absolute; left: 11px; top: 8px;
+    font-size: 26px; font-weight: 900; color: rgba(245,211,108,0.6); line-height: 1;
+    font-family: Georgia, serif;
+  }
+  .review p { font-size: 14px; line-height: 1.55; color: #e2e8f1; font-weight: 600; }
+
+  /* ===== 블록 5 · 신청 폼 (기존 /apply 4문항 그대로) ===== */
+  .apply-sec { display: flex; flex-direction: column; gap: 12px; }
+  .steps {
+    list-style: none;
+    display: flex; align-items: center; justify-content: center; flex-wrap: nowrap;
+    gap: 2px;
+    margin: 0 auto;
+    max-width: 100%;
+  }
+  .steps li {
+    font-size: 11px; font-weight: 800; letter-spacing: -0.02em;
+    color: #e9d98f;
+    background: rgba(212,175,55,0.10);
+    border: 1px solid rgba(212,175,55,0.26);
+    border-radius: 999px;
+    padding: 6px 7px;
+    white-space: nowrap;
+    line-height: 1.2;
+  }
+  .steps li.arr {
+    background: none; border: none; padding: 0 1px;
+    color: var(--gold); font-size: 10px;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.4);
+  }
+  .q-block { display: flex; flex-direction: column; gap: 9px; }
+  .q-label {
+    font-size: 14px; font-weight: 700; color: var(--text);
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  }
+  .req { font-size: 11px; font-weight: 700; color: var(--gold-strong); background: rgba(212,175,55,0.12); padding: 2px 7px; border-radius: 6px; }
+  .opt-tag { font-size: 11px; font-weight: 600; color: var(--muted); background: rgba(255,255,255,0.05); padding: 2px 7px; border-radius: 6px; }
+
+  .chip-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .chip-grid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .chip {
+    background: var(--panel-2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 10px;
+    font-size: 13px; font-weight: 600; color: #c7d0de;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.16s ease;
+    user-select: none;
+  }
+  .chip:hover { border-color: rgba(212,175,55,0.45); }
+  .chip.active {
+    background: linear-gradient(135deg, rgba(212,175,55,0.22), rgba(212,175,55,0.08));
+    border-color: var(--gold-strong);
+    color: var(--gold-strong);
+    box-shadow: 0 0 0 1px rgba(245,211,108,0.25);
+  }
+
+  .inp {
+    width: 100%;
+    background: rgba(8, 10, 16, 0.85);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 13px 14px;
+    color: var(--text);
+    font-size: 14px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.16s ease;
+  }
+  .inp:focus { border-color: var(--gold-strong); }
+  .inp::placeholder { color: #5c6678; }
+
+  .other-wrap { display: none; margin-top: 2px; }
+  .other-wrap.show { display: block; }
+
+  .agree-box {
+    background: rgba(8, 10, 16, 0.65);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .agree-row {
+    display: flex; align-items: center; gap: 10px; cursor: pointer;
+    font-size: 13.5px; font-weight: 700; color: var(--text);
+  }
+  .agree-row input[type="checkbox"] {
+    width: 19px; height: 19px; accent-color: var(--gold); cursor: pointer; flex-shrink: 0;
+  }
+  .agree-detail {
+    font-size: 11.5px; line-height: 1.55; color: var(--muted);
+    padding-left: 29px;
+  }
+
+  .submit-btn {
+    width: 100%;
+    border: none;
+    border-radius: 14px;
+    padding: 15px 18px;
+    font-size: 15px; font-weight: 800; font-family: inherit;
+    background: linear-gradient(135deg, #f5d36c, #c7961e);
+    color: #090b10;
+    cursor: pointer;
+    box-shadow: 0 10px 26px rgba(212,175,55,0.28);
+    transition: transform 0.12s ease, opacity 0.12s ease;
+  }
+  .submit-btn:active { transform: scale(0.985); }
+  .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+  .err-msg { font-size: 12.5px; color: #fb7185; font-weight: 600; text-align: center; display: none; }
+  .err-msg.show { display: block; }
+
+  .done-card {
+    display: none;
+    background: linear-gradient(160deg, rgba(22,27,40,0.96), rgba(11,14,22,0.98));
+    border: 1px solid var(--gold-border);
+    border-radius: 20px;
+    padding: 28px 20px;
+    text-align: center;
+    gap: 14px;
+    flex-direction: column;
+    align-items: center;
+  }
+  .done-card.show { display: flex; }
+  .done-icon {
+    width: 54px; height: 54px; border-radius: 50%;
+    background: rgba(16,185,129,0.14); border: 1px solid rgba(16,185,129,0.45);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 26px;
+  }
+  .done-title { font-size: 19px; font-weight: 800; color: var(--gold-strong); }
+  .done-desc { font-size: 13.5px; line-height: 1.6; color: #c7d0de; }
+  .kakao-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    width: 100%; padding: 14px 16px; border-radius: 13px;
+    background: #fee500; color: #191919; font-weight: 800; font-size: 14px;
+    text-decoration: none; margin-top: 4px;
+  }
+  .tg-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    width: 100%; padding: 14px 16px; border-radius: 13px;
+    background: linear-gradient(135deg, #2aabee, #229ed9); color: #ffffff; font-weight: 800; font-size: 14px;
+    text-decoration: none;
+  }
+
+  .footer-brand {
+    text-align: center;
+    font-size: 11px;
+    color: #5c6678;
+    line-height: 1.6;
+    padding-top: 4px;
+  }
+  .footer-brand strong { color: var(--gold); letter-spacing: 0.04em; }
+  .footer-note { display: block; margin-top: 4px; font-size: 10.5px; color: #566072; }
+
+  .hp-field {
+    position: absolute;
+    left: -9999px;
+    top: -9999px;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  /* ===== 데스크톱 (1280px) ===== */
+  @media (min-width: 860px) {
+    body { padding-bottom: 56px; }
+    .preview-note { font-size: 12px; padding: 8px; }
+    .wrap { max-width: 980px; padding: 22px 24px 0; gap: 20px; }
+    .hero { padding: 38px 44px 34px; border-radius: 26px; }
+    .hero::after { width: 260px; height: 260px; top: -80px; right: -80px; }
+    .brand-mark { width: 54px; height: 54px; border-radius: 15px; font-size: 19px; }
+    .collab { font-size: 38px; }
+    .collab-sub { font-size: 12px; letter-spacing: 0.12em; }
+    .headline { font-size: 40px; margin-top: 24px; }
+    .hero-desc { font-size: 15.5px; margin-top: 12px; max-width: 680px; }
+    .stats { gap: 12px; margin-top: 24px; }
+    .stat { padding: 15px 10px 14px; border-radius: 16px; }
+    .stat-num { font-size: 30px; min-height: 34px; }
+    .stat-num.sm { font-size: 20px; }
+    .stat-label { font-size: 14px; margin-top: 6px; }
+    .cta-wrap { flex-direction: row; align-items: center; justify-content: flex-start; gap: 16px; margin-top: 24px; }
+    .cta { width: auto; padding: 16px 34px; font-size: 17px; }
+    .cta-sub { text-align: left; font-size: 13px; }
+
+    .section { padding: 26px 30px; border-radius: 24px; gap: 18px; }
+    .sec-title { font-size: 26px; }
+    .sec-sub { font-size: 14.5px; margin-top: 8px; }
+
+    .benefit-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-items: stretch; }
+    .benefit { padding: 18px 16px 16px; }
+    .b-title { font-size: 15px; }
+    .b-main { font-size: 17px; margin-top: 8px; }
+    .b-main strong { font-size: 32px; }
+    .b-note { font-size: 13px; margin-top: 6px; }
+    .benefit.featured { padding: 18px 16px 16px; }
+    .benefit.featured .b-title { font-size: 16px; }
+    .benefit.featured .b-main strong { font-size: 42px; }
+    .benefit-note { font-size: 12.5px; }
+
+    .desk-grid { display: grid; grid-template-columns: 300px 1fr; gap: 34px; align-items: center; }
+    .phone { width: 300px; padding: 9px; border-radius: 40px; }
+    .phone img { border-radius: 31px; }
+    .points { gap: 12px; }
+    .point { padding: 14px 16px; gap: 12px; border-radius: 16px; }
+    .pt-ico { width: 40px; height: 40px; border-radius: 12px; font-size: 19px; }
+    .pt-t { font-size: 17px; }
+    .pt-d { font-size: 14px; margin-top: 3px; }
+
+    .honest-tag { font-size: 12px; }
+    .review-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .review { padding: 16px 16px 16px 38px; border-radius: 16px; }
+    .review p { font-size: 15px; }
+
+    .apply-sec { width: 100%; max-width: 600px; margin: 0 auto; gap: 14px; }
+    .steps { gap: 5px; }
+    .steps li { font-size: 12.5px; padding: 7px 11px; }
+    .steps li.arr { font-size: 12px; padding: 0 3px; }
+    .card { padding: 22px; }
+  }
+
+body{padding-bottom:calc(36px + env(safe-area-inset-bottom));}
+</style>
+</head>
+<body>
+<div class="preview-note">시안 미리보기 · 실제 /apply 페이지에는 아직 반영되지 않음</div>
+
+<div class="wrap">
+
+  <!-- ===== 블록 1 · 공식 헤더 & 히어로 ===== -->
+  <header class="hero">
+    <div class="brandbar">
+      <div class="brand-mark">GSI</div>
+      <div>
+        <div class="collab">컬쳐캐피탈<span class="x">×</span>GSI</div>
+        <div class="collab-sub">CULTURE CAPITAL · GOLD STOCK INVESTMENT</div>
+      </div>
+    </div>
+    <h1 class="headline">신호·차트·1:1 안내를 한 화면에,<br><span class="hl">GSI 실시간 매매 도우미</span></h1>
+    <p class="hero-desc">해외선물·국내주식·코인 신호와 차트 기준선, 담당 매니저 1:1 안내를 앱 설치 없이 접속 링크 하나로 확인하세요.</p>
+    <div class="stats">
+      <div class="stat"><div class="stat-num">3일</div><div class="stat-label">무료 체험</div></div>
+      <div class="stat"><div class="stat-num">1:1</div><div class="stat-label">담당 배정</div></div>
+      <div class="stat"><div class="stat-num sm">PC·모바일</div><div class="stat-label">지원</div></div>
+    </div>
+    <div class="cta-wrap">
+      <a class="cta" href="#apply-form">무료 체험 신청하기</a>
+      <div class="cta-sub">3일 무료 체험 · 설치 불필요 · 전담 매니저 1:1 안내</div>
+    </div>
+  </header>
+
+  <!-- ===== 블록 2 · 신규 첫 입금 혜택 앵커 ===== -->
+  <section class="section benefits">
+    <div class="sec-head">
+      <span class="sec-kicker">신규 회원 한정</span>
+      <h2 class="sec-title">첫 입금 혜택</h2>
+      <p class="sec-sub">가입 체험으로 먼저 써 보고, 첫 입금 때 혜택을 한 번 더 챙기세요.</p>
+    </div>
+    <div class="benefit-list">
+      <div class="benefit">
+        <div class="b-icon">🎁</div>
+        <div class="b-body">
+          <div class="b-title">가입 체험</div>
+          <div class="b-main">가입 시 <strong>$100</strong> 지원</div>
+          <div class="b-note">먼저 부담 없이 체험</div>
+        </div>
+      </div>
+      <div class="benefit">
+        <div class="b-icon">💎</div>
+        <div class="b-body">
+          <div class="b-title">첫 입금 100만 원+</div>
+          <div class="b-main"><strong>$100</strong> 추가 지급</div>
+          <div class="b-note">1회 한정</div>
+        </div>
+      </div>
+      <div class="benefit featured">
+        <div class="b-icon">👑</div>
+        <div class="b-body">
+          <div class="b-title">첫 입금 500만 원+ <span class="b-pill">가장 큰 혜택</span></div>
+          <div class="b-main"><strong>40%</strong> 추가 지급</div>
+          <div class="b-note">1회 한정</div>
+        </div>
+      </div>
+    </div>
+    <p class="benefit-note">※ 실제 적용 가능 혜택은 상담 후 담당 매니저가 안내드립니다 · 크레딧 자체 출금 불가</p>
+  </section>
+
+  <!-- ===== 블록 3 · GSI Pro-Desk 실제 화면 미리보기 ===== -->
+  <section class="section desk">
+    <div class="sec-head">
+      <span class="sec-kicker">실제 화면</span>
+      <h2 class="sec-title">GSI Pro-Desk 미리보기</h2>
+      <p class="sec-sub">설치 없이 PC·모바일에서 바로 여는 실시간 차트 화면입니다.</p>
+    </div>
+    <div class="desk-grid">
+      <div class="phone">
+        <img src="/apply-preview/prodesk_chart_mobile.png" alt="GSI Pro-Desk 실시간 차트 화면 (US100 5분, 기준선 ON)">
+      </div>
+      <ul class="points">
+        <li class="point">
+          <span class="pt-ico">🎯</span>
+          <div>
+            <div class="pt-t">09:05 기준가·손절선</div>
+            <div class="pt-d">시가 기준 익절·손절 라인을 차트에 바로 표시</div>
+          </div>
+        </li>
+        <li class="point">
+          <span class="pt-ico">🔔</span>
+          <div>
+            <div class="pt-t">실시간 차트 알림</div>
+            <div class="pt-d">1분·5분·15분·60분 차트와 실시간 알림</div>
+          </div>
+        </li>
+        <li class="point">
+          <span class="pt-ico">📊</span>
+          <div>
+            <div class="pt-t">국내주식·코인·해외선물 한 화면</div>
+            <div class="pt-d">종목 탭을 한 화면에서 바로 전환</div>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- ===== 블록 4 · 이용/상담 사례 3줄 ===== -->
+  <section class="section reviews">
+    <div class="sec-head">
+      <h2 class="sec-title">이용·상담 사례</h2>
+      <span class="honest-tag">예시 구성 · 실제 고객 후기로 교체 가능</span>
+    </div>
+    <div class="review-grid">
+      <div class="review"><span class="q">“</span><p>초보인데 설치부터 차트 기준선까지 10분 만에 끝났어요</p></div>
+      <div class="review"><span class="q">“</span><p>무작정 들어가지 않고 손절선부터 정하니 마음이 훨씬 편해요</p></div>
+      <div class="review"><span class="q">“</span><p>텔레그램 대신 한 화면에서 보니 보기 편합니다</p></div>
+    </div>
+  </section>
+
+  <!-- ===== 블록 5 · 기존 /apply 4문항 신청 폼 그대로 ===== -->
+  <section class="apply-sec" id="apply-form">
+    <div class="sec-head">
+      <span class="sec-kicker">신청</span>
+      <h2 class="sec-title">3일 무료 체험 신청</h2>
+    </div>
+    <ol class="steps">
+      <li>신청</li>
+      <li class="arr">→</li>
+      <li>담당자 배정</li>
+      <li class="arr">→</li>
+      <li>혜택·체험 안내</li>
+      <li class="arr">→</li>
+      <li>이용 시작</li>
+    </ol>
+
+    <form id="applyForm" class="card" onsubmit="return submitApply(event)">
+      <div class="hp-field">
+        <input type="text" id="website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      </div>
+      <div class="q-block">
+        <div class="q-label">1. 체험 원하는 종목 <span class="req">필수 · 중복 선택 가능</span></div>
+        <div class="chip-grid cols-3" data-group="symbols" data-mode="multi">
+          <div class="chip" onclick="pickChip(this)">해외선물</div>
+          <div class="chip" onclick="pickChip(this)">국내주식</div>
+          <div class="chip" onclick="pickChip(this)">코인</div>
+        </div>
+      </div>
+
+      <div class="q-block">
+        <div class="q-label">2. 현재 진행중인 투자 <span class="opt-tag">중복 선택 가능</span></div>
+        <div class="chip-grid" data-group="otherInvest" data-mode="multi">
+          <div class="chip" onclick="pickChip(this)">국내주식</div>
+          <div class="chip" onclick="pickChip(this)">해외주식</div>
+          <div class="chip" onclick="pickChip(this)">코인</div>
+          <div class="chip" onclick="pickChip(this)">없음</div>
+        </div>
+      </div>
+
+      <div class="q-block">
+        <div class="q-label">3. 성함 <span class="req">필수</span></div>
+        <input type="text" class="inp" id="custName" placeholder="성함 또는 닉네임을 입력해 주세요" autocomplete="name">
+      </div>
+
+      <div class="q-block">
+        <div class="q-label">4. 연락처 <span class="req">필수</span></div>
+        <input type="tel" class="inp" id="custPhone" placeholder="010-0000-0000" autocomplete="tel">
+      </div>
+
+      <div class="agree-box">
+        <label class="agree-row">
+          <input type="checkbox" id="agreePrivacy">
+          <span>개인정보 수집 및 이용에 동의합니다. <span class="req">필수</span></span>
+        </label>
+        <div class="agree-detail">
+          수집 목적 : 실시간 매매 도우미 신청 접수 및 사용 안내<br>
+          수집 항목 : 성함, 휴대폰 번호, 신청 내역<br>
+          보유 기간 : 신청일로부터 90일 또는 처리 목적 달성 시까지<br>
+          동의를 거부할 수 있으며, 거부 시 신청 접수가 제한됩니다.
+        </div>
+      </div>
+
+      <div class="err-msg" id="errMsg"></div>
+
+      <button type="submit" class="submit-btn" id="submitBtn">🎁 3일 무료 체험 코드 신청하기</button>
+    </form>
+
+    <div class="done-card" id="doneCard">
+      <div class="done-icon">✅</div>
+      <div class="done-title">3일 무료 체험 신청이 접수되었습니다!</div>
+      <p class="done-desc">
+        <strong style="color:#f5d36c;">GSI × Culture Capital</strong> 전담 매니저 확인 후<br>
+        기재해 주신 연락처로 전용 접속 링크와 3일 체험 코드를 안내해 드리겠습니다.
+      </p>
+      <a class="kakao-btn" href="https://pf.kakao.com/_xoxoxaun/chat" target="_blank" rel="noopener">💬 빠른 코드 발급 · 24시 1:1 카카오톡 문의</a>
+      <a class="tg-btn" href="https://t.me/santa0079" target="_blank" rel="noopener">✈️ 텔레그램 산타 1:1 문의</a>
+    </div>
+  </section>
+
+  <div class="footer-brand">
+    <strong>컬쳐캐피탈 × GSI</strong><br>
+    본 프로그램은 매매 의사결정을 돕기 위한 시세·지표 분석 참고 도구이며,<br>
+    모든 투자 판단과 최종 책임은 본인에게 있습니다.
+    <span class="footer-note">※ 혜택은 상담 후 담당 매니저가 안내드립니다 · 크레딧 자체 출금 불가</span>
+  </div>
+</div>
+
+<script>
+const pageLoadedAt = Date.now();
+const selected = { symbols: [], otherInvest: [] };
+
+function pickChip(el) {
+  const grp = el.parentElement.dataset.group;
+  const val = el.textContent.trim();
+
+  if (grp === 'otherInvest' && val === '없음') {
+    el.parentElement.querySelectorAll('.chip').forEach(c => { if (c !== el) c.classList.remove('active'); });
+    el.classList.toggle('active');
+  } else if (grp === 'otherInvest') {
+    const noneBtn = [...el.parentElement.querySelectorAll('.chip')].find(c => c.textContent.trim() === '없음');
+    if (noneBtn) noneBtn.classList.remove('active');
+    el.classList.toggle('active');
+  } else {
+    el.classList.toggle('active');
+  }
+  selected[grp] = [...el.parentElement.querySelectorAll('.chip.active')].map(c => c.textContent.trim());
+}
+
+async function submitApply(e) {
+  e.preventDefault();
+  const err = document.getElementById('errMsg');
+  err.classList.remove('show');
+
+  const name = document.getElementById('custName').value.trim();
+  const phone = document.getElementById('custPhone').value.trim();
+  const agreed = document.getElementById('agreePrivacy').checked;
+  const qs = new URLSearchParams(window.location.search);
+  const source = (qs.get('src') || qs.get('ref') || '').trim();
+  const website = document.getElementById('website') ? document.getElementById('website').value : '';
+  const elapsedMs = Date.now() - pageLoadedAt;
+
+  if (!selected.symbols.length) return showErr('1. 체험 원하는 종목을 1개 이상 선택해 주세요.');
+  if (!name) return showErr('3. 성함을 입력해 주세요.');
+  if (!phone || phone.replace(/\D/g, '').length < 9) return showErr('4. 정확한 연락처를 입력해 주세요.');
+  if (!agreed) return showErr('개인정보 수집 및 이용에 동의해 주세요.');
+
+  const btn = document.getElementById('submitBtn');
+  btn.disabled = true;
+  btn.textContent = '접수 중...';
+
+  try {
+    await new Promise(res => setTimeout(res, 300));
+    document.getElementById('applyForm').style.display = 'none';
+    document.getElementById('doneCard').classList.add('show');
+    document.getElementById('doneCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } catch (ex) {
+    showErr(ex.message || '일시적 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.');
+    btn.disabled = false;
+    btn.textContent = '🎁 3일 무료 체험 코드 신청하기';
+  }
+  return false;
+}
+
+function showErr(msg) {
+  const err = document.getElementById('errMsg');
+  err.textContent = msg;
+  err.classList.add('show');
+}
+</script>
+</body>
+</html>

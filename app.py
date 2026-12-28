@@ -586,6 +586,19 @@ def apply_page():
     return _apply_revalidate_cache(resp, _file_etag(APPLY_HTML_PATH))
 
 
+# 시안 전용 미리보기(/apply-preview): 직원 공유용. 기존 /apply·/api/apply 와 완전히 분리(DB 쓰기 없음).
+@app.get("/apply-preview")
+def apply_preview_page():
+    resp = send_from_directory(".", "apply_preview.html", mimetype="text/html", conditional=False)
+    resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
+@app.get("/apply-preview/prodesk_chart_mobile.png")
+def apply_preview_chart_png():
+    return send_from_directory("static_preview", "prodesk_chart_mobile.png", mimetype="image/png")
+
+
 # 영문 초단축 유입 링크: /yt · /ig · /blog · /tg → /apply?src=<code>
 SHORT_APPLY_CODES = ("yt", "ig", "blog", "tg")
 
