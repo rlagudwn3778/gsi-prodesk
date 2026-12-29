@@ -9,6 +9,8 @@
 <meta name="theme-color" content="#060911">
 <link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="manifest" id="manifestLink" href="/manifest.webmanifest">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard-dynamic-subset.min.css">
 <title>GSI × Culture Capital · Pro-Desk</title>
 <style>
   :root {
@@ -31,7 +33,8 @@
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   body {
     margin: 0; background: var(--bg-grad); color: var(--text);
-    font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    font-family: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+    -webkit-font-smoothing: antialiased;
     padding: 14px 14px 36px; line-height: 1.48;
     word-break: keep-all; overflow-wrap: break-word;
   }
@@ -1067,7 +1070,7 @@
   .vsc-lock-d { font-size: 10px; font-weight: 700; color: #cbd5e1; line-height: 1.5; }
   .vsc-lockline { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; border: 1px dashed var(--gold-border); background: rgba(0,0,0,0.25); font-size: 9.5px; font-weight: 800; }
   /* ===== 컬쳐캐피탈 VIP 분석카드 · 실시간 라이브 HTML 카드 (아이보리·골드 시안 · 2026-12-29) ===== */
-  .vlc-wrap { position: relative; border-radius: 14px; overflow: hidden; border: 1px solid #E6DFD0; background: #F8F5EE; color: #1E293B; cursor: zoom-in; font-variant-numeric: tabular-nums; text-align: left; }
+  .vlc-wrap { position: relative; border-radius: 14px; overflow: hidden; border: 1px solid #E6DFD0; background: #F8F5EE; color: #1E293B; cursor: zoom-in; font-family: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; -webkit-font-smoothing: antialiased; font-variant-numeric: tabular-nums; text-align: left; }
   .vlc-topbar { height: 5px; background: linear-gradient(90deg, #0F172A 0%, #1E3A5F 55%, #D97706); }
   .vlc-body { padding: 9px 9px 10px; display: flex; flex-direction: column; gap: 7px; }
   .vlc-statusbar { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; border-radius: 10px; padding: 6px 8px; font-size: 10.5px; font-weight: 900; line-height: 1.35; border: 1px solid #E6DFD0; background: #FFF4DC; color: #92400E; }
@@ -1137,10 +1140,10 @@
   .vlc-gl.left .vlc-gl-v { color: #9A3412; }
   .vlc-gl.right .vlc-gl-v { color: #166534; }
   .vlc-gl-s { font-size: 8px; font-weight: 700; color: #64748B; line-height: 1.3; word-break: keep-all; }
-  .vlc-levels { display: flex; flex-direction: column; gap: 2px; border-top: 1px solid #EFE8DA; padding-top: 5px; }
-  .vlc-lv { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 4px; font-size: 9px; font-weight: 600; color: #475569; line-height: 1.35; }
-  .vlc-lv b { font-size: 9.5px; font-weight: 900; color: #0F172A; }
-  .vlc-lv .k { font-weight: 800; color: #0F172A; }
+  .vlc-levels { display: flex; flex-direction: column; gap: 3px; border-top: 1px solid #EFE8DA; padding-top: 6px; }
+  .vlc-lv { display: block; font-size: 9px; font-weight: 600; color: #475569; line-height: 1.45; }
+  .vlc-lv b { font-size: 9.5px; font-weight: 900; color: #0F172A; margin-right: 3px; }
+  .vlc-lv .k { font-weight: 800; color: #0F172A; white-space: nowrap; margin-right: 2px; }
   .vlc-lv .k.sup { color: #9A3412; }
   .vlc-lv .k.res { color: #166534; }
   .vlc-lv .n { color: #64748B; font-size: 8.5px; }
