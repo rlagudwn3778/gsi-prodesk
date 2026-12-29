@@ -1400,7 +1400,7 @@
         <div class="vsc-head">
           <div>
             <div class="vsc-title">📊 기억할 가격 자동 성적표</div>
-            <div class="vsc-sub">카드에 적은 기준가 · 막힐 자리 · 버텨야 할 자리를 실시간 시세와 자동 대조 <span class="viph-chip vip-master-only">마스터 전용</span></div>
+            <div class="vsc-sub">카드에 적은 포착가 · 막힐 자리 · 버텨야 할 자리를 실시간 시세와 자동 대조 <span class="viph-chip vip-master-only">마스터 전용</span></div>
           </div>
           <button class="radar-refresh" id="vscRefreshBtn" onclick="loadVipScorecard(true)">🔄 새로고침</button>
         </div>
@@ -6824,11 +6824,11 @@ function vipLiveCardHtml(p, isZoom) {
           '<div class="vlc-gl right"><span class="vlc-gl-k">오를 때 막힐 자리</span><span class="vlc-gl-v">' + vipEsc(res.value || '') + '</span><span class="vlc-gl-s">' + vipEsc(res.break || '') + '</span></div>' +
         '</div>' +
         '<div class="vlc-levels">' +
-          '<div class="vlc-lv"><span class="k">기준가 :</span><b>' + vipEsc(p.price || '') + '</b><span class="n">(' + vipEsc(lv.stamp || '') + ') ' + vipEsc(lv.baseNote || '') + '</span></div>' +
+          '<div class="vlc-lv"><span class="k">포착가 :</span><b>' + vipEsc(p.price || '') + '</b><span class="n">(' + vipEsc(lv.stamp || '') + ') ' + vipEsc(lv.baseNote || '') + '</span></div>' +
           '<div class="vlc-lv"><span class="k sup">방어선 :</span><b>' + vipEsc(sup.value || '') + '</b><span class="n">' + vipEsc(lv.supportNote || sup.note || '') + '</span></div>' +
           '<div class="vlc-lv"><span class="k res">막힐 자리 :</span><b>' + vipEsc(res.value || '') + '</b><span class="n">' + vipEsc(lv.resistNote || res.note || '') + '</span></div>' +
         '</div>' +
-        '<div class="vlc-meter"><span class="vlc-badge-status tone-' + tone + '" data-vl="badge">' + vipEsc(live.statusBadge || '') + '</span>' + (vsBaseHidden ? '<span class="vlc-vsbase" data-vl="vsbase" style="display:none"></span>' : '<span class="vlc-vsbase ' + vbCls + '" data-vl="vsbase">기준가 대비 ' + vipEsc(live.vsBasePctText || '+0.0%') + '</span>') + '<span class="vlc-vsbase" data-vl="range">장중 ' + vipEsc(live.lowLabel || '-') + '~' + vipEsc(live.highLabel || '-') + '</span></div>' +
+        '<div class="vlc-meter"><span class="vlc-badge-status tone-' + tone + '" data-vl="badge">' + vipEsc(live.statusBadge || '') + '</span>' + (vsBaseHidden ? '<span class="vlc-vsbase" data-vl="vsbase" style="display:none"></span>' : '<span class="vlc-vsbase ' + vbCls + '" data-vl="vsbase">포착가 대비 ' + vipEsc(live.vsBasePctText || '+0.0%') + '</span>') + '<span class="vlc-vsbase" data-vl="range">장중 ' + vipEsc(live.lowLabel || '-') + '~' + vipEsc(live.highLabel || '-') + '</span></div>' +
       '</section>' +
       '<section class="vlc-panel"><div class="vlc-sec-head"><span class="vlc-num">4</span><span>대응 포인트</span><span class="vlc-sec-src">패스 조건 포함</span></div><ul class="vlc-points">' + points + '</ul></section>' +
       '<div class="vlc-warn">' + vipEsc(p.warn || '') + '</div>' +
@@ -6868,7 +6868,7 @@ function vipLiveApply(root) {
     setTxt('[data-vl="statusmsg"]', live.statusMessage || '');
     setTxt('[data-vl="badge"]', live.statusBadge || '');
     const vsBaseHidden = (live.statusCode === 'target_hit' || live.targetTouched === true);
-    setTxt('[data-vl="vsbase"]', vsBaseHidden ? '' : ('기준가 대비 ' + (live.vsBasePctText || '+0.0%')));
+    setTxt('[data-vl="vsbase"]', vsBaseHidden ? '' : ('포착가 대비 ' + (live.vsBasePctText || '+0.0%')));
     setTxt('[data-vl="range"]', '장중 ' + (live.lowLabel || '-') + '~' + (live.highLabel || '-'));
     setTxt('[data-vl="pinlbl"]', '● ' + (live.currentLabel || ''));
     const pin = card.querySelector('[data-vl="pin"]');
@@ -7249,10 +7249,10 @@ function vipScorecardRowHtml(it) {
     '<div class="vsc-row-hd">' +
       '<span class="vsc-rank' + (Number(it.rank) === 1 ? '' : ' second') + '">' + vipEsc(it.rank) + '위</span>' +
       '<span class="vsc-name">' + vipEsc(it.symbolName) + '<span class="vsc-code">' + vipEsc(it.symbolCode) + '</span></span>' +
-      '<span class="vsc-basechip">기준가 ' + vipEsc(it.baseLabel) + '</span>' +
+      '<span class="vsc-basechip">포착가 ' + vipEsc(it.baseLabel) + '</span>' +
     '</div>' +
     '<div class="vsc-metrics">' +
-      '<div class="vsc-m"><div class="k">기준가 대비 현재</div><div class="v' + (curDown ? ' down' : '') + '">' + vipEsc(it.currentPctText) + '</div><div class="n">현재 ' + vipEsc(it.currentLabel) + '</div></div>' +
+      '<div class="vsc-m"><div class="k">포착가 대비 현재</div><div class="v' + (curDown ? ' down' : '') + '">' + vipEsc(it.currentPctText) + '</div><div class="n">현재 ' + vipEsc(it.currentLabel) + '</div></div>' +
       '<div class="vsc-m"><div class="k">장중 최고 도달</div><div class="v' + (hiDown ? ' down' : '') + '">' + vipEsc(it.highPctText) + '</div><div class="n">고가 ' + vipEsc(it.highLabel) + '</div></div>' +
     '</div>' +
     '<div class="vsc-status">' +
@@ -7273,7 +7273,7 @@ function vipScorecardLockedRowHtml(it) {
     '<div class="vsc-lock-body">' +
       '<div class="vsc-lock-ico">🔒</div>' +
       '<div class="vsc-lock-t">' + vipEsc(rank) + '번 종목 성적표는 VIP에서 공개됩니다</div>' +
-      '<div class="vsc-lock-d">종목명 · 기준가 · 현재가 · 막힐 자리 · 방어선 모두 VIP 회원 전용입니다.</div>' +
+      '<div class="vsc-lock-d">종목명 · 포착가 · 현재가 · 막힐 자리 · 방어선 모두 VIP 회원 전용입니다.</div>' +
     '</div>' +
   '</div>';
 }
@@ -7313,7 +7313,7 @@ function renderVipScorecard() {
     sumEl.innerHTML = vipEsc(s.headline || '') + '<span class="vsc-gen">' + vipEsc(d.quoteSource || '') + ' · ' + vipEsc(d.generatedAtKst || '') + ' · 30초 캐시</span>';
   }
   let html = '';
-  if (d.liveAvailable === false) html += '<div class="vsc-notice">⚠️ 실시간 시세를 불러오지 못해 기준가만 표시합니다. 잠시 후 새로고침해 주세요.</div>';
+  if (d.liveAvailable === false) html += '<div class="vsc-notice">⚠️ 실시간 시세를 불러오지 못해 포착가만 표시합니다. 잠시 후 새로고침해 주세요.</div>';
   html += shownItems.map(it => ((lockOn || it.locked) && Number(it.rank) !== 1) ? vipScorecardLockedRowHtml(it) : vipScorecardRowHtml(it)).join('') || '<div class="vsc-empty">표시할 기록이 없습니다.</div>';
   box.innerHTML = html;
 }

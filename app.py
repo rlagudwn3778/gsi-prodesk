@@ -712,7 +712,7 @@ def _apply_public_meta(now=None):
                     bits.append("대금 " + str(top.get("valueText")).strip())
                 ref_txt = str(top.get("refPriceText") or "").strip()
                 if ref_txt:
-                    bits.append("기준가 " + ref_txt)
+                    bits.append("포착가 " + ref_txt)
                 pct_text, pct_label, pct_dir = _apply_pct_parts(top.get("chgPct"))
                 meta["source"] = "radar_daily_picks"
                 meta["stock"] = {
@@ -3579,9 +3579,9 @@ def _radar_price_text(p):
 def _radar_reach_text(pct, digits=1):
     """통일 표기: `기준가 대비 장중 최고 도달 +X.X%` (실제 고가·관측 최고 기준, 없으면 '-')."""
     try:
-        return f"기준가 대비 장중 최고 도달 {float(pct):+.{digits}f}%"
+        return f"포착가 대비 장중 최고 도달 {float(pct):+.{digits}f}%"
     except Exception:
-        return "기준가 대비 장중 최고 도달 -"
+        return "포착가 대비 장중 최고 도달 -"
 
 
 def _radar_stop_ref_fields(base_price):
@@ -4059,7 +4059,7 @@ def _radar_make_item(kind, mode, r, all_rows, sorted_vals, rank, universe_label,
     base_label = "09:00 기준" if kind == "coin" else "시가 기준"
     if base is None:
         base = r.get("prevClose") if (r.get("prevClose") and r.get("prevClose") > 0) else None
-        base_label = "전일종가 기준" if base is not None else "기준가 없음"
+        base_label = "전일종가 기준" if base is not None else "포착가 없음"
     gain_now_pct = round((r["price"] - base) / base * 100.0, 2) if base else None
     gain_peak_pct = round((r["high"] - base) / base * 100.0, 2) if base else None
     item = {
@@ -4757,12 +4757,12 @@ def _radar_locked_why_lines(kind, it):
     peak = _radar_num(it.get("gainPeakPct")) or 0.0
     nowp = _radar_num(it.get("gainNowPct"))
     lines = [
-        f"① 고정 포착 — {lock_lbl} 당시 현재가 {ref_txt}을 포착 기준가로 고정 (이후 재스캔으로 교체되지 않음)",
+        f"① 고정 포착 — {lock_lbl} 당시 현재가 {ref_txt}을 포착가로 고정 (이후 재스캔으로 교체되지 않음)",
     ]
     if nowp is not None:
-        lines.append(f"② 기준가 대비 흐름 — 현재 {nowp:+.2f}% · 장중 최고 도달 {peak:+.2f}%")
+        lines.append(f"② 포착가 대비 흐름 — 현재 {nowp:+.2f}% · 장중 최고 도달 {peak:+.2f}%")
     else:
-        lines.append(f"② 기준가 대비 흐름 — 장중 최고 도달 {peak:+.2f}%")
+        lines.append(f"② 포착가 대비 흐름 — 장중 최고 도달 {peak:+.2f}%")
     rng = _radar_num(it.get("rangePct")) or 0.0
     lines.append(f"③ {val_lbl} — {it.get('valueText') or '-'}원 · 당일 변동폭 {rng:.1f}%")
     return lines
@@ -5036,11 +5036,11 @@ def master_radar_picks_lock():
             payload = dict(cached["payload"])
             payload["stale"] = True
         else:
-            return jsonify(ok=False, error="실시간 시세를 불러오지 못해 기준가를 고정하지 못했습니다."), 502
+            return jsonify(ok=False, error="실시간 시세를 불러오지 못해 포착가를 고정하지 못했습니다."), 502
     if not payload.get("liveAvailable") or not (payload.get("items") or []):
         return jsonify(
             ok=False, locked=False, date=pick_date, market=kind, items=[],
-            error="지금 조건에 잡히는 매수 가능 종목이 없어 기준가를 고정하지 않았습니다.",
+            error="지금 조건에 잡히는 매수 가능 종목이 없어 포착가를 고정하지 않았습니다.",
         ), 200
     picked_at = _radar_kst_str(now)
     items = _radar_build_locked_items(kind, payload, picked_at)
@@ -5247,7 +5247,7 @@ SCORECARD_RR_RATIO = {k: v["rrRatio"] for k, v in RADAR_PLAN.items()}
 # 데모 시드 버전 — 버전이 바뀌면 is_demo=1(시뮬레이션) 행만 교체하고 is_demo=0(실제 기록)은 절대 건드리지 않음
 SCORECARD_SEED_VERSION = "2026-12-aggressive-v3-top3"
 SCORECARD_DEMO_BADGE = "12월 시뮬레이션"
-SCORECARD_NOTICE = "※ 기준가 대비 장중 최고 도달 기준 · 손절 참고선 -5% · 매일 아침 포착 종목을 자동 고정해 사후 수정 없이 투명하게 기록됩니다."
+SCORECARD_NOTICE = "※ 포착가 대비 장중 최고 도달 기준 · 손절 참고선 -5% · 매일 아침 포착 종목을 자동 고정해 사후 수정 없이 투명하게 기록됩니다."
 SCORECARD_TABLE_SQL = """
 CREATE TABLE IF NOT EXISTS radar_scorecard (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
