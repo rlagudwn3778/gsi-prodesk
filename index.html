@@ -6794,6 +6794,7 @@ function vipLiveCardHtml(p, isZoom) {
   const tone = vipEsc(live.statusTone || 'wait');
   const ocCls = Number(live.openChangePct) >= 0 ? 'up' : 'down';
   const vbCls = Number(live.vsBasePct) >= 0 ? 'up' : 'down';
+  const vsBaseHidden = (live.statusCode === 'target_hit' || live.targetTouched === true);
   const tick = p.ticker ? '<span class="ticker">' + vipEsc(p.ticker) + '</span>' : '';
   const tapAttr = isZoom ? '' : (' onclick="openVipOverseasZoom(\'' + vipEsc(p.key) + '\')" title="탭하면 크게 보기"');
   return '<div class="vlc-wrap" data-vpick="' + vipEsc(p.key) + '"' + tapAttr + '>' +
@@ -6827,7 +6828,7 @@ function vipLiveCardHtml(p, isZoom) {
           '<div class="vlc-lv"><span class="k sup">방어선 :</span><b>' + vipEsc(sup.value || '') + '</b><span class="n">' + vipEsc(lv.supportNote || sup.note || '') + '</span></div>' +
           '<div class="vlc-lv"><span class="k res">막힐 자리 :</span><b>' + vipEsc(res.value || '') + '</b><span class="n">' + vipEsc(lv.resistNote || res.note || '') + '</span></div>' +
         '</div>' +
-        '<div class="vlc-meter"><span class="vlc-badge-status tone-' + tone + '" data-vl="badge">' + vipEsc(live.statusBadge || '') + '</span><span class="vlc-vsbase ' + vbCls + '" data-vl="vsbase">기준가 대비 ' + vipEsc(live.vsBasePctText || '+0.0%') + '</span><span class="vlc-vsbase" data-vl="range">장중 ' + vipEsc(live.lowLabel || '-') + '~' + vipEsc(live.highLabel || '-') + '</span></div>' +
+        '<div class="vlc-meter"><span class="vlc-badge-status tone-' + tone + '" data-vl="badge">' + vipEsc(live.statusBadge || '') + '</span>' + (vsBaseHidden ? '<span class="vlc-vsbase" data-vl="vsbase" style="display:none"></span>' : '<span class="vlc-vsbase ' + vbCls + '" data-vl="vsbase">기준가 대비 ' + vipEsc(live.vsBasePctText || '+0.0%') + '</span>') + '<span class="vlc-vsbase" data-vl="range">장중 ' + vipEsc(live.lowLabel || '-') + '~' + vipEsc(live.highLabel || '-') + '</span></div>' +
       '</section>' +
       '<section class="vlc-panel"><div class="vlc-sec-head"><span class="vlc-num">4</span><span>대응 포인트</span><span class="vlc-sec-src">패스 조건 포함</span></div><ul class="vlc-points">' + points + '</ul></section>' +
       '<div class="vlc-warn">' + vipEsc(p.warn || '') + '</div>' +
@@ -6866,7 +6867,8 @@ function vipLiveApply(root) {
     setTxt('[data-vl="status"]', live.statusBadge || '');
     setTxt('[data-vl="statusmsg"]', live.statusMessage || '');
     setTxt('[data-vl="badge"]', live.statusBadge || '');
-    setTxt('[data-vl="vsbase"]', '기준가 대비 ' + (live.vsBasePctText || '+0.0%'));
+    const vsBaseHidden = (live.statusCode === 'target_hit' || live.targetTouched === true);
+    setTxt('[data-vl="vsbase"]', vsBaseHidden ? '' : ('기준가 대비 ' + (live.vsBasePctText || '+0.0%')));
     setTxt('[data-vl="range"]', '장중 ' + (live.lowLabel || '-') + '~' + (live.highLabel || '-'));
     setTxt('[data-vl="pinlbl"]', '● ' + (live.currentLabel || ''));
     const pin = card.querySelector('[data-vl="pin"]');
@@ -6878,7 +6880,10 @@ function vipLiveApply(root) {
     const bd = card.querySelector('[data-vl="badge"]');
     if (bd) bd.className = 'vlc-badge-status tone-' + (live.statusTone || 'wait');
     const vb = card.querySelector('[data-vl="vsbase"]');
-    if (vb) vb.className = 'vlc-vsbase ' + (Number(live.vsBasePct) >= 0 ? 'up' : 'down');
+    if (vb) {
+      vb.className = 'vlc-vsbase ' + (Number(live.vsBasePct) >= 0 ? 'up' : 'down');
+      vb.style.display = vsBaseHidden ? 'none' : '';
+    }
     const oc = card.querySelector('[data-vl="openchg"]');
     if (oc) oc.className = Number(live.openChangePct) >= 0 ? 'up' : 'down';
   });
