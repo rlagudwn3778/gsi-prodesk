@@ -9263,8 +9263,14 @@ def _vip_naver_live_stats(codes):
             c = str(d.get("itemCode") or "")
             pct = _radar_num(d.get("fluctuationsRatioRaw"))
             op = _radar_num(d.get("openPriceRaw"))
+            cur_n = _radar_num(d.get("closePriceRaw"))
+            hi_n = _radar_num(d.get("highPriceRaw"))
+            lo_n = _radar_num(d.get("lowPriceRaw"))
             if c:
-                out[c] = {"dayChangePct": (round(float(pct), 2) if pct is not None else None), "openKrw": op}
+                out[c] = {
+                    "dayChangePct": (round(float(pct), 2) if pct is not None else None),
+                    "openKrw": op, "currentKrw": cur_n, "highKrw": hi_n, "lowKrw": lo_n,
+                }
     except Exception as e:
         app.logger.warning("vip naver live stats failed: %s", str(e)[:160])
     return out
@@ -9320,14 +9326,15 @@ def _vip_scorecard_fetch_kr(codes):
                     }
                 rt = _radar_num(meta.get("regularMarketTime"))
                 qdt = datetime.fromtimestamp(rt, KST) if rt else datetime.now(KST)
+                ns = live_stats.get(str(code)) or {}
                 out[str(code)] = {
-                    "currentKrw": cur,
-                    "dayHighKrw": _radar_num(meta.get("regularMarketDayHigh")),
-                    "dayLowKrw": _radar_num(meta.get("regularMarketDayLow")),
+                    "currentKrw": (ns.get("currentKrw") or cur),
+                    "dayHighKrw": (ns.get("highKrw") or _radar_num(meta.get("regularMarketDayHigh"))),
+                    "dayLowKrw": (ns.get("lowKrw") or _radar_num(meta.get("regularMarketDayLow"))),
                     "barsKrw": bars,
                     "quotedAtKst": qdt.strftime("%Y-%m-%d %H:%M:%S KST"),
-                    "dayChangePct": (live_stats.get(str(code)) or {}).get("dayChangePct"),
-                    "openKrw": (live_stats.get(str(code)) or {}).get("openKrw"),
+                    "dayChangePct": ns.get("dayChangePct"),
+                    "openKrw": ns.get("openKrw"),
                     "source": "Yahoo Finance",
                     "symbol": sym,
                 }
