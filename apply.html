@@ -436,6 +436,9 @@
   .kr-meta { font-size: 9.5px; color: #8b95a7; margin-top: 2px; line-height: 1.45; }
   .kr-pct { font-size: 14px; font-weight: 900; color: #f87171; letter-spacing: -0.02em; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .kr-pct small { display: block; font-size: 9px; font-weight: 700; color: #8b95a7; text-align: right; margin-top: 1px; }
+  .kr-pct.flat { color: #c7d0de; }
+  .kr-pct.locked { color: #9aa5b5; font-size: 11px; font-weight: 800; letter-spacing: 0; }
+  .kr-name.locked { color: #b9c2d0; }
   .kr-filter {
     margin-top: 6px;
     background: rgba(22,27,40,0.72);
@@ -464,7 +467,8 @@
   .kr-bar-name { width: 24px; font-size: 9px; font-weight: 800; color: #c7d0de; white-space: nowrap; }
   .kr-bar-track { flex: 1; height: 7px; border-radius: 99px; background: rgba(255,255,255,0.07); overflow: hidden; }
   .kr-bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, #f5d36c, #c7961e); }
-  .kr-bar-val { width: 34px; text-align: right; font-size: 9px; font-weight: 700; color: #e9d98f; white-space: nowrap; }
+  .kr-bar-fill.dim { opacity: 0.28; }
+  .kr-bar-val { min-width: 34px; flex: none; text-align: right; font-size: 9px; font-weight: 700; color: #e9d98f; white-space: nowrap; }
   .kr-note {
     margin-top: auto; padding-top: 9px;
     border-top: 1px dashed rgba(255,255,255,0.1);
@@ -801,7 +805,7 @@
     overflow: hidden;
   }
 
-  /* 2026-12-28: 접근성 '동작 줄이기(prefers-reduced-motion)' 환경(아이폰·인앱·일부 안드로이드 기본값)에서도
+  /* 접근성 '동작 줄이기(prefers-reduced-motion)' 환경(아이폰·인앱·일부 안드로이드 기본값)에서도
      실시간 티커 · 회원 반응 롤링 · LIVE 펄스 · 탭 진행바/자동 순환이 PC와 똑같이 계속 동작하도록
      애니메이션을 끄는 @media 블록을 제거했다. (모바일에서 멈춰 보이던 원인) */
 
@@ -1081,51 +1085,13 @@ body{padding-bottom:calc(36px + env(safe-area-inset-bottom));}
                 <div class="kr-head">
                   <div class="kr-kicker">국내주식 · 09:05</div>
                   <div class="kr-title">오늘의 저변동 안정형 TOP 3</div>
-                  <div class="kr-date">2026.12.28 (월) 09:05 기준</div>
+                  <div class="kr-date" data-date="__APPLY_DATE_ISO__">__APPLY_KR_DATE_LINE__</div>
                 </div>
-                <div class="kr-list">
-                  <div class="kr-row">
-                    <div class="kr-rank">1</div>
-                    <div class="kr-info">
-                      <div class="kr-name">셀트리온<span class="kr-code">068270</span></div>
-                      <div class="kr-meta">변동폭 6.67% · 대금 951억</div>
-                    </div>
-                    <div class="kr-pct">+5.42%<small>상승</small></div>
-                  </div>
-                  <div class="kr-row">
-                    <div class="kr-rank">2</div>
-                    <div class="kr-info">
-                      <div class="kr-name">삼성바이오로직스<span class="kr-code">207940</span></div>
-                      <div class="kr-meta">변동폭 5.01% · 대금 421억</div>
-                    </div>
-                    <div class="kr-pct">+3.58%<small>상승</small></div>
-                  </div>
-                  <div class="kr-row">
-                    <div class="kr-rank">3</div>
-                    <div class="kr-info">
-                      <div class="kr-name">한라캐스트<span class="kr-code">125490</span></div>
-                      <div class="kr-meta">변동폭 7.89% · 대금 733억</div>
-                    </div>
-                    <div class="kr-pct">+3.80%<small>상승</small></div>
-                  </div>
-                </div>
-                <div class="kr-filter">
-                  <div class="kr-filter-t">오늘 적용된 기준</div>
-                  <div class="kr-filter-chips">
-                    <span>등락률 +1~7%</span>
-                    <span>변동폭 8% 이하</span>
-                    <span>시가 갭 4% 이하</span>
-                  </div>
-                </div>
-                <div class="kr-bars">
-                  <div class="kr-bars-t">거래대금 비교</div>
-                  <div class="kr-bar-row"><span class="kr-bar-name">1위</span><div class="kr-bar-track"><div class="kr-bar-fill" style="width:100%"></div></div><span class="kr-bar-val">951억</span></div>
-                  <div class="kr-bar-row"><span class="kr-bar-name">2위</span><div class="kr-bar-track"><div class="kr-bar-fill" style="width:44%"></div></div><span class="kr-bar-val">421억</span></div>
-                  <div class="kr-bar-row"><span class="kr-bar-name">3위</span><div class="kr-bar-track"><div class="kr-bar-fill" style="width:77%"></div></div><span class="kr-bar-val">733억</span></div>
-                </div>
+                <!-- APPLY_KR_DYNAMIC_START -->
+                <!-- APPLY_KR_DYNAMIC_END -->
                 <div class="kr-note">
                   <div class="lock-bar"></div>
-                  화면 예시 · 2026.12.28 기준
+                  화면 예시 · __APPLY_DATE_DOT__ 기준
                 </div>
               </div>
             </div>
@@ -1165,7 +1131,7 @@ body{padding-bottom:calc(36px + env(safe-area-inset-bottom));}
               <span class="ph-btn ph-b1"></span><span class="ph-btn ph-b2"></span><span class="ph-btn ph-b3"></span><span class="ph-btn ph-pw"></span>
               <div class="screen lock-screen">
                 <div class="lock-clock">
-                  <div class="lock-date" id="lockDate">12월 28일 월요일</div>
+                  <div class="lock-date" id="lockDate">__APPLY_DATE_KO__</div>
                   <div class="lock-time" id="lockTime">13:05</div>
                 </div>
                 <div class="lock-notis">
@@ -1607,7 +1573,7 @@ function showErr(msg) {
   const prog = document.getElementById('tabProg');
   if (!tabs.length || !ind) return;
 
-  /* 2026-12-28: 모바일(아이폰·인앱 브라우저)에서도 5.5초 탭 자동 순환을 멈추지 않는다 */
+  /* 모바일(아이폰·인앱 브라우저)에서도 5.5초 탭 자동 순환을 멈추지 않는다 */
   const reduceMotion = false;
   const CYCLE_MS = 5500;
   let autoTimer = null;

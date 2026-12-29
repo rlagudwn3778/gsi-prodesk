@@ -614,19 +614,280 @@ def home():
     return _apply_revalidate_cache(resp, _etag_of_bytes(html.encode("utf-8")))
 
 
+# ===========================================================================
+# /apply · /apply-preview 공개용 날짜·예시 종목 자동 갱신 (2026-12-29)
+# - 서빙 시점에 KST 오늘 날짜와 '공개 1순위' 국내주식 1개만 동적 주입한다.
+# - 신청 건수·인원 문구(43,000+ 등)는 정적 HTML 그대로 — 절대 건드리지 않는다.
+# - VIP 전용 2번 잠금 카드(한화에어로스페이스·ETH 등)의 종목명·가격·코드는 절대 쓰지 않는다.
+#   우선순위: 오늘 고정 픽(radar_daily_picks) 국내주식 1위(고객 공개 순위)
+#           → VIP_OVERSEAS_TABS 국내주식 공개 1번 카드(KB금융) → 폴백 KB금융
+# - 2·3위 자리는 고객 Lv.1 화면과 동일하게 'VIP 공개 · ••••' 로만 표시한다.
+# ===========================================================================
+KST_WEEKDAY_KO = ("월", "화", "수", "목", "금", "토", "일")
+APPLY_PUBLIC_FALLBACK_STOCK = {"name": "KB금융", "code": "105560", "price": "143,500원", "change": "0.00%", "changeDir": "flat"}
+APPLY_HTML_CACHE = {}
+APPLY_KR_DYNAMIC_RE = re.compile(r"<!-- APPLY_KR_DYNAMIC_START -->.*?<!-- APPLY_KR_DYNAMIC_END -->", re.S)
+
+
+def _apply_pct_parts(change_pct=None, change_dir=None, change_text=None):
+    """등락률 표시값 → (큰 글씨, 작은 라벨, 방향 클래스)."""
+    val = None
+    try:
+        if change_pct is not None and str(change_pct).strip() != "":
+            val = float(change_pct)
+    except Exception:
+        val = None
+    if val is None and change_text:
+        m = re.search(r"[-−+]?\d+(?:\.\d+)?", str(change_text))
+        if m:
+            try:
+                val = float(m.group(0).replace("−", "-"))
+            except Exception:
+                val = None
+    if val is None:
+        d = str(change_dir or "").strip().lower()
+        if d == "up":
+            return "상승", "상승", "up"
+        if d == "down":
+            return "하락", "하락", "down"
+        if d == "flat":
+            return "0.00%", "보합", "flat"
+        return "-", "", "flat"
+    if val > 0:
+        return f"+{val:.2f}%", "상승", "up"
+    if val < 0:
+        return f"−{abs(val):.2f}%", "하락", "down"
+    return "0.00%", "보합", "flat"
+
+
+def _apply_parse_eok(text):
+    """'1조 1,403억' 같은 거래대금 표기 → 억 단위 숫자(비교용). 없으면 None."""
+    s = str(text or "").replace(",", "")
+    m_jo = re.search(r"(\d+(?:\.\d+)?)\s*조", s)
+    m_eok = re.search(r"(\d+(?:\.\d+)?)\s*억", s)
+    v = 0.0
+    if m_jo:
+        v += float(m_jo.group(1)) * 10000.0
+    if m_eok:
+        v += float(m_eok.group(1))
+    return v if v > 0 else None
+
+
+def _apply_public_meta(now=None):
+    """공개(비민감) 메타: KST 오늘 날짜 + 공개 1순위 국내주식 1개. 고객 개인정보·잠금 카드·랏수·영업 숫자 없음."""
+    now = now or datetime.now(KST)
+    if now.tzinfo is None:
+        now = now.replace(tzinfo=KST)
+    now = now.astimezone(KST)
+    dow = KST_WEEKDAY_KO[now.weekday()]
+    meta = {
+        "ok": True,
+        "date": now.strftime("%Y-%m-%d"),
+        "dateDot": now.strftime("%Y.%m.%d"),
+        "weekday": dow,
+        "dateKo": f"{now.month}월 {now.day}일 {dow}요일",
+        "krDateLine": f"{now.strftime('%Y.%m.%d')} ({dow}) 09:05 기준",
+        "source": "",
+        "stock": None,
+        "barsTitle": "",
+        "bars": [],
+    }
+    # 1) 오늘 고정 픽(radar_daily_picks) 국내주식 1위 — 고객 화면에도 이름이 공개되는 1순위만 사용
+    try:
+        conn = get_db()
+        try:
+            row = conn.execute(
+                "SELECT items_json FROM radar_daily_picks WHERE pick_date=? AND market='kr'",
+                (meta["date"],),
+            ).fetchone()
+        finally:
+            conn.close()
+        if row:
+            raw_items = json.loads(row["items_json"] or "[]") or []
+            items = [it for it in raw_items if isinstance(it, dict)]
+            top = next((it for it in items if int(it.get("rank") or 0) == 1), None)
+            if top and str(top.get("name") or "").strip():
+                bits = []
+                if str(top.get("valueText") or "").strip():
+                    bits.append("대금 " + str(top.get("valueText")).strip())
+                ref_txt = str(top.get("refPriceText") or "").strip()
+                if ref_txt:
+                    bits.append("기준가 " + ref_txt)
+                pct_text, pct_label, pct_dir = _apply_pct_parts(top.get("chgPct"))
+                meta["source"] = "radar_daily_picks"
+                meta["stock"] = {
+                    "rank": 1,
+                    "name": str(top.get("name")).strip(),
+                    "code": str(top.get("code") or "").strip(),
+                    "meta": " · ".join(bits) or "오늘의 공개 1순위",
+                    "figure": pct_text,
+                    "figureLabel": pct_label,
+                    "figureDir": pct_dir,
+                }
+                # 거래대금 비교 바(숫자만 · 2·3위 종목명은 내보내지 않음)
+                vals = []
+                for it in items[:3]:
+                    v = _apply_parse_eok(it.get("valueText"))
+                    if v:
+                        r = int(it.get("rank") or 0) or (len(vals) + 1)
+                        vals.append((r, str(it.get("valueText") or "").strip(), v))
+                if len(vals) >= 2:
+                    vmax = max(x[2] for x in vals)
+                    meta["barsTitle"] = "거래대금 비교"
+                    meta["bars"] = [
+                        {"rank": r, "val": t, "width": max(8, int(round(v / vmax * 100.0)))}
+                        for r, t, v in vals
+                    ]
+    except Exception:
+        pass
+    # 2) 오늘 고정 픽이 없으면 VIP_OVERSEAS_TABS 국내주식 '공개 1번 카드'만 사용(2번 잠금 카드는 읽지 않는다)
+    if not meta["stock"]:
+        pick = None
+        try:
+            kr_tab = next((t for t in VIP_OVERSEAS_TABS if t.get("key") == "kr"), None)
+            picks = (kr_tab or {}).get("picks") or []
+            pick = next((p for p in picks if int(p.get("rank") or 0) == 1), None)
+        except Exception:
+            pick = None
+        if pick and str(pick.get("name") or "").strip():
+            meta["source"] = "vip_public_card_1"
+            meta["stock"] = {
+                "rank": 1,
+                "name": str(pick.get("name") or "").strip(),
+                "code": str(pick.get("ticker") or "").strip(),
+                "meta": f"{pick.get('market') or '국내주식'} · 오늘의 공개 1순위",
+                "figure": str(pick.get("price") or "").replace("원", "").strip(),
+                "figureLabel": "원",
+                "figureDir": "flat",
+            }
+    # 3) 최종 폴백 — KB금융
+    if not meta["stock"]:
+        fb = APPLY_PUBLIC_FALLBACK_STOCK
+        meta["source"] = "fallback"
+        meta["stock"] = {
+            "rank": 1,
+            "name": fb["name"],
+            "code": fb["code"],
+            "meta": "KOSPI · 오늘의 공개 1순위",
+            "figure": fb["price"].replace("원", "").strip(),
+            "figureLabel": "원",
+            "figureDir": "flat",
+        }
+    if not meta["bars"]:
+        # 공개 1순위 1줄 + 2·3위 잠금(고객 Lv.1 화면과 동일) — 목업 빈칸을 공개 범위 안내로 채운다
+        meta["barsTitle"] = "공개 범위"
+        meta["bars"] = [
+            {"rank": 1, "val": "공개", "width": 100},
+            {"rank": 2, "val": "VIP", "width": 100, "dim": True},
+            {"rank": 3, "val": "VIP", "width": 100, "dim": True},
+        ]
+    return meta
+
+
+def _apply_kr_dynamic_html(meta):
+    """/apply 국내주식 목업 영역: 공개 1위 1줄 + 2·3위 잠금 표시(+거래대금 바)."""
+    stock = meta.get("stock") or {}
+    name = html_escape(str(stock.get("name") or ""))
+    code = html_escape(str(stock.get("code") or ""))
+    stock_meta = html_escape(str(stock.get("meta") or ""))
+    pct_dir = str(stock.get("figureDir") or "flat")
+    pct_cls = "kr-pct flat" if pct_dir == "flat" else "kr-pct"
+    pct_text = html_escape(str(stock.get("figure") or "-"))
+    pct_label = html_escape(str(stock.get("figureLabel") or ""))
+    rows = [
+        '                  <div class="kr-row">',
+        '                    <div class="kr-rank">1</div>',
+        '                    <div class="kr-info">',
+        f'                      <div class="kr-name">{name}<span class="kr-code">{code}</span></div>',
+        f'                      <div class="kr-meta">{stock_meta}</div>',
+        '                    </div>',
+        f'                    <div class="{pct_cls}">{pct_text}<small>{pct_label}</small></div>',
+        '                  </div>',
+    ]
+    for rank in (2, 3):
+        rows.extend([
+            '                  <div class="kr-row">',
+            f'                    <div class="kr-rank">{rank}</div>',
+            '                    <div class="kr-info">',
+            '                      <div class="kr-name locked">VIP 공개<span class="kr-code">••••</span></div>',
+            '                      <div class="kr-meta">VIP 회원 전용 종목</div>',
+            '                    </div>',
+            '                    <div class="kr-pct locked">VIP<small>전용</small></div>',
+            '                  </div>',
+        ])
+    out = [
+        '                <div class="kr-list">',
+        *rows,
+        '                </div>',
+        '                <div class="kr-filter">',
+        '                  <div class="kr-filter-t">오늘 적용된 기준</div>',
+        '                  <div class="kr-filter-chips">',
+        '                    <span>등락률 +1~7%</span>',
+        '                    <span>변동폭 8% 이하</span>',
+        '                    <span>시가 갭 4% 이하</span>',
+        '                  </div>',
+        '                </div>',
+    ]
+    bars = meta.get("bars") or []
+    if bars:
+        bars_title = html_escape(str(meta.get("barsTitle") or "거래대금 비교"))
+        out.append('                <div class="kr-bars">')
+        out.append(f'                  <div class="kr-bars-t">{bars_title}</div>')
+        for i, bar in enumerate(bars, 1):
+            r = int(bar.get("rank") or i)
+            w = int(bar.get("width") or 0)
+            val = html_escape(str(bar.get("val") or ""))
+            fill_cls = "kr-bar-fill dim" if bar.get("dim") else "kr-bar-fill"
+            out.append(
+                f'                  <div class="kr-bar-row"><span class="kr-bar-name">{r}위</span>'
+                f'<div class="kr-bar-track"><div class="{fill_cls}" style="width:{w}%"></div></div>'
+                f'<span class="kr-bar-val">{val}</span></div>'
+            )
+        out.append('                </div>')
+    return "\n".join(out)
+
+
+def _apply_render_html(filename, meta=None):
+    """/apply·/apply-preview 정적 HTML 에 KST 오늘 날짜·공개 종목 1개를 서빙 시점에 주입한다."""
+    path = os.path.join(BASE_DIR, filename)
+    mtime = os.path.getmtime(path)
+    cached = APPLY_HTML_CACHE.get(filename)
+    if not cached or cached["mtime"] != mtime:
+        with open(path, "r", encoding="utf-8") as f:
+            cached = {"mtime": mtime, "raw": f.read()}
+        APPLY_HTML_CACHE[filename] = cached
+    html = cached["raw"]
+    meta = meta or _apply_public_meta()
+    html = html.replace("__APPLY_DATE_ISO__", meta["date"])
+    html = html.replace("__APPLY_DATE_DOT__", meta["dateDot"])
+    html = html.replace("__APPLY_DATE_KO__", html_escape(meta["dateKo"]))
+    html = html.replace("__APPLY_KR_DATE_LINE__", html_escape(meta["krDateLine"]))
+    html = APPLY_KR_DYNAMIC_RE.sub(lambda _m: _apply_kr_dynamic_html(meta), html, count=1)
+    return html
+
+
+@app.get("/api/public/apply-ticker-meta")
+def api_public_apply_ticker_meta():
+    """공개용 경량 메타(비민감): KST 오늘 날짜 + 공개 1순위 국내주식 1개. 고객 정보·잠금 카드·랏수 없음."""
+    resp = jsonify(_apply_public_meta())
+    resp.headers["Cache-Control"] = "public, max-age=60"
+    return resp
+
+
 @app.get("/apply")
 def apply_page():
-    resp = send_from_directory(".", "apply.html", conditional=False)
+    html = _apply_render_html("apply.html")
+    resp = app.response_class(html, mimetype="text/html")
     resp.headers.pop("ETag", None)
-    return _apply_revalidate_cache(resp, _file_etag(APPLY_HTML_PATH))
+    return _apply_revalidate_cache(resp, _etag_of_bytes(html.encode("utf-8")))
 
 
 # 시안 전용 미리보기(/apply-preview): 직원 공유용. 기존 /apply·/api/apply 와 완전히 분리(DB 쓰기 없음).
 @app.get("/apply-preview")
 def apply_preview_page():
-    resp = send_from_directory(".", "apply_preview.html", mimetype="text/html", conditional=False)
-    resp.headers["Cache-Control"] = "no-cache"
-    return resp
+    html = _apply_render_html("apply_preview.html")
+    resp = app.response_class(html, mimetype="text/html")
+    return _apply_revalidate_cache(resp, _etag_of_bytes(html.encode("utf-8")))
 
 
 @app.get("/apply-preview/prodesk_chart_mobile.png")
