@@ -618,9 +618,9 @@ def home():
 # /apply · /apply-preview 공개용 날짜·예시 종목 자동 갱신 (2026-12-29)
 # - 서빙 시점에 KST 오늘 날짜와 '공개 1순위' 국내주식 1개만 동적 주입한다.
 # - 신청 건수·인원 문구(43,000+ 등)는 정적 HTML 그대로 — 절대 건드리지 않는다.
-# - VIP 전용 2번 잠금 카드(한화에어로스페이스·ETH 등)의 종목명·가격·코드는 절대 쓰지 않는다.
+# - VIP 전용 2번 잠금 카드(한화시스템·메타다오 등)의 종목명·가격·코드는 절대 쓰지 않는다.
 #   우선순위: 오늘 고정 픽(radar_daily_picks) 국내주식 1위(고객 공개 순위)
-#           → VIP_OVERSEAS_TABS 국내주식 공개 1번 카드(KB금융) → 폴백 KB금융
+#           → VIP_OVERSEAS_TABS 국내주식 공개 1번 카드(오늘 2026-12-29 삼성SDI) → 폴백 KB금융
 # - 2·3위 자리는 고객 Lv.1 화면과 동일하게 'VIP 공개 · ••••' 로만 표시한다.
 # ===========================================================================
 KST_WEEKDAY_KO = ("월", "화", "수", "목", "금", "토", "일")
@@ -1396,8 +1396,9 @@ def static_events_file(filename):
 # - 1번 카드(kb·btc)는 전 회원 공개 → 서명 없이 조회 가능
 # - 2번 카드(hanwha·eth)는 VIP 전용 → VIP·마스터·직원 API 응답에만 하루짜리 서명(?k=) URL 을 내려주고,
 #   서명 없는 직접 URL 추측 요청은 404 로 차단한다
-VIP_CARD_PUBLIC_FILES = ("vip_card_kb.webp", "vip_card_btc.webp")
-VIP_CARD_GATED_FILES = ("vip_card_hanwha.webp", "vip_card_eth.webp")
+# 2026-12-29 쿠바 이슈 반영 4장으로 교체 — 공개 1번(삼성SDI·돌핀) / VIP 2번(한화시스템·메타다오)
+VIP_CARD_PUBLIC_FILES = ("vip_card_samsungsdi.webp", "vip_card_dolphin.webp")
+VIP_CARD_GATED_FILES = ("vip_card_hanwhasystems.webp", "vip_card_metadao.webp")
 
 
 def _vip_card_signature(filename, day=None):
@@ -4712,6 +4713,7 @@ def _radar_live_quotes(kind, codes):
                     "high": hi if (hi and hi > 0) else None,
                     "low": lo if (lo and lo > 0) else None,
                     "value": _radar_num(t.get("acc_trade_price_24h")),
+                    "open": _radar_num(t.get("opening_price")),
                 }
         else:
             r = requests.get(
@@ -4737,6 +4739,7 @@ def _radar_live_quotes(kind, codes):
                     "high": hi if (hi and hi > 0) else None,
                     "low": lo if (lo and lo > 0) else None,
                     "value": _radar_num(d.get("accumulatedTradingValueRaw")),
+                    "open": _radar_num(d.get("openPriceRaw")),
                 }
     except Exception as e:
         app.logger.warning("radar live quote fetch %s failed: %s", kind, str(e)[:200])
@@ -8580,105 +8583,169 @@ VIP_CARDS_TITLE = "컬쳐캐피탈 VIP 분석카드"
 # - 코인 가격은 달러와 원화(1,332.8원/달러 기준)를 병기한다
 # ===========================================================================
 VIP_OVERSEAS_FX_KRW = 1332.8
-VIP_OVERSEAS_AS_OF = "2026-12-28"
+VIP_OVERSEAS_AS_OF = "2026-12-29"
 VIP_OVERSEAS_TABS = [
     {
         "key": "kr",
         "label": "🇰🇷 국내주식 (해외 시각)",
         "picks": [
             {
-                "key": "kb",
+                "key": "samsungsdi",
                 "rank": 1,
-                "name": "KB금융",
-                "ticker": "105560",
+                "name": "삼성SDI",
+                "ticker": "006400",
                 "market": "KOSPI · 국내주식",
-                "price": "143,500원",
+                "badgeText": "컬쳐캐피탈 × GSI · VIP 분석카드 · 2026.12.29 · 국내주식 ① 공개",
+                "price": "452,000원",
                 "priceKrw": "",
-                "change": "0.00%",
-                "changeDir": "flat",
-                "asOf": "2026-12-28 KRX 정규장 종가",
-                "tagline": "해외에선 일본 대형 은행보다 40% 싸다고 봐요",
-                "image": "/static_vip_cards/vip_card_kb.webp",
-                "imageAlt": "컬쳐캐피탈 VIP 분석카드 · KB금융",
-                "intent": "국내에선 '이자장사·규제' 은행으로 보지만, 해외는 ROE 10%대에 PBR 0.83배인 KB금융을 PBR 1.4~1.5배인 일본 메가뱅크보다 싸다고 본다. 미국 ADR 13F 395개 기관·EWY 5위로 해외 자금이 먼저 움직이고 있다.",
+                "change": "+7.49%",
+                "changeDir": "up",
+                "asOf": "2026-12-29 11:13 기준",
+                "tagline": "쿠바 공습이 건드린 니켈·코발트 — 2차전지 대표주 반등",
+                "image": "/static_vip_cards/vip_card_samsungsdi.webp",
+                "imageAlt": "컬쳐캐피탈 VIP 분석카드 · 삼성SDI",
+                "reason": "미국 쿠바 공습으로 니켈·코발트 공급 차질 우려 — 2차전지 대표주 반등",
+                "intent": "미국 쿠바 공습(12/28 현지)으로 니켈·코발트 공급 차질 우려가 커지며 2차전지가 오늘 장을 주도했다. 12/21 470,000원에서 12/28 420,500원까지 -10.5% 밀린 뒤 저가 매수가 유입돼, 순환매 수혜가 가장 또렷한 자리다.",
+                "why": [
+                    "미국 쿠바 공습(12/28 현지)으로 **니켈·코발트 공급 차질** 우려 — 쿠바는 세계 5위 코발트 생산국(USGS), 2차전지가 오늘 장을 주도(엘앤에프 +5.68%·에코프로비엠 +3.00%)",
+                    "12/21 470,000원에서 12/28 420,500원까지 **-10.5%** 밀린 뒤 저가 매수 유입 — 오늘 620종목 배당락일에도 코스피 +1.16% 반등",
+                ],
+                "tiles": [
+                    {"label": "해외 29명 컨센서스", "value": "732,241원", "sub": "매수 24 · 보유 4 · 매도 1"},
+                    {"label": "외국계 IB 목표가", "value": "노무라 790,000원", "sub": "맥쿼리 75만 · 모건스탠리 66만"},
+                    {"label": "쿠바 광물 해외 반응", "value": "셰릿 장외 +57%", "sub": "모아광산 '25년 코발트 2,728t"},
+                ],
+                "footnote": "국내 21곳 컨센서스 761,762원(의견 3.95) · DB증권 70만원(12/23 하향) · 출처: Investing.com·USGS·로이터 / 해외 ETF·실적일 미확인",
                 "evidence": [
-                    {"label": "동종업계", "text": "KB PBR 0.83배·forward PE 7.82배·ROE 10.38% vs 일본 MUFG 1.50배·11.08배·9.55%, SMFG 1.41배·10.79배·8.11%. ROE가 더 높은데 몸값은 40% 이상 싸다.", "source": "12/28 S&P Global·stockanalysis"},
-                    {"label": "Simply Wall St", "text": "적정가 216,142원(33.6% 저평가), 자체 DCF 299,074원, PE 8.1배 vs 아시아 은행 9.4배. 단, 국내 은행 평균(7.2배)보다는 비싸다고 봄.", "source": "12/28 업데이트"},
-                    {"label": "해외 IB·ETF·13F", "text": "UBS Buy 220,000원(10/21 신규)·JPMorgan 220,000원(7/9)·CLSA 200,000원(10/14)·Macquarie 223,000원(7/6). EWY 5위·비중 2.15%(12/24). 미국 ADR 13F Q3 395개 기관 31.7억 달러(직전 분기 24.4억 달러).", "source": "Investing.com·iShares·SEC 13F"},
+                    {"label": "해외 컨센서스", "text": "Investing.com 29명 컨센서스 평균 732,241원(매수 24·보유 4·매도 1, +62% 여력). 국내 21곳 컨센서스 761,762원(투자의견 3.95).", "source": "Investing.com·FnGuide (12/29)"},
+                    {"label": "외국계 IB 목표가", "text": "Nomura 790,000원(10/14)·Macquarie 750,000원(10/30)·Jefferies 740,000원(8/31)·Morgan Stanley 660,000원(8/24). DB증권은 840,000원에서 700,000원으로 하향(12/23).", "source": "Investing.com·뉴스핌 (12/23)"},
+                    {"label": "쿠바 광물 해외 반응", "text": "셰릿 인터내셔널(캐나다)은 쿠바 모아 광산 50대50 합작사로 2025년 니켈 25,240t·코발트 2,728t 생산. 공습 후 미국 장외에서 +57% 급등(정규 거래소 종가 아님).", "source": "글로벌이코노믹·USGS (12/29)"},
                 ],
                 "ruler": {
-                    "min": 126000, "max": 158500, "current": 143500, "currentLabel": "143,500원",
+                    "min": 390000, "max": 500000, "current": 452000, "currentLabel": "452,000원",
                     "zones": [
-                        {"kind": "break", "from": 128100, "to": 134000},
-                        {"kind": "support", "from": 140000, "to": 142600},
-                        {"kind": "resist", "from": 146000, "to": 151000},
-                        {"kind": "above", "from": 155800, "to": 157500},
+                        {"kind": "break", "from": 400000, "to": 414000},
+                        {"kind": "support", "from": 418000, "to": 422000},
+                        {"kind": "resist", "from": 455000, "to": 461000},
+                        {"kind": "above", "from": 465000, "to": 470000},
                     ],
                 },
                 "support": {
-                    "value": "140,000~142,600원",
-                    "note": "12/21~23 지지대·12/28 장중 저점",
-                    "break": "무너지면 128,100~134,000원 (12/15 종가 134,000원·12/16 장중 저점 128,100원)",
+                    "value": "420,000~421,000원",
+                    "note": "전일 종가 420,500 · 오늘 저가",
+                    "break": "무너지면 414,000원 (12/28 저가)",
                 },
                 "resist": {
-                    "value": "146,000~151,000원",
-                    "note": "12/28 장중 고점·12/11 고점·50일선 149,974원이 겹치는 벽",
-                    "break": "넘으면 155,800~157,500원 (12/8~9 고점 155,800~157,500원)",
+                    "value": "455,000~461,000원",
+                    "note": "10일선 455,500 · 20일선 461,000",
+                    "break": "넘으면 465,000~470,000원 (12/22 갭: 시가 468,500·고가 469,000)",
                 },
-                "risks": [
-                    "11/11 실적 정정 — 공정위 국고채 입찰 담합 과징금 3,322억으로 KB증권 3분기 적자 전환, 그룹 3분기 순익 7.8% 감소(9개월 성장률 13.1%에서 10.2%로).",
-                    "NIM 1.92%로 축소 — 비이자이익 변동성·펀딩 압력이 약세 논거.",
-                    "Simply Wall St 반대 시선 — 국내 은행 피어 평균 PE 7.2배 대비 KB 8.1배로 비싸다, 예상 성장률 5.3%/년.",
-                    "2월 초 4분기 실적 확인 필요 (정확한 날짜는 미확정).",
+                "points": [
+                    "이미 +7% 오른 자리 — 420,000원대 눌림에서 반응을 확인하기 전에는 따라 들어가지 마세요",
+                    "패스 조건: 414,000원(12/28 저가) 이탈이면 오늘 상승분 무효 — 오늘은 건너뛰기",
+                    "DB증권: 4분기 영업익 1,210억(컨센 2,080억 하회 전망) — 실적 발표 전 비중 확대는 신중",
+                    "이런 변동성 장에선 오르내림 다 보는 해외선물(나스닥·오일·골드) 양방향 관점도 같이 체크하세요",
                 ],
-                "sourceNote": "출처: Investing.com·stockanalysis(S&P Global)·Simply Wall St·iShares EWY·SEC 13F (12/28 기준)",
+                "risks": [
+                    "쿠바 공습은 단기 수급 재료 — 확전·장기화 여부에 따라 2차전지 수혜가 하루 만에 꺾일 수 있다.",
+                    "DB증권 4분기 전망: 매출 4.47조·영업익 1,210억 vs 컨센서스 2,080억(하회). EV 부문 적자 전환 우려, ESS 신규수주 120GWh는 긍정 요인.",
+                    "12/28 종가 420,500원, 12/21 470,000원 대비 -10.5% 조정 직후 반등 — 추세 전환 확인 전까지 변동성 주의.",
+                    "4분기 실적 발표일 미확인 · 해외 ETF·13F 수급 미확인.",
+                ],
+                "sourceNote": "출처: Investing.com·FnGuide·뉴스핌·글로벌이코노믹·USGS·네이버 금융 (12/29 11:13 기준) / 해외 ETF·실적일 미확인",
+                "warn": "※ 주의: 쿠바 공습은 단기 수급 재료 · DB증권 \"4Q 영업익 1,210억 vs 컨센 2,080억\" · 투자 참고 자료(수익 보장 아님)",
+                "levels": {
+                    "baseNote": "전일 종가 420,500원 대비 +7.49%",
+                    "supportNote": "전일 종가 420,500 · 오늘 저가",
+                    "resistNote": "10일선 455,500 · 20일선 461,000",
+                    "stamp": "12/29 11:13",
+                    "prevClose": "420,500원",
+                },
+                "live": {
+                    "quoteCode": "006400",
+                    "base": 452000, "supportLow": 420000, "supportHigh": 421000,
+                    "resistLow": 455000, "resistHigh": 461000, "aboveHigh": 470000, "breakLow": 414000,
+                    "source": "네이버 금융",
+                },
             },
             {
-                "key": "hanwha",
+                "key": "hanwhasystems",
                 "rank": 2,
-                "name": "한화에어로스페이스",
-                "ticker": "012450",
+                "name": "한화시스템",
+                "ticker": "272210",
                 "market": "KOSPI · 국내주식",
-                "price": "735,000원",
+                "badgeText": "컬쳐캐피탈 × GSI · VIP 분석카드 · 2026.12.29 · 국내주식 ② VIP",
+                "price": "76,800원",
                 "priceKrw": "",
-                "change": "−0.27%",
-                "changeDir": "down",
-                "asOf": "2026-12-28 KRX 정규장 종가",
-                "tagline": "글로벌 방산 4곳 중 미래 이익 대비 가장 싼 가격",
-                "image": "/static_vip_cards/vip_card_hanwha.webp",
-                "imageAlt": "컬쳐캐피탈 VIP 분석카드 · 한화에어로스페이스",
-                "intent": "3분기 영업익 46% 급감으로 국내에선 외면받았지만, 해외 IB(JP모건·노무라·맥쿼리)는 목표가를 내리면서도 전원 Buy다. 글로벌 방산 4곳 중 forward PE가 가장 낮다(15.3배 vs 19~27배).",
+                "change": "+9.56%",
+                "changeDir": "up",
+                "asOf": "2026-12-29 11:13 기준",
+                "tagline": "쿠바 공습 + 국방 AI 계약 — 오늘 방산에서 가장 센 종목",
+                "image": "/static_vip_cards/vip_card_hanwhasystems.webp",
+                "imageAlt": "컬쳐캐피탈 VIP 분석카드 · 한화시스템",
+                "reason": "쿠바 공습 방산 심리 + LLM 자율전투체계 AI 국책과제(233억) 수주 — 어제 한화에어로 대신 그룹 내 최강",
+                "intent": "미국 쿠바 공습으로 방산 심리가 재점화된 가운데, 국방기술진흥연구소 LLM 기반 자율전투체계 AI 에이전트 과제(총사업비 약 233억)까지 수주했다. 어제 한화에어로(+2.72%) 대신 오늘 그룹 내 상승폭 1위(+9.56%)다.",
+                "why": [
+                    "미국 쿠바 공습(12/28 현지)으로 방산 심리 재점화 — 하나증권이 오늘 '방산' 테마로 한화시스템을 지목",
+                    "국방기술진흥연구소 **LLM 자율전투체계 AI** 과제 수주(총사업비 233억·KAIST·한화에어로)까지 겹쳐 +9.56% — 어제 한화에어로(+2.72%) 대신 오늘 그룹 내 최강",
+                ],
+                "tiles": [
+                    {"label": "미국 방산주 (12/28 장 초반)", "value": "노스럽 +1.1%", "sub": "록히드 +0.9% · RTX +0.6%"},
+                    {"label": "해외 14명 애널리스트", "value": "평균 92,154원", "sub": "매수 12 · 보유 1 · 매도 1"},
+                    {"label": "외국계 엇갈림", "value": "노무라 매도 57,000", "sub": "맥쿼리 매수 91,000 (10/13)"},
+                ],
+                "footnote": "국내 16곳 컨센서스 95,600원(의견 3.88) · 기관 7일 연속 순매수(누적 38.9만주) · 쿠바발 신규 수주 미확인 · 출처: Investing.com·FnGuide·뉴스핌",
                 "evidence": [
-                    {"label": "글로벌 IB", "text": "JPMorgan Buy 1,100,000원(직전 1,300,000)·Nomura Buy 1,100,000원(직전 1,450,000)·Macquarie Buy 1,200,000원(직전 1,700,000) — 목표가를 내리면서도 전원 Buy. 22개사 컨센서스 평균 1,231,429원(+67.5%), 최저 900,000·최고 1,790,000원.", "source": "10/30~11/2 Investing.com·S&P Global"},
-                    {"label": "동종업계", "text": "forward PE 15.29배·PBR 3.40배·ROE 14.99% vs 라인메탈 19.15배·록히드마틴 19.51배·레오나르도 21.88배·RTX 27.22배. 글로벌 방산 4곳 평균보다 약 30% 낮다.", "source": "12/28 S&P Global·stockanalysis"},
-                    {"label": "Simply Wall St·펀드", "text": "자체 DCF 636,890원은 현재가 아래('고평가' 시각), 21개사 컨센서스 적정가는 1,240,952원(40.6% 위)으로 갈린다. EWY 16위·1.14%(12/24). 미국 공모펀드 241곳·50억 달러 보유(2026 Q2).", "source": "12/24 Simply Wall St·iShares·N-PORT"},
+                    {"label": "미국 방산 반응", "text": "12/28 장 초반 미국 방산주는 Northrop +1.1%·Lockheed Martin +0.9%·RTX +0.6%·AeroVironment +1.6%·Boeing -0.5%. Motley Fool은 \"단일 공습은 국방예산·수주와 무관\"이라며 헤드라인 추격 경계.", "source": "MarketWatch·IBD·GuruFocus·Motley Fool (12/28)"},
+                    {"label": "해외 애널리스트", "text": "Investing.com 14명 애널리스트 평균 92,154원(매수 12·보유 1·매도 1), Nomura/Instinet 매도 57,000원(10/28)·Macquarie 매수 91,000원(10/13). 국내 16곳 컨센서스 95,600원(의견 3.88).", "source": "Investing.com·FnGuide·뉴스핌"},
+                    {"label": "수급·반대 시선", "text": "기관 7일 연속 순매수(누적 38.90만주), 최근 5거래일 외국인 +109,417주·기관 +322,984주. 신한투자증권 \"쿠바 사안 직접 실적 영향 제한적\", 한화투자증권 \"2027~28년 실적 추정치 영향 제한적\".", "source": "뉴스핌 로보뉴스·etfselect·비즈니스포스트 (12/29)"},
                 ],
                 "ruler": {
-                    "min": 600000, "max": 825000, "current": 735000, "currentLabel": "735,000원",
+                    "min": 66000, "max": 84000, "current": 76800, "currentLabel": "76,800원",
                     "zones": [
-                        {"kind": "break", "from": 622000, "to": 630000},
-                        {"kind": "support", "from": 698000, "to": 702000},
-                        {"kind": "resist", "from": 750000, "to": 765000},
-                        {"kind": "above", "from": 785000, "to": 812000},
+                        {"kind": "break", "from": 68800, "to": 69500},
+                        {"kind": "support", "from": 70100, "to": 72400},
+                        {"kind": "resist", "from": 79500, "to": 80400},
+                        {"kind": "above", "from": 82900, "to": 83200},
                     ],
                 },
                 "support": {
-                    "value": "700,000원 부근",
-                    "note": "12/22 장중 저점·12/21 종가 699,000원·50일선 699,820원",
-                    "break": "무너지면 622,000~630,000원 (12/17 장중 저점 629,000원·12/18 장중 저점 622,000원)",
+                    "value": "70,100~72,400원",
+                    "note": "전일 종가 70,100 · 5일선 72,400",
+                    "break": "무너지면 68,800원 (12/28 저가)",
                 },
                 "resist": {
-                    "value": "750,000~765,000원",
-                    "note": "12/23 고점 765,000원·12/24 고점 762,000원·12/28 고점 749,000원",
-                    "break": "넘으면 785,000~812,000원 (10월 매물대 10/26 고점 785,000·10/28 고점 799,000·10/23 고점 812,000)",
+                    "value": "79,500~80,400원",
+                    "note": "10/1 · 10/12 고점",
+                    "break": "넘으면 82,900~83,200원 (10/14·10/16 고점, 3개월 고점 89,600원)",
                 },
-                "risks": [
-                    "4분기 폴란드 K9·천무 납품 몰림이 관건 — 3분기엔 납품 지연으로 영업익이 46% 줄었다. 4분기 실적은 2월 예정.",
-                    "수주 공백 — 폴란드 K9 3차, UAE L-SAM, 사우디 NG, 미국 궤도형 자주포 계약 발표는 아직 미확인.",
-                    "반대 시선 — Simply Wall St 자체 DCF 636,890원은 현재가 아래, 이익률 11%에서 5%로 하락, 영업현금흐름으로 부채 상환 부담.",
-                    "업황 — 라인메탈 52주 −46.7% 등 글로벌 방산 조정 진행 중. 낮은 forward PE가 업황 할인일 가능성도 함께 봐야 한다.",
+                "points": [
+                    "+8%대 급등분을 따라 들어가기보다 72,000~74,000원 눌림에서 지지 확인 후 반응 보기",
+                    "패스 조건: 70,100원(전일 종가) 종가 이탈이면 쿠바 테마 프리미엄 소멸 — 패스",
+                    "미국 방산은 장 초반 +1%대 그침 · 신한·한화투자 '직접 실적 영향 제한적' — 확전 뉴스 없으면 열기 식을 수 있음",
+                    "이런 변동성 장에선 오르내림 다 보는 해외선물(나스닥·오일·골드) 양방향 관점도 같이 체크하세요",
                 ],
-                "sourceNote": "출처: Investing.com·S&P Global via stockanalysis·Simply Wall St·iShares EWY·미국 N-PORT (12/28 기준)",
+                "risks": [
+                    "쿠바 공습은 심리 재료 — 신한투자증권·한화투자증권 모두 \"국내 방산 직접 실적 영향 제한적\"으로 봤다.",
+                    "미국 방산주는 12/28 장 초반 +1%대에 그침. 확전 뉴스가 없으면 테마 열기가 빠르게 식을 수 있다.",
+                    "목표가 엇갈림: 노무라 매도 57,000원(10/28) vs 맥쿼리 매수 91,000원(10/13), 현대차 72,000원(12/15)은 현재가 아래.",
+                    "쿠바발 신규 수주 미확인 · 4분기 실적일 미확인.",
+                ],
+                "sourceNote": "출처: Investing.com·FnGuide·뉴스핌·비즈니스포스트·etfselect·MarketWatch (12/29 11:13 기준) / 쿠바발 신규 수주 미확인",
+                "warn": "※ 주의: 쿠바 공습은 심리 재료 · 신한·한화투자증권 \"국내 방산 직접 실적 영향 제한적\" · 투자 참고 자료(수익 보장 아님)",
+                "levels": {
+                    "baseNote": "전일 종가 70,100원 대비 +9.56%",
+                    "supportNote": "전일 종가 70,100 · 5일선 72,400",
+                    "resistNote": "10/1 · 10/12 고점",
+                    "stamp": "12/29 11:13",
+                    "prevClose": "70,100원",
+                },
+                "live": {
+                    "quoteCode": "272210",
+                    "base": 76800, "supportLow": 70100, "supportHigh": 72400,
+                    "resistLow": 79500, "resistHigh": 80400, "aboveHigh": 83200, "breakLow": 68800,
+                    "source": "네이버 금융",
+                },
             },
         ],
     },
@@ -8687,103 +8754,166 @@ VIP_OVERSEAS_TABS = [
         "label": "🪙 코인 (고래·ETF)",
         "picks": [
             {
-                "key": "btc",
+                "key": "dolphin",
                 "rank": 1,
-                "name": "비트코인",
-                "ticker": "BTC",
-                "market": "코인 · 고래·ETF",
-                "price": "$47,745",
-                "priceKrw": "약 6,363만원",
-                "change": "24h −3.4% · 7d +5.7%",
-                "changeDir": "down",
-                "asOf": "2026-12-28 16:20 KST 스냅샷 (1,332.8원/달러)",
-                "tagline": "가격은 눌렸는데 고래 지갑·ETF 자금이 돌아섰어요",
-                "image": "/static_vip_cards/vip_card_btc.webp",
-                "imageAlt": "컬쳐캐피탈 VIP 분석카드 · 비트코인",
-                "intent": "가격은 $50,000 벽에서 나흘 연속 밀렸지만, 그 사이 큰 지갑들은 12/17 이후 8만 BTC 넘게 더 담았고 거래소에서는 12월 최대 규모로 코인이 빠졌다. ETF도 12/24 하루 +$281.7M으로 12/8 이후 최대 유입. 가격이 아니라 수급이 먼저 돌아서는 자리다.",
+                "name": "돌핀",
+                "ticker": "POD",
+                "market": "업비트 · 코인",
+                "badgeText": "컬쳐캐피탈 × GSI · VIP 분석카드 · 2026.12.29 · 코인 ① 공개",
+                "price": "564원",
+                "priceKrw": "",
+                "change": "+16.77%",
+                "changeDir": "up",
+                "asOf": "2026-12-29 11:13 기준",
+                "tagline": "오늘 업비트 상승률 1위 — 08:30 코인 레이더가 먼저 잡은 종목",
+                "image": "/static_vip_cards/vip_card_dolphin.webp",
+                "imageAlt": "컬쳐캐피탈 VIP 분석카드 · 돌핀 (POD)",
+                "reason": "오늘 업비트 상승률 1위(+16.77%)·거래대금 11위(225억, 전일 대비 9.3배) — 08:30 코인 레이더 1위로 먼저 포착",
+                "intent": "비트코인은 쿠바 공습에도 6,550만원대 약보합(24h -0.84%)인데, 12/28 업비트 308종목 중 84%가 하락한 날 거래대금은 알트로 쏠렸다. 돌핀은 오늘 업비트 상승률 1위(+16.77%)·거래대금 11위(225억)로 08:30 코인 레이더 1위에 먼저 포착된 AI 분산 추론 토큰이다.",
+                "why": [
+                    "비트코인은 쿠바 공습에도 6,550만원대 약보합(24h -0.84%) — 12/28 업비트 308종목 중 **84%가 하락**한 날, 거래대금은 알트로 쏠렸다",
+                    "돌핀은 오늘 업비트 상승률 1위(+16.77%)·거래대금 11위(225억·전일 대비 9.3배) — 유휴 GPU로 AI 분산 추론을 돌리는 토큰. 08:30 코인 레이더 1위로 먼저 포착",
+                ],
+                "tiles": [
+                    {"label": "거래소 쏠림", "value": "업비트 85%", "sub": "바이낸스 미상장 · 빗썸 14.9%"},
+                    {"label": "유통 구조", "value": "유통 9.3%", "sub": "4,668만 / 최대 5억 개"},
+                    {"label": "52주 가격 위치", "value": "고점 -56%", "sub": "고점 1,287원(10/4) · 저점 349원(12/4)"},
+                ],
+                "footnote": "해외 IB·ETF 커버리지 없음(미확인) · 글로벌 시총 1,350만 달러(코인대장) · 출처: 업비트·CoinGecko·코인대장",
                 "evidence": [
-                    {"label": "고래 매집", "text": "10~10,000 BTC 지갑이 12/17 이후 80,000 BTC+ 추가 매집. 누적 매집 주소는 30일간 약 85,000 BTC 유입 — 2022년 12월 이후 최대.", "source": "12/24 Santiment via BeInCrypto·Coinfolytics"},
-                    {"label": "거래소 순유출", "text": "12/9~15 순유출 46,601 BTC(약 $2.1B)로 12개월 최대 주간, 12/17 하루 순유출 57,973 BTC. 단, CoinGlass 기준 12/23 월간 누적은 아직 +5,047 BTC 순유입.", "source": "CryptoQuant·CoinGlass"},
-                    {"label": "현물 ETF", "text": "12/24 +$281.7M(12/8 이후 최대, FBTC +$140.8M·IBIT +$135.7M). 그러나 12월 누적은 −$1,699.0M(18거래일 중 7일만 유입), 11월 −$6,203.6M.", "source": "Farside·SoSoValue"},
+                    {"label": "거래소 쏠림", "text": "업비트 85.1%·빗썸 14.9%, 바이낸스 미상장. 글로벌 시총 1,350만 달러(CoinGecko 기준) 소형 알트로 업비트 거래 의존이 높다.", "source": "코인대장·CoinGecko (12/29)"},
+                    {"label": "유통 구조", "text": "유통 4,668만 개 / 최대 5억 개(9.3%) — 나머지 물량 언락 주의. 52주 고점 1,287원(10/4) 대비 -56%, 저점 349원(12/4) 대비 +62%.", "source": "업비트·코인대장 (12/29)"},
+                    {"label": "거래대금 급증", "text": "전일 대비 거래량 +832%(9.32배), 24h 거래대금 225억(11위). 08:30 Pro-Desk 코인 레이더 1위(돌핀 476원 +13.60%)로 먼저 포착.", "source": "업비트·bitcoinsise (12/29)"},
                 ],
                 "ruler": {
-                    "min": 43000, "max": 54000, "current": 47745, "currentLabel": "$47,745 (약 6,363만원)",
+                    "min": 380, "max": 670, "current": 564, "currentLabel": "564원",
                     "zones": [
-                        {"kind": "break", "from": 44000, "to": 45000},
-                        {"kind": "support", "from": 45500, "to": 47200},
-                        {"kind": "resist", "from": 50000, "to": 50662},
-                        {"kind": "above", "from": 51118, "to": 52762},
+                        {"kind": "break", "from": 411, "to": 417},
+                        {"kind": "support", "from": 480, "to": 483},
+                        {"kind": "resist", "from": 600, "to": 607},
+                        {"kind": "above", "from": 640, "to": 658},
                     ],
                 },
                 "support": {
-                    "value": "$46,443 (약 6,190만원)",
-                    "note": "일간 다음 지지 · 지지 ① $48,287~49,370(4H 관심 구간)은 오늘 아래로 이탈",
-                    "break": "무너지면 $44,468 (약 5,927만원) — 12/22 주간 저점, 이탈 시 하락 추세 복귀",
+                    "value": "480~483원",
+                    "note": "오늘 저가 480 · 시가 483",
+                    "break": "무너지면 411~417원 (12/27~28 저가)",
                 },
                 "resist": {
-                    "value": "$50,000~50,662 (약 6,664~6,752만원)",
-                    "note": "12/25~27 나흘 연속 일봉 종가 실패 ($49,874·$49,306·$49,247)",
-                    "break": "넘으면 $51,118~52,762 (약 6,813~7,032만원) — 4H 공급 구간, $51,100은 12/9 고점",
+                    "value": "600~607원",
+                    "note": "오늘 고가 607",
+                    "break": "넘으면 658원 (12/2 고점)",
                 },
-                "risks": [
-                    "12월 누적 ETF −$1,699.0M — 아직 순유출 상태. 12/28(월) 미국장·ETF 수치 반영 전.",
-                    "12/25 크리스마스 $343M 상당 숏 청산이 반등을 키웠다 — 청산이 끝나면 매수도 멈출 수 있다.",
-                    "집계 불일치 — 거래소 잔고는 CoinGlass 월간 +5,047 BTC, CryptoKeyhole 주간 −1,306 BTC로 집계 범위마다 다르다.",
-                    "$51,100 일봉 종가 안착 시 $53,638(12/4 고점), 그 위 $57,873(11/30 저점) 순으로 열람. 반대로 $44,468 이탈 시 하락 추세 복귀.",
+                "points": [
+                    "시가(483원)에서 이미 +17% — 480원 지지 확인 전에는 따라 들어가지 마세요",
+                    "패스 조건: 480원 이탈이면 오늘 급등분 반납 — 패스. 업비트 거래 85% 의존·유통 9.3%로 변동성 극심",
+                    "비트코인 보합장에서 알트 쏠림은 하루 만에 꺾일 수 있음 — 24h 거래대금 유지 여부 확인",
+                    "이런 변동성 장에선 오르내림 다 보는 해외선물(나스닥·오일·골드) 양방향 관점도 같이 체크하세요",
                 ],
-                "sourceNote": "출처: Santiment via BeInCrypto·CryptoQuant·Farside·SoSoValue·CoinGlass (12/17~24 기준)",
+                "risks": [
+                    "글로벌 시총 1,350만 달러 소형 알트 — 업비트 거래 85% 의존으로 유동성 충격에 취약.",
+                    "유통 4,668만 개 / 최대 5억 개(9.3%) — 언락 물량이 남아 있다.",
+                    "52주 고점 1,287원(10/4) 대비 -56% — 반등이어도 고점과는 거리가 멀다.",
+                    "해외 IB·ETF 커버리지 없음(미확인) · 바이낸스 미상장.",
+                ],
+                "sourceNote": "출처: 업비트 공개 API·CoinGecko·코인대장·bitcoinsise (12/29 11:13 기준) / 해외 IB·ETF 커버리지 미확인",
+                "warn": "※ 주의: 글로벌 시총 1,350만 달러 소형 알트 · 업비트 거래 85% 의존 · 투자 참고 자료(수익 보장 아님)",
+                "levels": {
+                    "baseNote": "전일 종가 483원 대비 +16.77%",
+                    "supportNote": "오늘 저가 480 · 시가 483",
+                    "resistNote": "오늘 고가 607 · 넘으면 658원",
+                    "stamp": "12/29 11:13",
+                    "prevClose": "483원",
+                },
+                "live": {
+                    "quoteCode": "KRW-POD",
+                    "base": 564, "supportLow": 480, "supportHigh": 483,
+                    "resistLow": 600, "resistHigh": 607, "aboveHigh": 658, "breakLow": 411,
+                    "source": "업비트 (Upbit)",
+                },
             },
             {
-                "key": "eth",
+                "key": "metadao",
                 "rank": 2,
-                "name": "이더리움",
-                "ticker": "ETH",
-                "market": "코인 · 고래·ETF",
-                "price": "$1,529",
-                "priceKrw": "약 204만원",
-                "change": "24h −3.6% · 7d +2.3%",
-                "changeDir": "down",
-                "asOf": "2026-12-28 16:20 KST 스냅샷 (1,332.8원/달러)",
-                "tagline": "11주 만에 ETF 돈이 돌아섰어요 · 아직 확인 구간",
-                "image": "/static_vip_cards/vip_card_eth.webp",
-                "imageAlt": "컬쳐캐피탈 VIP 분석카드 · 이더리움",
-                "intent": "11주 연속 순유출이던 미국 ETH 현물 ETF가 12월 중순부터 2주 연속 순유입으로 돌아섰고, 거래소 ETH는 주간 10만 개 넘게 빠졌으며, BTC 고래가 $2.09억어치를 팔아 ETH 14.2만 개로 갈아타는 로테이션이 포착됐다. 반대편엔 사상 최대 공급·언스테이킹 대기 — 아직은 '전환 확인' 구간이다.",
+                "name": "메타다오",
+                "ticker": "META2",
+                "market": "업비트 · 코인",
+                "badgeText": "컬쳐캐피탈 × GSI · VIP 분석카드 · 2026.12.29 · 코인 ② VIP",
+                "price": "3,684원",
+                "priceKrw": "",
+                "change": "+8.51%",
+                "changeDir": "up",
+                "asOf": "2026-12-29 11:13 기준",
+                "tagline": "거래대금 392억 — 알트 수급이 몰린 Solana 거버넌스 토큰",
+                "image": "/static_vip_cards/vip_card_metadao.webp",
+                "imageAlt": "컬쳐캐피탈 VIP 분석카드 · 메타다오 (META2)",
+                "reason": "24h 거래대금 392억(6위)·전일 대비 11배 — 알트 수급이 몰린 Solana 거버넌스·런치패드 토큰",
+                "intent": "비트코인이 6,550만원대 약보합인 사이, 12/28 업비트 308종목 중 84%가 하락해도 거래대금은 메타다오 등 알트로 쏠렸다. 오늘 24h 거래대금 392억(6위)·전일 대비 11배로 Solana 기반 퓨타키 거버넌스·런치패드 토큰에 수급이 몰렸다.",
+                "why": [
+                    "비트코인이 6,550만원대 약보합(-0.84%)인 사이, 12/28 업비트 308종목 중 84%가 빠져도 거래대금은 메타다오 등 알트로 쏠림 — 오늘 24h 거래대금 392억(6위)·전일 대비 11배",
+                    "Solana 기반 **퓨타키 거버넌스·런치패드** 토큰 — 12/24 장중 4,648원 고점 뒤 3,000원대 조정, 오늘 +8.51% 반등. Coinbase·KuCoin·빗썸에도 상장",
+                ],
+                "tiles": [
+                    {"label": "DeFiLlama TVL", "value": "약 $993만", "sub": "30일 수익 약 $7.2만 (12/22)"},
+                    {"label": "글로벌 상장", "value": "Coinbase·KuCoin", "sub": "국내 업비트·빗썸 동시 거래"},
+                    {"label": "거래대금 추이", "value": "392억 · 11배", "sub": "전일 대비 거래량 +1,023%"},
+                ],
+                "footnote": "최대 발행량 없는 거버넌스 토큰 · 해외 가격 괴리 주의 이력(12/21) · 기관·ETF 수급 미확인 · 출처: 업비트·DeFiLlama·CryptoMeter",
                 "evidence": [
-                    {"label": "현물 ETF", "text": "12/17 +$49.2M·12/18 +$43.0M·12/21 +$26.6M으로 3거래일 +$118.9M. 12/21~24 주간 +$16.8M, 전주 +$47.7M — 2주 연속 순유입(+$64.5M). 단 12월 누적 −$191.2M, 2026년 연간 −$1.79B(출시 후 첫 연간 순유출).", "source": "Farside·SoSoValue"},
-                    {"label": "거래소·고래", "text": "추적 거래소 ETH 잔고 주간 −102,095 ETH(5.99M ETH). 추적 고래 주간 $172.5M 순인출. 12/25 BTC 고래가 $209M BTC를 팔아 142,000 ETH 매수.", "source": "CryptoKeyhole 12/27·Deep Blue Alpha·AMBCrypto"},
-                    {"label": "반대 근거 — 공급", "text": "약 160만 ETH 언스테이킹 대기(스테이킹 물량의 3.6%), ETH 공급량 사상 최대 122.32M(2026년 +985,000 ETH), 소각 약화(주간 발행 20,812 ETH vs 소각 210 ETH).", "source": "12/25 AMBCrypto·CryptoQuant·CryptoKeyhole"},
+                    {"label": "DeFiLlama TVL", "text": "TVL 약 993만 달러, 30일 프로토콜 수익 약 7.2만 달러(12/22 기준). 글로벌 상장: Coinbase·KuCoin 등 해외 거래소 + 국내 업비트·빗썸.", "source": "DeFiLlama·CryptoMeter (12/22~24)"},
+                    {"label": "거래대금 추이", "text": "24h 거래대금 392억(6위)·전일 대비 거래량 +1,023%(11.23배). 12/28 업비트 308종목 중 84% 하락에도 알트 거래대금 쏠림.", "source": "업비트·bitcoinsise (12/29)"},
+                    {"label": "반대 근거·리스크", "text": "최대 발행량 없음(거버넌스로 발행 결정), 12/21 업비트 해외 가격 괴리 주의 이력(12/22 해제), TVL 대비 수익·홀더 수익 30일 0달러.", "source": "업비트·plpax.net (12/29)"},
                 ],
                 "ruler": {
-                    "min": 1180, "max": 1900, "current": 1529, "currentLabel": "$1,529 (약 204만원)",
+                    "min": 2900, "max": 4700, "current": 3684, "currentLabel": "3,684원",
                     "zones": [
-                        {"kind": "break", "from": 1220, "to": 1280},
-                        {"kind": "support", "from": 1304, "to": 1381},
-                        {"kind": "resist", "from": 1656, "to": 1691},
-                        {"kind": "above", "from": 1800, "to": 1840},
+                        {"kind": "break", "from": 3001, "to": 3062},
+                        {"kind": "support", "from": 3396, "to": 3440},
+                        {"kind": "resist", "from": 3750, "to": 3775},
+                        {"kind": "above", "from": 4033, "to": 4060},
                     ],
                 },
                 "support": {
-                    "value": "$1,304~1,381 (약 174~184만원)",
-                    "note": "일간 관심 구간 · 4H 관심 구간 $1,532~1,581 아래로 이탈",
-                    "break": "무너지면 $1,243 (약 166만원) — 12/5 저점(바이낸스)",
+                    "value": "3,396원",
+                    "note": "오늘 시가·저가",
+                    "break": "무너지면 3,001~3,062원 (12/27~28 저가)",
                 },
                 "resist": {
-                    "value": "$1,656~1,691 (약 221~225만원)",
-                    "note": "일간 공급 구간 · 12/25 고점 ~$1,625가 앞마당",
-                    "break": "넘으면 $1,820.68 — $1,691 상방 돌파 시 다음 4H 구간",
+                    "value": "3,775원",
+                    "note": "오늘 고가",
+                    "break": "넘으면 4,033원 (12/28 고가) · 4,288원 · 4,648원",
                 },
-                "risks": [
-                    "12/28(월) 미국장·ETF 3주차 수치 미확인 — 순유입이 이어지는지가 관건. 12월 유입 $16.8M 중 대부분이 Grayscale Mini 한 곳에 쏠려 있다.",
-                    "공급 — 언스테이킹 대기 160만 ETH, 사상 최대 공급량, 약한 소각.",
-                    "ETH/BTC 0.03 저항 돌파 여부.",
-                    "집계 차이 — 12/18 보도에선 거래소 잔고 30일 +840,000 ETH(12.35M)라고 했으나 이 카드는 CryptoKeyhole(5.99M 기준)을 쓴다.",
+                "points": [
+                    "시가(3,396원)에서 +8% 반등 — 3,400원 지지 확인 전에는 따라 들어가지 마세요",
+                    "패스 조건: 3,400원 이탈이면 오늘 반등 무효 — 패스. 12/24 고점(4,648원) 대비 -20%대 매물 소화 필요",
+                    "최대 발행량 없는 구조 · 유통물량 변수 — 거래대금이 꺾이면 유동성 급감",
+                    "이런 변동성 장에선 오르내림 다 보는 해외선물(나스닥·오일·골드) 양방향 관점도 같이 체크하세요",
                 ],
-                "sourceNote": "출처: Farside·SoSoValue·CryptoKeyhole·Deep Blue Alpha·AMBCrypto·CryptoQuant (12/17~27 기준)",
+                "risks": [
+                    "최대 발행량 없는 거버넌스 토큰 — 발행 물량이 유통물량 변수로 작용.",
+                    "12/24 고점 4,648원 대비 -20%대 — 매물 소화가 필요하다.",
+                    "12/21 업비트 해외 가격 괴리 주의 이력(12/22 해제) · TVL 대비 홀더 수익 30일 0달러.",
+                    "기관·ETF 수급 없음(미확인) · TVL·수익은 12/22 기준.",
+                ],
+                "sourceNote": "출처: 업비트 공개 API·DeFiLlama(plpax.net 인용)·CryptoMeter·bitcoinsise (12/29 11:13 기준) / 기관·ETF 수급 미확인",
+                "warn": "※ 주의: 최대 발행량 없는 거버넌스 토큰 · 12/24 고점 대비 -20%대 · 투자 참고 자료(수익 보장 아님)",
+                "levels": {
+                    "baseNote": "전일 종가 3,395원 대비 +8.51%",
+                    "supportNote": "오늘 시가·저가 · 무너지면 3,001원",
+                    "resistNote": "오늘 고가 · 넘으면 4,033원",
+                    "stamp": "12/29 11:13",
+                    "prevClose": "3,395원",
+                },
+                "live": {
+                    "quoteCode": "KRW-META2",
+                    "base": 3684, "supportLow": 3396, "supportHigh": 3440,
+                    "resistLow": 3750, "resistHigh": 3775, "aboveHigh": 4033, "breakLow": 3001,
+                    "source": "업비트 (Upbit)",
+                },
             },
         ],
     },
 ]
-
 
 def _vip_cards_viewer(auth):
     """현재 요청자 기준 카드 공개 범위. 고객은 DB 누적 랏수(vip, 100랏+)만 전체 공개."""
@@ -8850,6 +8980,192 @@ def api_vip_cards():
         picks=view["picks"],
     )
 
+# ===========================================================================
+# 컬쳐캐피탈 VIP 분석카드 · 실시간 라이브 카드 폴링 API (2026-12-29)
+# - GET /api/vip-cards/live?market=kr|coin  (마스터·직원·활성 고객 · 무인증/미리보기 401)
+# - 기존 실시간 시세 fetch(_radar_live_quotes: 네이버 금융 / 업비트 공개 API · 10초 TTL 캐시) 재사용
+# - 브라우저는 12초 간격으로 폴링 → 현재가 · 당일 등락률 · 기준가 대비 ±% · 게이지 핀 위치 ·
+#   방어선 지지 중 / 방어선 이탈 / 막힐 자리 도달 / 돌파 상태 배지 · LIVE HH:MM:SS 갱신
+# - 보안: 비VIP(Lv.1·Lv.2) 응답은 2번 이하 카드를 {"rank":N,"locked":true,"market":"..."} 만 남기고
+#   종목명·코드·현재가·기준가·방어선·막힐 자리·이슈 문구 전부 서버 JSON 단계에서 제거한다.
+# ===========================================================================
+VIP_LIVE_POLL_SECONDS = 12
+VIP_LIVE_TTL = 10
+
+
+def _vip_live_signed_pct(v, digits=2):
+    try:
+        f = float(v)
+    except Exception:
+        return "-"
+    txt = ("%." + str(int(digits)) + "f%%") % abs(f)
+    if f > 0:
+        return "+" + txt
+    if f < 0:
+        return "-" + txt
+    return txt
+
+
+def _vip_live_item(pick, quote, now_kst):
+    lv = pick.get("live") or {}
+    base = float(lv.get("base") or 0)
+    sup_lo = float(lv.get("supportLow") or 0)
+    sup_hi = float(lv.get("supportHigh") or 0)
+    res_lo = float(lv.get("resistLow") or 0)
+    res_hi = float(lv.get("resistHigh") or 0)
+    above_hi = float(lv.get("aboveHigh") or 0)
+    break_lo = float(lv.get("breakLow") or 0)
+    ruler = pick.get("ruler") or {}
+    rmin = float(ruler.get("min") or 0)
+    rmax = float(ruler.get("max") or 0)
+    code = str(lv.get("quoteCode") or pick.get("ticker") or "")
+    q = quote or {}
+    cur = _radar_num(q.get("price"))
+    live = bool(cur and cur > 0 and base > 0)
+    open_px = 0.0
+    open_pct = 0.0
+    max_open_pct = 0.0
+    max_base_pct = 0.0
+    target_touched = False
+    if live:
+        cur = float(cur)
+        hi = _radar_num(q.get("high")) or cur
+        lo = _radar_num(q.get("low")) or cur
+        open_px = float(_radar_num(q.get("open")) or 0.0)
+        day_pct = _radar_num(q.get("chgPct"))
+        day_pct = float(day_pct) if day_pct is not None else 0.0
+        if day_pct > 0.0005:
+            day_dir = "up"
+        elif day_pct < -0.0005:
+            day_dir = "down"
+        else:
+            day_dir = "flat"
+        # 당일 고가가 '막힐 자리' 하단(target_lo) 이상을 1회라도 터치하면 목표가 터치 · 청산 완료
+        target_touched = bool(res_lo > 0 and hi >= res_lo - 1e-9)
+        max_base_pct = (hi - base) / base * 100.0 if base else 0.0
+        if open_px > 0:
+            open_pct = (cur - open_px) / open_px * 100.0
+            max_open_pct = (hi - open_px) / open_px * 100.0
+        else:
+            max_open_pct = max_base_pct
+        if target_touched:
+            status_code, status_tone = "target_hit", "hit"
+            status_badge = "✅ 목표가 터치 · 청산 완료 (" + _vip_live_signed_pct(max_open_pct, 2) + ")"
+            status_msg = "청산 완료 · 추가 진입 대기"
+        elif cur < sup_lo - 1e-9:
+            status_code, status_badge, status_tone, status_msg = "breakdown", "방어선 이탈", "down", "방어선 이탈 · 리스크 관리"
+        elif cur > res_hi + 1e-9:
+            status_code, status_badge, status_tone, status_msg = "breakout", "돌파", "up", "막힐 자리 돌파 · 추세 확인"
+        elif cur >= res_lo - 1e-9:
+            status_code, status_badge, status_tone, status_msg = "resist", "막힐 자리 도달", "hot", "막힐 자리 도달 · 돌파 확인"
+        else:
+            status_code, status_badge, status_tone, status_msg = "support", "방어선 지지 중", "ok", "방어선 위 유지 중"
+        vs_base = (cur - base) / base * 100.0
+    else:
+        cur = hi = lo = 0.0
+        day_pct = 0.0
+        day_dir = "flat"
+        vs_base = 0.0
+        status_code, status_badge, status_tone, status_msg = "waiting", "시세 확인 중", "wait", "실시간 시세 확인 중"
+    if rmax > rmin:
+        pin_val = cur if live else float(ruler.get("current") or base or rmin)
+        pin_pct = max(0.0, min(100.0, (pin_val - rmin) / (rmax - rmin) * 100.0))
+    else:
+        pin_pct = 50.0
+    cur_lbl = (_vsc_fmt_krw(cur) if live else str(pick.get("price") or "-"))
+    return {
+        "key": pick.get("key"),
+        "rank": int(pick.get("rank") or 0),
+        "ticker": pick.get("ticker") or "",
+        "quoteCode": code,
+        "name": pick.get("name"),
+        "market": pick.get("market") or "",
+        "locked": False,
+        "live": live,
+        "quoteSource": q.get("source") or lv.get("source") or "",
+        "timeLabel": now_kst.strftime("%H:%M:%S"),
+        "generatedAtKst": now_kst.strftime("%Y-%m-%d %H:%M:%S"),
+        "currentPrice": round(cur, 2) if live else None,
+        "currentLabel": cur_lbl,
+        "dayChangePct": round(day_pct, 2),
+        "dayChangePctText": _vip_live_signed_pct(day_pct, 2),
+        "dayChangeDir": day_dir,
+        "vsBasePct": round(vs_base, 2),
+        "vsBasePctText": _vip_live_signed_pct(vs_base, 1),
+        "openPrice": round(open_px, 2) if (live and open_px > 0) else None,
+        "openLabel": _vsc_fmt_krw(open_px) if (live and open_px > 0) else "-",
+        "openChangePct": round(open_pct, 2),
+        "openChangePctText": _vip_live_signed_pct(open_pct, 2),
+        "maxOpenPct": round(max_open_pct, 2),
+        "maxOpenPctText": _vip_live_signed_pct(max_open_pct, 2),
+        "maxBasePct": round(max_base_pct, 2),
+        "maxBasePctText": _vip_live_signed_pct(max_base_pct, 2),
+        "highPrice": round(hi, 2) if live else None,
+        "lowPrice": round(lo, 2) if live else None,
+        "highLabel": _vsc_fmt_krw(hi) if live else "-",
+        "lowLabel": _vsc_fmt_krw(lo) if live else "-",
+        "basePrice": base,
+        "supportLow": sup_lo, "supportHigh": sup_hi,
+        "resistLow": res_lo, "resistHigh": res_hi,
+        "aboveHigh": above_hi, "breakLow": break_lo,
+        "rulerMin": rmin, "rulerMax": rmax,
+        "pinPct": round(pin_pct, 2),
+        "targetTouched": bool(target_touched),
+        "statusCode": status_code,
+        "statusBadge": status_badge,
+        "statusTone": status_tone,
+        "statusMessage": status_msg,
+    }
+
+def _vip_live_build_response(market, full=True, now_kst=None):
+    now_kst = now_kst or datetime.now(KST)
+    tab = next((t for t in VIP_OVERSEAS_TABS if t["key"] == market), None)
+    picks = (tab or {}).get("picks") or []
+    codes = []
+    for p in picks:
+        c = str((p.get("live") or {}).get("quoteCode") or "")
+        if c:
+            codes.append(c)
+    quotes = _radar_live_quotes(market, sorted(set(codes))) if codes else {}
+    items = []
+    locked_count = 0
+    for p in picks:
+        rank = int(p.get("rank") or 0)
+        if not full and rank != 1:
+            items.append({"rank": rank, "locked": True, "market": p.get("market") or ""})
+            locked_count += 1
+            continue
+        code = str((p.get("live") or {}).get("quoteCode") or "")
+        items.append(_vip_live_item(p, quotes.get(code) or {}, now_kst))
+    live_n = sum(1 for it in items if it.get("live"))
+    return {
+        "market": market,
+        "marketLabel": "국내주식" if market == "kr" else "코인",
+        "asOf": VIP_OVERSEAS_AS_OF,
+        "generatedAtKst": now_kst.strftime("%Y-%m-%d %H:%M:%S KST"),
+        "generatedTimeKst": now_kst.strftime("%H:%M:%S"),
+        "cacheSeconds": VIP_LIVE_TTL,
+        "pollSeconds": VIP_LIVE_POLL_SECONDS,
+        "liveAvailable": bool(live_n),
+        "liveCount": live_n,
+        "lockedCount": locked_count,
+        "quoteSource": "네이버 금융" if market == "kr" else "업비트 (Upbit)",
+        "items": items,
+    }
+
+
+@app.get("/api/vip-cards/live")
+def api_vip_cards_live():
+    """전 회원 컬쳐캐피탈 VIP 분석카드 · 실시간 라이브 카드 폴링(12초)."""
+    auth, denied = _radar_read_guard()
+    if denied:
+        return denied
+    market = (request.args.get("market") or "").strip().lower()
+    if market not in ("kr", "coin"):
+        return jsonify(ok=False, error="market은 kr 또는 coin이어야 합니다."), 400
+    viewer = _vip_cards_viewer(auth)
+    payload = _vip_live_build_response(market, viewer["full"])
+    return jsonify(ok=True, viewer=viewer, **payload)
 
 # ===========================================================================
 # 마스터 전용 · 기억할 가격 자동 성적표 (vip_card_scorecard DB + API) (2026-12-28)
@@ -8893,6 +9209,15 @@ VIP_SCORECARD_SEED = [
      "$47,745 (약 6,363만원)", "$50,000~50,662 (약 6,664~6,752만원)", "$46,443 (약 6,190만원)"),
     ("2026-12-28", "coin", 2, "ETH", "이더리움", "USD", 1529.0, 1656.0, 1691.0, 1304.0, 1381.0, 1332.8,
      "$1,529 (약 204만원)", "$1,656~1,691 (약 221~225만원)", "$1,304~1,381 (약 174~184만원)"),
+    # 2026-12-29 쿠바 이슈 반영 4장 (삼성SDI·한화시스템 / 돌핀·메타다오) — 코인은 업비트 KRW 원화 가격
+    ("2026-12-29", "kr", 1, "006400", "삼성SDI", "KRW", 452000.0, 455000.0, 461000.0, 420000.0, 421000.0, 0.0,
+     "452,000원", "455,000~461,000원 (10일선 455,500 · 20일선 461,000)", "420,000~421,000원 (전일 종가 420,500 · 오늘 저가)"),
+    ("2026-12-29", "kr", 2, "272210", "한화시스템", "KRW", 76800.0, 79500.0, 80400.0, 70100.0, 72400.0, 0.0,
+     "76,800원", "79,500~80,400원 (10/1 · 10/12 고점)", "70,100~72,400원 (전일 종가 70,100 · 5일선 72,400)"),
+    ("2026-12-29", "coin", 1, "POD", "돌핀", "KRW", 564.0, 600.0, 607.0, 480.0, 483.0, 0.0,
+     "564원", "600~607원 (오늘 고가 607 · 넘으면 658원)", "480~483원 (오늘 저가 480 · 시가 483)"),
+    ("2026-12-29", "coin", 2, "META2", "메타다오", "KRW", 3684.0, 3775.0, 3775.0, 3396.0, 3396.0, 0.0,
+     "3,684원", "3,775원 (오늘 고가 · 넘으면 4,033원)", "3,396원 (오늘 시가·저가 · 무너지면 3,001원)"),
 ]
 
 
@@ -8917,10 +9242,39 @@ def _vip_scorecard_conn():
     return conn
 
 
+def _vip_naver_live_stats(codes):
+    """네이버 금융 실시간 일간 등락률(%) + 시가 — 캡션 '현재가 (+X.XX%)' · 시가 대비용. 실패 시 빈 dict."""
+    out = {}
+    cs = [str(c) for c in (codes or []) if re.match(r"^[0-9A-Za-z]{6}$", str(c or ""))]
+    if not cs:
+        return out
+    try:
+        r = requests.get(
+            "https://polling.finance.naver.com/api/realtime/domestic/stock/" + ",".join(cs),
+            headers={
+                "User-Agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1",
+                "Referer": "https://m.stock.naver.com/",
+                "Accept": "application/json",
+            },
+            timeout=(2.5, 5.0),
+        )
+        r.raise_for_status()
+        for d in r.json().get("datas") or []:
+            c = str(d.get("itemCode") or "")
+            pct = _radar_num(d.get("fluctuationsRatioRaw"))
+            op = _radar_num(d.get("openPriceRaw"))
+            if c:
+                out[c] = {"dayChangePct": (round(float(pct), 2) if pct is not None else None), "openKrw": op}
+    except Exception as e:
+        app.logger.warning("vip naver live stats failed: %s", str(e)[:160])
+    return out
+
+
 def _vip_scorecard_fetch_kr(codes):
-    """국내주식 실시간 현재가 + 최근 1달 일봉 (Yahoo Finance). codes -> {code: quote(KRW)}."""
+    """국내주식 실시간 현재가 + 최근 1달 일봉 (Yahoo Finance) + 일간 등락률(네이버 금융). codes -> {code: quote(KRW)}."""
     out = {}
     hdr = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+    live_stats = _vip_naver_live_stats(codes)
     for code in codes:
         if not re.match(r"^[0-9A-Za-z]{6}$", str(code or "")):
             continue
@@ -8972,6 +9326,8 @@ def _vip_scorecard_fetch_kr(codes):
                     "dayLowKrw": _radar_num(meta.get("regularMarketDayLow")),
                     "barsKrw": bars,
                     "quotedAtKst": qdt.strftime("%Y-%m-%d %H:%M:%S KST"),
+                    "dayChangePct": (live_stats.get(str(code)) or {}).get("dayChangePct"),
+                    "openKrw": (live_stats.get(str(code)) or {}).get("openKrw"),
                     "source": "Yahoo Finance",
                     "symbol": sym,
                 }
@@ -9007,6 +9363,8 @@ def _vip_scorecard_fetch_coin(codes):
                 "currentKrw": cur,
                 "dayHighKrw": _radar_num(t.get("high_price")),
                 "dayLowKrw": _radar_num(t.get("low_price")),
+                "dayChangePct": round(float(_radar_num(t.get("signed_change_rate")) or 0.0) * 100.0, 2),
+                "openKrw": _radar_num(t.get("opening_price")),
                 "quotedAtKst": qdt.strftime("%Y-%m-%d %H:%M:%S KST"),
             }
     except Exception as e:
@@ -9142,9 +9500,25 @@ def _vip_scorecard_build_item(row, quote):
         live_symbol = code
 
     cur_pct = round((cur - base) / base * 100.0, 2) if base else 0.0
+    day_pct_raw = quote.get("dayChangePct") if live else None
+    day_pct = round(float(day_pct_raw), 2) if day_pct_raw is not None else cur_pct
+    day_dir = "up" if day_pct > 0 else ("down" if day_pct < 0 else "flat")
     high_pct = round((high - base) / base * 100.0, 2) if base else 0.0
     resist_reached = bool(live and high >= resist_low - 1e-6)
     support_held = bool(live and low >= support_low - 1e-6)
+    # 목표가 터치 · 청산 완료 — 당일 고가가 '막힐 자리' 하단 이상을 1회라도 터치
+    target_touched = resist_reached
+    open_raw = quote.get("openKrw") if live else None
+    open_px = float(open_raw) if (open_raw is not None and float(open_raw) > 0) else 0.0
+    if live and open_px > 0:
+        open_pct = round((cur - open_px) / open_px * 100.0, 2)
+        max_open_pct = round((high - open_px) / open_px * 100.0, 2)
+    else:
+        open_pct = 0.0
+        max_open_pct = 0.0
+    target_status = ""
+    if target_touched:
+        target_status = "✅ 목표가 터치 · 청산 완료 (%+.2f%%)" % max_open_pct
     if not live:
         resist_status = "확인 중"
         support_status = "확인 중"
@@ -9188,6 +9562,17 @@ def _vip_scorecard_build_item(row, quote):
         "currentLabel": disp(cur),
         "currentPct": cur_pct,
         "currentPctText": _vsc_signed_pct(cur_pct, 1),
+        "dayChangePct": day_pct,
+        "dayChangePctText": (("+" if day_pct > 0 else "") + ("%.2f%%" % day_pct)),
+        "dayChangeDir": day_dir,
+        "openPrice": round(open_px, 2) if open_px > 0 else None,
+        "openLabel": disp(open_px) if open_px > 0 else "-",
+        "openChangePct": open_pct,
+        "openChangePctText": _vsc_signed_pct(open_pct, 2),
+        "maxOpenPct": max_open_pct,
+        "maxOpenPctText": _vsc_signed_pct(max_open_pct, 2),
+        "targetTouched": bool(target_touched),
+        "targetStatus": target_status,
         "highPrice": round(high, 2),
         "highLabel": disp(high),
         "highPct": high_pct,
@@ -9210,8 +9595,9 @@ def _vip_scorecard_build_response(market, full=True):
     conn = _vip_scorecard_conn()
     try:
         rows = conn.execute(
-            "SELECT * FROM vip_card_scorecard WHERE market=? ORDER BY trade_date DESC, rank ASC, id ASC",
-            (market,),
+            "SELECT * FROM vip_card_scorecard WHERE market=? AND trade_date="
+            "(SELECT MAX(trade_date) FROM vip_card_scorecard WHERE market=?) ORDER BY rank ASC, id ASC",
+            (market, market),
         ).fetchall()
     finally:
         conn.close()

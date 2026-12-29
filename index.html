@@ -1066,6 +1066,106 @@
   .vsc-lock-t { font-size: 12.5px; font-weight: 900; color: #f6d878; }
   .vsc-lock-d { font-size: 10px; font-weight: 700; color: #cbd5e1; line-height: 1.5; }
   .vsc-lockline { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; border: 1px dashed var(--gold-border); background: rgba(0,0,0,0.25); font-size: 9.5px; font-weight: 800; }
+  /* ===== 컬쳐캐피탈 VIP 분석카드 · 실시간 라이브 HTML 카드 (아이보리·골드 시안 · 2026-12-29) ===== */
+  .vlc-wrap { position: relative; border-radius: 14px; overflow: hidden; border: 1px solid #E6DFD0; background: #F8F5EE; color: #1E293B; cursor: zoom-in; font-variant-numeric: tabular-nums; text-align: left; }
+  .vlc-topbar { height: 5px; background: linear-gradient(90deg, #0F172A 0%, #1E3A5F 55%, #D97706); }
+  .vlc-body { padding: 9px 9px 10px; display: flex; flex-direction: column; gap: 7px; }
+  .vlc-statusbar { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; border-radius: 10px; padding: 6px 8px; font-size: 10.5px; font-weight: 900; line-height: 1.35; border: 1px solid #E6DFD0; background: #FFF4DC; color: #92400E; }
+  .vlc-statusbar.tone-hit { background: #DCFCE7; border-color: #86EFAC; color: #166534; }
+  .vlc-statusbar.tone-down { background: #DBEAFE; border-color: #93C5FD; color: #1D4ED8; }
+  .vlc-statusbar.tone-up { background: #FFEDD5; border-color: #FDBA74; color: #9A3412; }
+  .vlc-statusbar.tone-ok { background: #FFF4DC; border-color: #EFC36A; color: #92400E; }
+  .vlc-statusbar.tone-wait { background: #EEF2F7; border-color: #CBD5E1; color: #475569; }
+  .vlc-status-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex: none; animation: vlcPulse 1.6s ease-in-out infinite; }
+  .vlc-status-msg { margin-left: auto; font-size: 9.5px; font-weight: 800; opacity: .88; }
+  @keyframes vlcPulse { from { opacity: 1; } 50% { opacity: .25; } to { opacity: 1; } }
+  .vlc-badge-row { display: flex; justify-content: center; }
+  .vlc-badge { display: inline-flex; align-items: center; gap: 4px; background: #0F172A; color: #F8FAFC; font-size: 8.2px; font-weight: 700; padding: 3px 8px; border-radius: 999px; white-space: nowrap; max-width: -webkit-fill-available; overflow: hidden; text-overflow: ellipsis; }
+  .vlc-badge .dot { width: 5px; height: 5px; border-radius: 50%; background: #F59E0B; flex: none; }
+  .vlc-title-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; }
+  .vlc-title { font-size: 25px; font-weight: 900; color: #0F172A; letter-spacing: -1px; line-height: 1.04; min-width: 0; word-break: keep-all; }
+  .vlc-title .ticker { font-size: 12px; font-weight: 900; color: #1E3A5F; margin-left: 3px; letter-spacing: -0.3px; }
+  .vlc-price-box { text-align: right; line-height: 1.05; flex: none; }
+  .vlc-price-label { display: block; font-size: 8.5px; font-weight: 800; color: #B45309; margin-bottom: 2px; white-space: nowrap; }
+  .vlc-price { display: block; font-size: 21px; font-weight: 900; color: #0F172A; letter-spacing: -0.8px; white-space: nowrap; transition: color .3s; }
+  .vlc-chg { display: inline-block; margin-top: 3px; font-size: 10.5px; font-weight: 800; color: #fff; background: #B45309; padding: 1px 6px; border-radius: 6px; white-space: nowrap; }
+  .vlc-chg.down { background: #1D4ED8; }
+  .vlc-chg.flat { background: #64748B; }
+  .vlc-price.flash-up { animation: vlcFlashUp 1s ease-out; }
+  .vlc-price.flash-down { animation: vlcFlashDown 1s ease-out; }
+  @keyframes vlcFlashUp { from { color: #C2410C; transform: scale(1.04); } to { color: #0F172A; transform: scale(1); } }
+  @keyframes vlcFlashDown { from { color: #1D4ED8; transform: scale(0.98); } to { color: #0F172A; transform: scale(1); } }
+  .vlc-subtitle { font-size: 11.5px; font-weight: 800; color: #334155; letter-spacing: -0.3px; line-height: 1.35; word-break: keep-all; }
+  .vlc-openline { display: flex; flex-wrap: wrap; gap: 3px 8px; align-items: center; font-size: 9.5px; font-weight: 800; color: #475569; }
+  .vlc-openline b { color: #0F172A; font-weight: 900; }
+  .vlc-openline .up { color: #C2410C; }
+  .vlc-openline .down { color: #1D4ED8; }
+  .vlc-live-row { display: flex; align-items: center; gap: 4px; font-size: 8.5px; font-weight: 800; color: #64748B; }
+  .vlc-live-dot { width: 6px; height: 6px; border-radius: 50%; background: #16A34A; animation: vlcPulse 1.2s ease-in-out infinite; }
+  .vlc-live-src { margin-left: auto; }
+  .vlc-panel { background: #FFFFFF; border: 1px solid #E6DFD0; border-radius: 12px; padding: 8px 9px 9px; display: flex; flex-direction: column; gap: 5px; }
+  .vlc-sec-head { display: flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 800; color: #0F172A; letter-spacing: -0.2px; }
+  .vlc-num { width: 15px; height: 15px; border-radius: 4px; background: #0F172A; color: #FCD34D; font-size: 8.5px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .vlc-sec-src { margin-left: auto; font-size: 8px; font-weight: 600; color: #64748B; white-space: nowrap; }
+  .vlc-why { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .vlc-why li { position: relative; padding-left: 9px; font-size: 9.8px; font-weight: 600; color: #1E293B; line-height: 1.45; word-break: keep-all; }
+  .vlc-why li::before { content: ''; position: absolute; left: 0; top: 5px; width: 4px; height: 4px; border-radius: 50%; background: #D97706; }
+  .vlc-why b, .vlc-points b { color: #B45309; font-weight: 900; }
+  .vlc-tiles { display: grid; grid-template-columns: 1fr; gap: 4px; }
+  .vlc-tile { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; background: #F9F6EE; border: 1px solid #E7E0D1; border-radius: 8px; padding: 5px 7px; }
+  .vlc-tile-l { min-width: 0; font-size: 8px; font-weight: 700; color: #64748B; line-height: 1.3; word-break: keep-all; }
+  .vlc-tile-v { flex: none; text-align: right; font-size: 10.5px; font-weight: 900; color: #0F172A; line-height: 1.25; letter-spacing: -0.2px; }
+  .vlc-tile-v small { display: block; font-size: 7.5px; font-weight: 600; color: #64748B; letter-spacing: 0; margin-top: 1px; }
+  .vlc-footnote { font-size: 7.8px; font-weight: 600; color: #64748B; line-height: 1.4; word-break: keep-all; }
+  .vlc-gauge { position: relative; padding-top: 26px; }
+  .vlc-track { position: relative; height: 14px; border-radius: 999px; background: #ECE7DB; overflow: hidden; box-shadow: inset 0 1px 2px rgba(15,23,42,.10); }
+  .vlc-zone { position: absolute; top: 0; bottom: 0; }
+  .vlc-zone.break { background: #F6BFA6; }
+  .vlc-zone.support { background: linear-gradient(180deg,#EA580C,#C2410C); }
+  .vlc-zone.resist { background: linear-gradient(180deg,#22A157,#15803D); }
+  .vlc-zone.above { background: #BCE2C6; }
+  .vlc-pin { position: absolute; top: 26px; height: 14px; left: 0; width: 0; z-index: 4; transition: left .9s cubic-bezier(.22,.8,.28,1); }
+  .vlc-pin-dot { position: absolute; left: 0; top: 50%; transform: translate(-50%, -50%); width: 9px; height: 9px; border-radius: 50%; background: #0F172A; border: 2px solid #FCD34D; box-shadow: 0 0 0 2px rgba(255,255,255,.9), 0 2px 5px rgba(15,23,42,.4); }
+  .vlc-pin-lbl { position: absolute; left: 50%; top: -19px; transform: translateX(-50%); background: #0F172A; color: #FCD34D; font-size: 8.5px; font-weight: 900; padding: 2px 6px; border-radius: 5px; white-space: nowrap; box-shadow: 0 2px 5px rgba(15,23,42,.25); }
+  .vlc-gl-row { display: flex; justify-content: space-between; gap: 6px; }
+  .vlc-gl { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+  .vlc-gl.right { text-align: right; align-items: flex-end; }
+  .vlc-gl-k { font-size: 8px; font-weight: 800; line-height: 1.25; white-space: nowrap; }
+  .vlc-gl.left .vlc-gl-k { color: #C2410C; }
+  .vlc-gl.right .vlc-gl-k { color: #15803D; }
+  .vlc-gl-v { font-size: 12px; font-weight: 900; letter-spacing: -0.3px; line-height: 1.2; white-space: nowrap; }
+  .vlc-gl.left .vlc-gl-v { color: #9A3412; }
+  .vlc-gl.right .vlc-gl-v { color: #166534; }
+  .vlc-gl-s { font-size: 8px; font-weight: 700; color: #64748B; line-height: 1.3; word-break: keep-all; }
+  .vlc-levels { display: flex; flex-direction: column; gap: 2px; border-top: 1px solid #EFE8DA; padding-top: 5px; }
+  .vlc-lv { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 4px; font-size: 9px; font-weight: 600; color: #475569; line-height: 1.35; }
+  .vlc-lv b { font-size: 9.5px; font-weight: 900; color: #0F172A; }
+  .vlc-lv .k { font-weight: 800; color: #0F172A; }
+  .vlc-lv .k.sup { color: #9A3412; }
+  .vlc-lv .k.res { color: #166534; }
+  .vlc-lv .n { color: #64748B; font-size: 8.5px; }
+  .vlc-meter { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: center; margin-top: 2px; }
+  .vlc-badge-status { display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px; font-size: 9px; font-weight: 900; border: 1px solid #EFC36A; background: #FFF4DC; color: #92400E; white-space: nowrap; }
+  .vlc-badge-status.tone-hit { border-color: #86EFAC; background: #DCFCE7; color: #166534; }
+  .vlc-badge-status.tone-down { border-color: #93C5FD; background: #DBEAFE; color: #1D4ED8; }
+  .vlc-badge-status.tone-up { border-color: #FDBA74; background: #FFEDD5; color: #9A3412; }
+  .vlc-badge-status.tone-wait { border-color: #CBD5E1; background: #EEF2F7; color: #475569; }
+  .vlc-vsbase { font-size: 9px; font-weight: 900; color: #0F172A; white-space: nowrap; }
+  .vlc-vsbase.up { color: #C2410C; }
+  .vlc-vsbase.down { color: #1D4ED8; }
+  .vlc-points { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+  .vlc-points li { position: relative; padding-left: 9px; font-size: 9.5px; font-weight: 600; color: #1E293B; line-height: 1.45; word-break: keep-all; }
+  .vlc-points li::before { content: '•'; position: absolute; left: 0; top: -1px; color: #B45309; font-weight: 900; }
+  .vlc-points li.dim { color: #64748B; }
+  .vlc-warn { border-top: 1px solid #E2DACA; padding-top: 5px; font-size: 8px; font-weight: 600; color: #5B6779; line-height: 1.4; word-break: keep-all; }
+  .vip-zoom-card { width: min(94vw, 520px); max-height: 84vh; overflow-y: auto; border-radius: 14px; -webkit-overflow-scrolling: touch; }
+  .vip-zoom-card .vlc-title { font-size: 30px; }
+  .vip-zoom-card .vlc-price { font-size: 25px; }
+  .vip-zoom-card .vlc-why li, .vip-zoom-card .vlc-points li { font-size: 11px; }
+  .vip-zoom-card .vlc-tile-l { font-size: 9px; }
+  .vip-zoom-card .vlc-tile-v { font-size: 11.5px; }
+  .viph-img-wrap { border: 0; background: transparent; border-radius: 14px; overflow: visible; }
+  .viph-img-wrap .viph-zoom-hint { position: static; display: block; width: max-content; margin: 5px 0 0 auto; font-size: 9px; font-weight: 800; color: #0b1220; background: rgba(246,216,120,0.92); padding: 2px 8px; border-radius: 999px; }
   /* 컬쳐캐피탈 VIP 분석카드 단독 화면: 기존 급등주 TOP 3 · 옛날 성적표(radar_scorecard) 보기 전환 토글은 전 화면(마스터·고객·미리보기 공통)에서 숨김 */
   #radarKrPanel, #radarCoinPanel, #radarScorecardPanel, #masterRadarView > .sc-view-toggle { display: none !important; }
   body.vip-card-only #radarKrPanel, body.vip-card-only #radarCoinPanel,
@@ -1931,10 +2031,10 @@
 <!-- EVENT_MODAL_END -->
 
 <!-- VIP_OVERSEAS_ZOOM_START -->
-<!-- 컬쳐캐피탈 VIP 분석카드 풀스크린 확대 모달 -->
+<!-- 컬쳐캐피탈 VIP 분석카드 풀스크린 확대 모달 — 실시간 라이브 HTML 카드 그대로 확대·연동 (2026-12-29) -->
 <div class="modal-bg" id="vipOverseasZoomModal" onclick="if(event.target===this)closeVipOverseasZoom()">
   <div class="viph-zoom-box">
-    <img class="viph-zoom-img" id="vipOverseasZoomImg" src="" alt="컬쳐캐피탈 VIP 분석카드 확대">
+    <div class="vip-zoom-card" id="vipOverseasZoomCard" aria-label="컬쳐캐피탈 VIP 분석카드 확대"></div>
     <button class="viph-zoom-close" onclick="closeVipOverseasZoom()">✕ 닫기</button>
   </div>
 </div>
@@ -6629,6 +6729,194 @@ function vipApplyGradeSync(isVip, opts) {
 }
 const vipScorecardState = { byMarket: {}, loading: {} };
 
+/* ---------- 실시간 라이브 카드 (2026-12-29 · 12초 폴링 · /api/vip-cards/live) ---------- */
+const VIP_LIVE_POLL_MS = 12000;
+const vipLiveState = { byMarket: {}, loading: {}, zoomKey: '' };
+
+function vipLiveSlot(market) {
+  if (!vipLiveState.byMarket[market]) vipLiveState.byMarket[market] = { data: null, ts: 0, prev: {} };
+  return vipLiveState.byMarket[market];
+}
+
+function vipRich(s) {
+  /* **강조** 마커만 골드 볼드로 (나머지는 전부 이스케이프) */
+  return vipEsc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+}
+
+function vipLiveFallback(p) {
+  const r = p.ruler || {};
+  const lv = p.live || {};
+  const min = Number(r.min || 0), max = Number(r.max || 0);
+  const cur = Number(r.current || lv.base || 0);
+  const pinPct = max > min ? Math.max(0, Math.min(100, ((cur - min) / (max - min)) * 100)) : 50;
+  return {
+    key: p.key, rank: p.rank, live: false,
+    currentLabel: p.price || '', dayChangePctText: p.change || '', dayChangeDir: p.changeDir || 'flat',
+    vsBasePct: 0, vsBasePctText: '+0.0%', openLabel: '-', openChangePct: 0, openChangePctText: '-',
+    maxOpenPctText: '-', pinPct: pinPct, timeLabel: '--:--:--', quoteSource: lv.source || '',
+    lowLabel: '-', highLabel: '-', statusTone: 'wait', statusBadge: '시세 확인 중',
+    statusMessage: '실시간 시세 확인 중', statusCode: 'waiting', targetTouched: false,
+  };
+}
+
+function vipLiveFor(p) {
+  const slot = vipLiveSlot(vipOverseasState.tab === 'coin' ? 'coin' : 'kr');
+  const d = slot.data;
+  if (d && Array.isArray(d.items)) {
+    const it = d.items.find(function (x) { return x && !x.locked && x.key === p.key; });
+    if (it) return it;
+  }
+  return vipLiveFallback(p);
+}
+
+function vipLiveCardHtml(p, isZoom) {
+  const live = vipLiveFor(p);
+  const r = p.ruler || {};
+  const min = Number(r.min || 0), max = Number(r.max || 0), span = (max - min) || 1;
+  const zones = (r.zones || []).map(function (z) {
+    const l = Math.max(0, Math.min(100, ((z.from - min) / span) * 100));
+    const rr = Math.max(0, Math.min(100, ((z.to - min) / span) * 100));
+    const w = Math.max(1.5, rr - l);
+    return '<span class="vlc-zone ' + vipEsc(z.kind) + '" style="left:' + l.toFixed(1) + '%;width:' + w.toFixed(1) + '%;"></span>';
+  }).join('');
+  const why = (p.why || []).map(function (x) { return '<li>' + vipRich(x) + '</li>'; }).join('');
+  const tiles = (p.tiles || []).map(function (t) {
+    return '<div class="vlc-tile"><span class="vlc-tile-l">' + vipEsc(t.label) + '</span><span class="vlc-tile-v">' + vipEsc(t.value) + '<small>' + vipEsc(t.sub || '') + '</small></span></div>';
+  }).join('');
+  const pts = p.points || [];
+  const points = pts.map(function (x, i) { return '<li' + (i === pts.length - 1 ? ' class="dim"' : '') + '>' + vipRich(x) + '</li>'; }).join('');
+  const lv = p.levels || {};
+  const sup = p.support || {}, res = p.resist || {};
+  const dir = live.dayChangeDir || 'flat';
+  const tone = vipEsc(live.statusTone || 'wait');
+  const ocCls = Number(live.openChangePct) >= 0 ? 'up' : 'down';
+  const vbCls = Number(live.vsBasePct) >= 0 ? 'up' : 'down';
+  const tick = p.ticker ? '<span class="ticker">' + vipEsc(p.ticker) + '</span>' : '';
+  const tapAttr = isZoom ? '' : (' onclick="openVipOverseasZoom(\'' + vipEsc(p.key) + '\')" title="탭하면 크게 보기"');
+  return '<div class="vlc-wrap" data-vpick="' + vipEsc(p.key) + '"' + tapAttr + '>' +
+    '<div class="vlc-topbar"></div>' +
+    '<div class="vlc-body">' +
+      '<div class="vlc-statusbar tone-' + tone + '" data-vl="statusbar"><span class="vlc-status-dot"></span><span data-vl="status">' + vipEsc(live.statusBadge || '') + '</span><span class="vlc-status-msg" data-vl="statusmsg">' + vipEsc(live.statusMessage || '') + '</span></div>' +
+      '<div class="vlc-badge-row"><span class="vlc-badge"><span class="dot"></span>' + vipEsc(p.badgeText || '컬쳐캐피탈 × GSI · VIP 분석카드 · 2026.12.29') + '</span></div>' +
+      '<div class="vlc-title-row">' +
+        '<h3 class="vlc-title">' + vipEsc(p.name) + tick + '</h3>' +
+        '<div class="vlc-price-box">' +
+          '<span class="vlc-price-label">현재가 · 실시간</span>' +
+          '<span class="vlc-price" data-vl="price">' + vipEsc(live.currentLabel || '') + '</span>' +
+          '<span class="vlc-chg ' + dir + '" data-vl="chg">' + vipEsc(live.dayChangePctText || '') + '</span>' +
+        '</div>' +
+      '</div>' +
+      '<p class="vlc-subtitle">' + vipEsc(p.tagline || '') + '</p>' +
+      '<div class="vlc-openline"><span>오늘 시가 <b data-vl="open">' + vipEsc(live.openLabel || '-') + '</b></span><span>시가 대비 <b class="' + ocCls + '" data-vl="openchg">' + vipEsc(live.openChangePctText || '-') + '</b></span><span>최고 <b data-vl="maxopen">' + vipEsc(live.maxOpenPctText || '-') + '</b></span></div>' +
+      '<div class="vlc-live-row"><span class="vlc-live-dot"></span><span>LIVE · <span data-vl="clock">' + vipEsc(live.timeLabel || '--:--:--') + '</span></span><span class="vlc-live-src" data-vl="src">' + vipEsc(live.quoteSource || '') + '</span></div>' +
+      '<section class="vlc-panel"><div class="vlc-sec-head"><span class="vlc-num">1</span><span>왜 지금 이 종목인가</span><span class="vlc-sec-src">2026.12.29 당일 이슈</span></div><ul class="vlc-why">' + why + '</ul></section>' +
+      '<section class="vlc-panel"><div class="vlc-sec-head"><span class="vlc-num">2</span><span>해외 시각 근거</span><span class="vlc-sec-src">글로벌 IB · 해외 데이터</span></div><div class="vlc-tiles">' + tiles + '</div><div class="vlc-footnote">' + vipEsc(p.footnote || '') + '</div></section>' +
+      '<section class="vlc-panel"><div class="vlc-sec-head"><span class="vlc-num">3</span><span>기억할 가격</span><span class="vlc-sec-src">왼쪽은 버틸 자리 · 오른쪽은 막힐 자리</span></div>' +
+        '<div class="vlc-gauge"><div class="vlc-track">' + zones + '</div>' +
+          '<div class="vlc-pin" data-vl="pin" style="left:' + Number(live.pinPct || 50).toFixed(1) + '%"><span class="vlc-pin-lbl" data-vl="pinlbl">● ' + vipEsc(live.currentLabel || '') + '</span><span class="vlc-pin-dot"></span></div>' +
+        '</div>' +
+        '<div class="vlc-gl-row">' +
+          '<div class="vlc-gl left"><span class="vlc-gl-k">내릴 때 버텨야 할 자리</span><span class="vlc-gl-v">' + vipEsc(sup.value || '') + '</span><span class="vlc-gl-s">' + vipEsc(sup.break || '') + '</span></div>' +
+          '<div class="vlc-gl right"><span class="vlc-gl-k">오를 때 막힐 자리</span><span class="vlc-gl-v">' + vipEsc(res.value || '') + '</span><span class="vlc-gl-s">' + vipEsc(res.break || '') + '</span></div>' +
+        '</div>' +
+        '<div class="vlc-levels">' +
+          '<div class="vlc-lv"><span class="k">기준가 :</span><b>' + vipEsc(p.price || '') + '</b><span class="n">(' + vipEsc(lv.stamp || '') + ') ' + vipEsc(lv.baseNote || '') + '</span></div>' +
+          '<div class="vlc-lv"><span class="k sup">방어선 :</span><b>' + vipEsc(sup.value || '') + '</b><span class="n">' + vipEsc(lv.supportNote || sup.note || '') + '</span></div>' +
+          '<div class="vlc-lv"><span class="k res">막힐 자리 :</span><b>' + vipEsc(res.value || '') + '</b><span class="n">' + vipEsc(lv.resistNote || res.note || '') + '</span></div>' +
+        '</div>' +
+        '<div class="vlc-meter"><span class="vlc-badge-status tone-' + tone + '" data-vl="badge">' + vipEsc(live.statusBadge || '') + '</span><span class="vlc-vsbase ' + vbCls + '" data-vl="vsbase">기준가 대비 ' + vipEsc(live.vsBasePctText || '+0.0%') + '</span><span class="vlc-vsbase" data-vl="range">장중 ' + vipEsc(live.lowLabel || '-') + '~' + vipEsc(live.highLabel || '-') + '</span></div>' +
+      '</section>' +
+      '<section class="vlc-panel"><div class="vlc-sec-head"><span class="vlc-num">4</span><span>대응 포인트</span><span class="vlc-sec-src">패스 조건 포함</span></div><ul class="vlc-points">' + points + '</ul></section>' +
+      '<div class="vlc-warn">' + vipEsc(p.warn || '') + '</div>' +
+    '</div>' +
+  '</div>';
+}
+
+function vipLiveApply(root) {
+  if (!root) return;
+  root.querySelectorAll('.vlc-wrap[data-vpick]').forEach(function (card) {
+    const key = card.getAttribute('data-vpick');
+    const p = vipOverseasPickByKey(key);
+    if (!p || p.locked) return;
+    const live = vipLiveFor(p);
+    const slot = vipLiveSlot(vipOverseasState.tab === 'coin' ? 'coin' : 'kr');
+    const curNum = live.live ? Number(live.currentPrice) : null;
+    const prevNum = slot.prev[key];
+    const setTxt = function (sel, txt) { const el = card.querySelector(sel); if (el) el.textContent = txt; };
+    const priceEl = card.querySelector('[data-vl="price"]');
+    if (priceEl) {
+      priceEl.textContent = live.currentLabel || '';
+      if (curNum !== null && prevNum !== undefined && prevNum !== null && curNum !== prevNum) {
+        priceEl.classList.remove('flash-up', 'flash-down');
+        void priceEl.offsetWidth;
+        priceEl.classList.add(curNum > prevNum ? 'flash-up' : 'flash-down');
+        setTimeout(function () { priceEl.classList.remove('flash-up', 'flash-down'); }, 1050);
+      }
+    }
+    if (curNum !== null) slot.prev[key] = curNum;
+    setTxt('[data-vl="chg"]', live.dayChangePctText || '');
+    setTxt('[data-vl="clock"]', live.timeLabel || '--:--:--');
+    setTxt('[data-vl="src"]', live.quoteSource || '');
+    setTxt('[data-vl="open"]', live.openLabel || '-');
+    setTxt('[data-vl="openchg"]', live.openChangePctText || '-');
+    setTxt('[data-vl="maxopen"]', live.maxOpenPctText || '-');
+    setTxt('[data-vl="status"]', live.statusBadge || '');
+    setTxt('[data-vl="statusmsg"]', live.statusMessage || '');
+    setTxt('[data-vl="badge"]', live.statusBadge || '');
+    setTxt('[data-vl="vsbase"]', '기준가 대비 ' + (live.vsBasePctText || '+0.0%'));
+    setTxt('[data-vl="range"]', '장중 ' + (live.lowLabel || '-') + '~' + (live.highLabel || '-'));
+    setTxt('[data-vl="pinlbl"]', '● ' + (live.currentLabel || ''));
+    const pin = card.querySelector('[data-vl="pin"]');
+    if (pin) pin.style.left = Number(live.pinPct || 50).toFixed(1) + '%';
+    const chg = card.querySelector('[data-vl="chg"]');
+    if (chg) chg.className = 'vlc-chg ' + (live.dayChangeDir || 'flat');
+    const sb = card.querySelector('[data-vl="statusbar"]');
+    if (sb) sb.className = 'vlc-statusbar tone-' + (live.statusTone || 'wait');
+    const bd = card.querySelector('[data-vl="badge"]');
+    if (bd) bd.className = 'vlc-badge-status tone-' + (live.statusTone || 'wait');
+    const vb = card.querySelector('[data-vl="vsbase"]');
+    if (vb) vb.className = 'vlc-vsbase ' + (Number(live.vsBasePct) >= 0 ? 'up' : 'down');
+    const oc = card.querySelector('[data-vl="openchg"]');
+    if (oc) oc.className = Number(live.openChangePct) >= 0 ? 'up' : 'down';
+  });
+}
+
+function vipLiveApplyAll() {
+  const list = document.getElementById('viphList');
+  if (list) vipLiveApply(list);
+  if (vipLiveState.zoomKey) {
+    const zc = document.getElementById('vipOverseasZoomCard');
+    if (zc) vipLiveApply(zc);
+  }
+}
+
+async function loadVipLive(force) {
+  if (!vipOverseasAllowed()) return;
+  const market = vipOverseasState.tab === 'coin' ? 'coin' : 'kr';
+  const slot = vipLiveSlot(market);
+  if (vipLiveState.loading[market]) return;
+  if (!force && slot.data && (Date.now() - slot.ts < 10000)) { if (vipOverseasState.tab === market) vipLiveApplyAll(); return; }
+  vipLiveState.loading[market] = true;
+  try {
+    const isMaster = isMasterRadarAllowed();
+    const hdr = isMaster ? { 'X-Master-Pin': state.passcode } : radarReadHeaders();
+    const res = await fetch('api/vip-cards/live?market=' + market, { headers: hdr, cache: 'no-store' });
+    if (res.status === 401 || res.status === 403) { if (isMaster) syncMasterRadarLock(); return; }
+    const d = await res.json();
+    if (d && d.ok) {
+      slot.data = d; slot.ts = Date.now();
+      if (vipOverseasState.tab === market) vipLiveApplyAll();
+    }
+  } catch (e) {} finally { vipLiveState.loading[market] = false; }
+}
+
+function vipLiveTick() {
+  if (!vipOverseasAllowed() || document.hidden) return;
+  const sec = document.getElementById('masterVipOverseas');
+  if (!sec || sec.hidden) return;
+  loadVipLive(false);
+}
+
 function vipOverseasAllowed() {
   /* 마스터 · 인증 직원 · 활성 고객(?uid=) 모두 컬쳐캐피탈 VIP 분석카드 화면 사용(권한별 마스킹은 서버가 보장) */
   return !isPreviewMode() && (isMasterRadarAllowed() || isAuthenticatedStaff() || isActiveCustomerView());
@@ -6799,18 +7087,21 @@ function openVipOverseasZoom(key) {
   if (vipOverseasPickLocked(key)) return;
   const p = vipOverseasPickByKey(key);
   if (!p) return;
-  const img = document.getElementById('vipOverseasZoomImg');
-  if (img) { img.src = p.image; img.alt = p.imageAlt || p.name; }
+  vipLiveState.zoomKey = key;
+  const zc = document.getElementById('vipOverseasZoomCard');
+  if (zc) { zc.innerHTML = vipLiveCardHtml(p, true); vipLiveApply(zc); }
   const m = document.getElementById('vipOverseasZoomModal');
   if (m) m.classList.add('show');
+  loadVipLive(false);
 }
 
 function closeVipOverseasZoom() {
   const m = document.getElementById('vipOverseasZoomModal');
   if (m) m.classList.remove('show');
-  // 확대 모달에 남은 원본 이미지 주소도 즉시 지운다(잠금 전환 시 DOM 평문 0건 유지)
-  const img = document.getElementById('vipOverseasZoomImg');
-  if (img) { img.removeAttribute('src'); img.alt = '컬쳐캐피탈 VIP 분석카드 확대'; }
+  // 확대 모달에 남은 라이브 카드 DOM 도 즉시 지운다(잠금 전환 시 DOM 평문 0건 유지)
+  vipLiveState.zoomKey = '';
+  const zc = document.getElementById('vipOverseasZoomCard');
+  if (zc) { zc.innerHTML = ''; zc.setAttribute('aria-label', '컬쳐캐피탈 VIP 분석카드 확대'); }
 }
 
 function vipRulerHtml(p) {
@@ -6873,18 +7164,13 @@ function vipPickHtml(p) {
     '<span class="viph-rank-asof">' + vipEsc(p.asOf) + '</span></div>';
 
   const open = !!vipOverseasState.openBrief[p.key];
-  const priceHtml = '<span class="viph-price">' + vipEsc(p.price) + '</span>' +
-    (p.priceKrw ? '<span class="viph-price-won">' + vipEsc(p.priceKrw) + '</span>' : '') +
-    '<span class="viph-chg' + (p.changeDir === 'down' ? ' down' : '') + '">' + vipEsc(p.change) + '</span>';
 
+  /* 실시간 라이브 HTML 카드(아이보리·골드 시안) — 탭하면 같은 카드가 확대 모달에서 실시간 연동 */
   return '<div class="viph-pick' + (first ? ' top1' : '') + '" data-key="' + vipEsc(p.key) + '">' + rankRow +
     '<div class="viph-img-wrap" onclick="openVipOverseasZoom(\'' + vipEsc(p.key) + '\')" title="탭하면 크게 보기">' +
-      '<img class="viph-img" src="' + vipEsc(p.image) + '" alt="' + vipEsc(p.imageAlt) + '" loading="lazy" width="720" height="900">' +
+      vipLiveCardHtml(p, false) +
       '<span class="viph-zoom-hint">🔍 탭하면 크게 보기</span>' +
     '</div>' +
-    '<div class="viph-name-row"><div class="viph-name">' + vipEsc(p.name) + '<span class="viph-ticker">' + vipEsc(p.ticker) + '</span></div>' +
-      '<div class="viph-price-box">' + priceHtml + '</div></div>' +
-    '<div class="viph-tagline">' + vipEsc(p.tagline) + '</div>' +
     '<button class="viph-more-btn' + (open ? ' open' : '') + '" onclick="toggleVipOverseasBrief(\'' + vipEsc(p.key) + '\')" aria-expanded="' + (open ? 'true' : 'false') + '">' +
       (open ? 'VIP 핵심 브리핑 접기 ▴' : 'VIP 핵심 브리핑 더보기 ▾') + '</button>' +
     '<div class="viph-brief" id="viphBrief-' + vipEsc(p.key) + '"' + (open ? '' : ' hidden') + '>' + vipBriefHtml(p) + '</div>' +
@@ -6910,6 +7196,8 @@ function vipRenderOverseas() {
   if (vipOverseasState.lockPreview) closeVipOverseasZoom();
   if (!tab) { box.innerHTML = '<div class="viph-empty">표시할 브리핑이 없습니다.</div>'; return; }
   box.innerHTML = (tab.picks || []).map(vipPickHtml).join('') || '<div class="viph-empty">표시할 브리핑이 없습니다.</div>';
+  vipLiveApply(box);
+  loadVipLive(false);
 }
 
 /* ---------- 기억할 가격 자동 성적표 (30초 캐시 · 마스터 X-Master-Pin / 직원·고객 radarReadHeaders) ---------- */
@@ -7022,6 +7310,9 @@ function renderVipScorecard() {
   box.innerHTML = html;
 }
 
+/* 실시간 라이브 카드 12초 폴링 타이머 — 숨김 화면에서는 vipLiveTick 이 건너뛴다 */
+setInterval(vipLiveTick, VIP_LIVE_POLL_MS);
+
 (async function init() {
   updateTpSlVisBtn();
   bindChartPanZoom();
@@ -7073,7 +7364,7 @@ function renderVipScorecard() {
 
 // 대역폭 절감: 탭/앱이 다시 보일 때 시세를 즉시 한 번 갱신한다(백그라운드에서는 폴링 중단).
 document.addEventListener('visibilitychange', function() {
-  if (!document.hidden) fetchQuote(true);
+  if (!document.hidden) { fetchQuote(true); vipLiveTick(); }
 });
 </script>
 </body>
