@@ -9245,7 +9245,8 @@ def _vip_live_item(pick, quote, now_kst):
             max_open_pct = max_base_pct
         if target_touched:
             status_code, status_tone = "target_hit", "hit"
-            status_badge = "✅ 목표가 터치 · 청산 완료 (" + _vip_live_signed_pct(max_open_pct, 2) + ")"
+            # 2026-12-30 캡틴 지시: 목표가 터치 괄호 퍼센트는 시가 대비가 아니라 포착가(base) 기준(장중 최고 도달)
+            status_badge = "✅ 목표가 터치 · 청산 완료 (" + _vip_live_signed_pct(max_base_pct, 2) + ")"
             status_msg = "청산 완료 · 추가 진입 대기"
         elif cur < sup_lo - 1e-9:
             status_code, status_badge, status_tone, status_msg = "breakdown", "방어선 이탈", "down", "방어선 이탈 · 리스크 관리"
@@ -10021,7 +10022,8 @@ def _vip_scorecard_build_item(row, quote):
         max_open_pct = 0.0
     target_status = ""
     if target_touched:
-        target_status = "✅ 목표가 터치 · 청산 완료 (%+.2f%%)" % max_open_pct
+        # 2026-12-30 캡틴 지시: 목표가 터치 괄호 퍼센트는 시가 대비(max_open_pct)가 아니라 포착가(base) 기준(highPct)
+        target_status = "✅ 목표가 터치 · 청산 완료 (%+.2f%%)" % high_pct
     if not live:
         resist_status = "확인 중"
         support_status = "확인 중"
