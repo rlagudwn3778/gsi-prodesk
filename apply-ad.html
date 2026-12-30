@@ -321,18 +321,10 @@
     font-size: 15px; font-weight: 600; line-height: 1.52; color: #f1f6fc;
     letter-spacing: -0.01em;
   }
-  .tg-btn {
-    margin-top: 8px;
-    display: flex; align-items: center; justify-content: center; gap: 6px;
-    background: rgba(212, 175, 55, 0.16);
-    border: 1px solid rgba(245, 211, 108, 0.52);
-    border-radius: 12px; padding: 10px 12px;
-    font-size: 14.5px; font-weight: 900; color: var(--gold-strong); letter-spacing: -0.01em;
-    text-decoration: none; cursor: pointer;
-    transition: transform 0.12s ease, background 0.15s ease;
+  .tg-meta {
+    margin-top: 7px; padding-left: 2px;
+    font-size: 11.5px; font-weight: 600; color: #8ea0b8; letter-spacing: -0.01em;
   }
-  .tg-btn:active { transform: scale(0.985); background: rgba(212, 175, 55, 0.26); }
-  .tg-btn .arr { font-size: 15px; line-height: 1; }
 
   /* ===== 핵심 ② · 당일 주목 종목 카드 미리보기 ===== */
   .stock-card {
@@ -398,16 +390,8 @@
   /* ===== 핵심 ② · 카드 2장 (국내주식 + 나스닥지수 선물) ===== */
   .twin {
     display: flex; flex-direction: column; gap: 12px;
-    scroll-margin-top: 14px; border-radius: 20px;
   }
   .twin .stock-card { margin-top: 0; }
-  .twin.flash { animation: cardFlash 1.6s ease-out 1; }
-  @keyframes cardFlash {
-    0%   { box-shadow: 0 0 0 0 rgba(245, 211, 108, 0); }
-    16%  { box-shadow: 0 0 0 3px rgba(245, 211, 108, 0.9), 0 0 36px rgba(245, 211, 108, 0.55); }
-    55%  { box-shadow: 0 0 0 3px rgba(245, 211, 108, 0.45), 0 0 26px rgba(245, 211, 108, 0.30); }
-    100% { box-shadow: 0 0 0 0 rgba(245, 211, 108, 0); }
-  }
 
   /* ===== 신청 폼 ===== */
   .form-card {
@@ -509,9 +493,8 @@
 
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    .phone, .lock-notif, .notif-live i, .twin.flash { animation: none !important; }
+    .phone, .lock-notif, .notif-live i { animation: none !important; }
     .lock-notif { opacity: 1; transform: none; }
-    .twin.flash { box-shadow: 0 0 0 2px rgba(245, 211, 108, 0.8); }
   }
 
   @media (min-width: 480px) {
@@ -592,14 +575,14 @@
         </div>
 
         <div class="prev-cap">텔레그램 알림 미리보기</div>
-        <div class="tg" role="group" aria-label="텔레그램 메시지 예시: 인사이트 데스크 알림, 09:05, 오늘 국내·외 주요 일정 및 주목 종목 카드 2장이 준비되었습니다. 버튼을 누르면 아래 카드 미리보기로 이동합니다.">
+        <div class="tg" role="group" aria-label="텔레그램 메시지 예시: 인사이트 데스크 알림, 09:05, 오늘 국내·외 주요 일정 및 주목 종목 카드 2장이 준비되었습니다.">
           <div class="tg-head">
             <div class="tg-avatar" aria-hidden="true">ID</div>
             <div class="tg-name">인사이트 데스크 알림</div>
             <div class="tg-time">09:05</div>
           </div>
-          <div class="tg-bubble">오늘 국내·외 주요 일정 및 주목 종목 카드 2장이 준비되었습니다. 링크에서 바로 확인하세요.</div>
-          <a class="tg-btn" id="tgCardBtn" href="#cardPreview">카드 바로 열기 <span class="arr" aria-hidden="true">↗</span></a>
+          <div class="tg-bubble">오늘 국내·외 주요 일정 및 주목 종목 카드 2장이 준비되었습니다.</div>
+          <div class="tg-meta">09:05 발송 · 예시</div>
         </div>
         <p class="prev-note">※ 실제 발송 화면을 바탕으로 한 예시입니다.</p>
       </div>
@@ -869,23 +852,6 @@
   function show(text, kind) {
     msg.textContent = text;
     msg.className = 'form-msg show ' + kind;
-  }
-
-  // 텔레그램 미리보기의 '카드 바로 열기' — 같은 페이지 #cardPreview로 부드럽게 이동 + 골드 하이라이트
-  var tgCardBtn = document.getElementById('tgCardBtn');
-  var cardPreview = document.getElementById('cardPreview');
-  var flashTimer = null;
-  if (tgCardBtn && cardPreview) {
-    tgCardBtn.addEventListener('click', function (e) {
-      e.preventDefault();
-      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      cardPreview.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
-      cardPreview.classList.remove('flash');
-      void cardPreview.offsetWidth;
-      cardPreview.classList.add('flash');
-      if (flashTimer) clearTimeout(flashTimer);
-      flashTimer = setTimeout(function () { cardPreview.classList.remove('flash'); }, 1700);
-    });
   }
 
   // 유입처(?src=) 자동 수집 — 광고 매체별 유입 경로를 hidden input에 보관
