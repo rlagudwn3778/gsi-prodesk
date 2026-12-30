@@ -6801,7 +6801,7 @@ function vipLiveCardHtml(p, isZoom) {
     '<div class="vlc-topbar"></div>' +
     '<div class="vlc-body">' +
       '<div class="vlc-statusbar tone-' + tone + '" data-vl="statusbar"><span class="vlc-status-dot"></span><span data-vl="status">' + vipEsc(live.statusBadge || '') + '</span><span class="vlc-status-msg" data-vl="statusmsg">' + vipEsc(live.statusMessage || '') + '</span></div>' +
-      '<div class="vlc-badge-row"><span class="vlc-badge"><span class="dot"></span>' + vipEsc(p.badgeText || '컬쳐캐피탈 × GSI · VIP 분석카드 · 2026.12.29') + '</span></div>' +
+      '<div class="vlc-badge-row"><span class="vlc-badge"><span class="dot"></span>' + vipEsc(p.badgeText || '컬쳐캐피탈 × GSI · VIP 분석카드 · 2026.12.30') + '</span></div>' +
       '<div class="vlc-title-row">' +
         '<h3 class="vlc-title">' + vipEsc(p.name) + tick + '</h3>' +
         '<div class="vlc-price-box">' +
@@ -6813,7 +6813,7 @@ function vipLiveCardHtml(p, isZoom) {
       '<p class="vlc-subtitle">' + vipEsc(p.tagline || '') + '</p>' +
       '<div class="vlc-openline"><span>오늘 시가 <b data-vl="open">' + vipEsc(live.openLabel || '-') + '</b></span><span>시가 대비 <b class="' + ocCls + '" data-vl="openchg">' + vipEsc(live.openChangePctText || '-') + '</b></span><span>최고 <b data-vl="maxopen">' + vipEsc(live.maxOpenPctText || '-') + '</b></span></div>' +
       '<div class="vlc-live-row"><span class="vlc-live-dot"></span><span>LIVE · <span data-vl="clock">' + vipEsc(live.timeLabel || '--:--:--') + '</span></span><span class="vlc-live-src" data-vl="src">' + vipEsc(live.quoteSource || '') + '</span></div>' +
-      '<section class="vlc-panel"><div class="vlc-sec-head"><span class="vlc-num">1</span><span>왜 지금 이 종목인가</span><span class="vlc-sec-src">2026.12.29 당일 이슈</span></div><ul class="vlc-why">' + why + '</ul></section>' +
+      '<section class="vlc-panel"><div class="vlc-sec-head"><span class="vlc-num">1</span><span>왜 지금 이 종목인가</span><span class="vlc-sec-src">' + (String(p.asOf || '2026.12.30').slice(0, 10).replace(/-/g, '.')) + ' 당일 이슈</span></div><ul class="vlc-why">' + why + '</ul></section>' +
       '<section class="vlc-panel"><div class="vlc-sec-head"><span class="vlc-num">2</span><span>해외 시각 근거</span><span class="vlc-sec-src">글로벌 IB · 해외 데이터</span></div><div class="vlc-tiles">' + tiles + '</div><div class="vlc-footnote">' + vipEsc(p.footnote || '') + '</div></section>' +
       '<section class="vlc-panel"><div class="vlc-sec-head"><span class="vlc-num">3</span><span>기억할 가격</span><span class="vlc-sec-src">왼쪽은 버틸 자리 · 오른쪽은 막힐 자리</span></div>' +
         '<div class="vlc-gauge"><div class="vlc-track">' + zones + '</div>' +
