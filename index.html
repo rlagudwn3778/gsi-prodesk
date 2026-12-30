@@ -245,6 +245,12 @@
     background: transparent; color: var(--muted); font-size: 11.5px; font-weight: 700; cursor: pointer;
   }
   .seg-btn.active { background: var(--gold-dim); color: var(--gold-strong); border: 1px solid var(--gold-border); }
+  /* 🔔 고객 타점 알림 설정 패널 (제주04·마스터 전용) — 50대+도 바로 누르는 큰 버튼 */
+  .subm-btn {
+    padding: 13px 6px; border-radius: 10px; border: 1px solid var(--border);
+    background: rgba(255,255,255,0.03); color: var(--muted); font-size: 13px; font-weight: 800; cursor: pointer;
+  }
+  .subm-btn.on { background: var(--gold-dim); border-color: var(--gold-border); color: var(--gold-strong); }
 
   .custom-tpsl { display: none; flex-direction: column; gap: 8px; padding: 10px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--border); margin-bottom: 10px; }
   .custom-tpsl.show { display: flex; }
@@ -1478,6 +1484,7 @@
       <button class="tf-btn active" onclick="setTf('5m', this)">5분</button>
       <button class="tf-btn" onclick="setTf('15m', this)">15분</button>
       <button class="tf-btn" onclick="setTf('60m', this)">60분</button>
+      <button class="tf-btn" onclick="setTf('1d', this)">일봉</button>
     </div>
 
     <div class="tf-row" style="margin-bottom:8px;">
@@ -1630,6 +1637,7 @@
       <button class="seg-btn active" id="tabCustBtn" onclick="switchAdminTab('cust')">고객 발급</button>
       <button class="seg-btn" id="tabListBtn" onclick="switchAdminTab('list')">고객 목록</button>
       <button class="seg-btn" id="tabIndBtn" onclick="switchAdminTab('ind')">지표 추가</button>
+      <button class="seg-btn" id="tabAlertBtn" onclick="switchAdminTab('alert')" style="display:none;">🔔 타점 알림</button>
       <button class="seg-btn" id="tabMasterBtn" onclick="switchAdminTab('master')" style="display:none;">👑 직원</button>
       <button class="seg-btn" id="tabOverviewBtn" onclick="switchAdminTab('overview')" style="display:none;">📊 현황</button>
     </div>
@@ -1700,7 +1708,44 @@
     </div>
 
 
-    <!-- 고객 목록 (관리자 센터 v2) -->
+    <!-- 🔔 고객 타점 알림 설정 (제주04 · 마스터 로그인 시에만 노출) -->
+    <div id="adminAlertTab" style="display:none; flex-direction:column; gap:10px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap;">
+        <div style="font-size:17px; font-weight:800; color:var(--text);">🔔 고객 타점 알림 설정</div>
+        <span class="badge gold" style="font-size:9.5px;">제주04 · 캡틴 전용</span>
+      </div>
+      <div style="font-size:11px; color:var(--muted); line-height:1.55;">고른 종목에 <b style="color:var(--gold-strong);">BB60 + MACD</b> 타점이 뜨면 그 고객 폰으로 알림이 갑니다. <b>고객 자기 폰에서 🔔 알림을 한 번 켜 둔 상태여야</b> 울려요.</div>
+      <div class="fld">
+        <label>누구의 알림을 바꿀까요?</label>
+        <select id="submTarget" onchange="loadSubmState()"></select>
+      </div>
+      <div class="fld">
+        <label>① 감시 종목 (여러 개 선택 가능)</label>
+        <div id="submSyms" style="display:grid; grid-template-columns:1fr 1fr; gap:6px;">
+          <button type="button" class="subm-btn" data-sym="US100" onclick="toggleSubmSym(this)">📈 나스닥</button>
+          <button type="button" class="subm-btn" data-sym="XAUUSD" onclick="toggleSubmSym(this)">🥇 골드</button>
+          <button type="button" class="subm-btn" data-sym="HSI" onclick="toggleSubmSym(this)">🇭🇰 항셍</button>
+          <button type="button" class="subm-btn" data-sym="BTCUSD" onclick="toggleSubmSym(this)">🪙 비트코인</button>
+        </div>
+      </div>
+      <div class="fld">
+        <label>② 봉 (하나만 선택)</label>
+        <div id="submTfs" style="display:grid; grid-template-columns:repeat(4,1fr); gap:6px;">
+          <button type="button" class="subm-btn" data-tf="5m" onclick="pickSubmTf(this)">5분</button>
+          <button type="button" class="subm-btn" data-tf="15m" onclick="pickSubmTf(this)">15분</button>
+          <button type="button" class="subm-btn" data-tf="60m" onclick="pickSubmTf(this)">60분</button>
+          <button type="button" class="subm-btn" data-tf="1d" onclick="pickSubmTf(this)">일봉</button>
+        </div>
+      </div>
+      <div id="submStatusBox" style="font-size:11.5px; padding:9px 10px; border-radius:10px; background:rgba(255,255,255,0.03); border:1px solid var(--border); color:var(--muted); line-height:1.55;">대상을 고르면 현재 설정이 여기에 표시됩니다.</div>
+      <div style="display:flex; gap:6px;">
+        <button class="btn-soft gold" id="submSaveBtn" style="flex:1; padding:13px; font-size:14px; font-weight:800;" onclick="saveSubmTargets()">💾 이대로 저장</button>
+        <button class="btn-soft" id="submClearBtn" style="flex:0 0 auto; width:auto; padding:13px 14px; font-size:12.5px; font-weight:800; color:#fca5a5;" onclick="clearSubmTargets()">🗑️ 해제</button>
+      </div>
+      <div id="submMsg" hidden style="font-size:11.5px; padding:8px 10px; border-radius:9px; background:rgba(255,255,255,0.04); border:1px solid var(--border); color:var(--muted); line-height:1.5;"></div>
+    </div>
+
+
     <div id="adminListTab" style="display:none; flex-direction:column; gap:8px;">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <div style="font-size:17px; font-weight:800; color:var(--text);">고객 목록</div>
@@ -1795,6 +1840,7 @@
         <select id="pushSym">
           <option value="US100">US100 (나스닥)</option>
           <option value="XAUUSD">XAUUSD (골드)</option>
+          <option value="HSI">HSI (항셍)</option>
           <option value="US30">US30 (다우)</option>
           <option value="WTI">WTI (오일)</option>
           <option value="BTCUSD">BTCUSD (비트코인)</option>
@@ -1804,11 +1850,12 @@
       <div class="fld">
         <label>분봉</label>
         <select id="pushTf">
-          <option value="ALL" selected>전체 분봉 (1·5·15·60분 모두)</option>
+          <option value="ALL" selected>전체 봉 (1·5·15·60분·일봉 모두)</option>
           <option value="1m">1분봉</option>
           <option value="5m">5분봉</option>
           <option value="15m">15분봉</option>
           <option value="60m">60분봉</option>
+          <option value="1d">일봉</option>
         </select>
       </div>
     </div>
@@ -2157,6 +2204,9 @@ const SYMBOLS = [
   ]},
   { id: 'XAUUSD', name: 'XAUUSD', sub: '골드', desc: '국제 금 현물 (MTR · $100/pt)', base: 3686, dec: 2, ptVal: 100, news: [
     { tag: '원자재', txt: '달러 인덱스 약보합 흐름 속 금 현물 강세 유지' }
+  ]},
+  { id: 'HSI', name: 'HSI', sub: '항셍', desc: '홍콩 항셍지수 (Yahoo 참고용)', base: 22760, dec: 2, ptVal: 50, news: [
+    { tag: '홍콩증시', txt: '홍콩 항셍지수 흐름 확인 — 중국 경기 부양 기대감에 기술주 변동성 확대' }
   ]},
   { id: 'US30', name: 'US30', sub: '다우', desc: '다우존스 30 지수 (MTR · $10/pt)', base: 44120, dec: 2, ptVal: 10, news: [
     { tag: '순환매', txt: '산업재·금융주 중심 견조한 흐름, 장중 눌림 매수 유효' }
@@ -2912,7 +2962,7 @@ function resetChartView() {
 
 /* ===== 차트 전체화면 모달 (세로·가로 합성 회전, 항상 보이는 돌아가기/닫기) ===== */
 let _chartFsOpen = false, _chartFsLandscape = false, _chartFsPushed = false, _chartFsPrevOverflow = '';
-const CHART_FS_TF_LABELS = { '1m': '1분', '5m': '5분', '15m': '15분', '60m': '60분' };
+const CHART_FS_TF_LABELS = { '1m': '1분', '5m': '5분', '15m': '15분', '60m': '60분', '1d': '일봉' };
 
 function chartFsPresetEsc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -3573,6 +3623,8 @@ function openStaffModal() {
     if (mb) mb.style.display = 'block';
     if (ob) ob.style.display = 'block';
   }
+  const ab = document.getElementById('tabAlertBtn');
+  if (ab) ab.style.display = isSubManagerAllowed() ? 'block' : 'none';
 }
 function closeStaffModal() { document.getElementById('staffModal').classList.remove('show'); }
 
@@ -3646,7 +3698,8 @@ function onStaffLinkChange() {
 
 function switchAdminTab(tab) {
   if (state.preview && tab !== 'cust' && tab !== 'list' && tab !== 'ind') return;
-  ['cust', 'ind', 'list', 'master', 'overview'].forEach(t => {
+  if (tab === 'alert' && !isSubManagerAllowed()) return;
+  ['cust', 'ind', 'list', 'master', 'overview', 'alert'].forEach(t => {
     const el = document.getElementById('admin' + t[0].toUpperCase() + t.slice(1) + 'Tab');
     const btn = document.getElementById('tab' + t[0].toUpperCase() + t.slice(1) + 'Btn');
     if (el) el.style.display = (t === tab) ? 'flex' : 'none';
@@ -3655,6 +3708,169 @@ function switchAdminTab(tab) {
   if (tab === 'list') loadCustomerList();
   if (tab === 'master') loadStaffList();
   if (tab === 'overview') loadOverview();
+  if (tab === 'alert') loadSubmPanel();
+}
+
+/* ======================================================================
+   🔔 고객 타점 알림 설정 — 제주04 · 마스터(캡틴) 전용
+   - 서버 화이트리스트 ALLOWED_SUB_MANAGERS = {"제주04"} (+ master)
+   - 대상: 내 알림(제주04) · 담당 고객 uid → 종목 4개(나스닥·골드·항셍·비트코인) · 봉(5분·15분·60분·일봉) → 저장/해제
+   - API: GET  api/sub-manager/targets?target=...
+          POST api/sub-manager/targets/save {target, syms, tf}
+          POST api/sub-manager/targets/delete {target}
+   ====================================================================== */
+function isSubManagerAllowed() {
+  if (state.preview || state.uid) return false;
+  if (state.role === 'master') return true;
+  return state.role === 'staff' && state.staffId === '제주04' && !!state.passcode;
+}
+let submState = { target: '', targets: [], devices: { count: 0, items: [] }, telegram: { linked: false, active: false } };
+
+function submShow(t, kind) {
+  const el = document.getElementById('submMsg');
+  if (!el) return;
+  el.hidden = false;
+  el.textContent = t;
+  el.style.borderColor = kind === 'err' ? 'rgba(244,63,94,0.35)' : (kind === 'ok' ? 'rgba(16,185,129,0.35)' : 'var(--border)');
+  el.style.color = kind === 'err' ? '#fda4af' : (kind === 'ok' ? '#6ee7b7' : 'var(--muted)');
+  el.style.background = kind === 'err' ? 'var(--red-dim)' : (kind === 'ok' ? 'var(--green-dim)' : 'rgba(255,255,255,0.04)');
+}
+
+function submAuthHeaders() {
+  return { 'Content-Type': 'application/json', 'X-Staff-Id': encodeURIComponent(state.staffId || 'MASTER'), 'X-Staff-Pass': state.passcode || '' };
+}
+
+function renderSubmTargetOptions() {
+  const sel = document.getElementById('submTarget');
+  if (!sel) return;
+  const prev = sel.value || submState.target;
+  const opts = [];
+  if (state.role === 'staff') opts.push({ v: 'self', t: '🙋 내 알림 (제주04)' });
+  else opts.push({ v: '제주04', t: '🙋 제주04 (직원)' });
+  const list = (cachedCustomers || []).slice().sort((a, b) => String(custDisplayLabel(a)).localeCompare(String(custDisplayLabel(b)), 'ko'));
+  list.forEach(it => {
+    opts.push({ v: it.uid, t: '고객 · ' + custDisplayLabel(it) + (it.active ? '' : ' (만료)') });
+  });
+  sel.innerHTML = opts.map(o => `<option value="${escHtml(o.v)}">${escHtml(o.t)}</option>`).join('');
+  if (opts.some(o => o.v === prev)) sel.value = prev;
+}
+
+async function loadSubmPanel() {
+  if (!isSubManagerAllowed()) return;
+  if (!cachedCustomers.length) {
+    try {
+      const r = await fetch('api/admin/list', { headers: { 'X-Staff-Id': encodeURIComponent(state.staffId), 'X-Staff-Pass': state.passcode } });
+      const d = await r.json();
+      if (d.ok) cachedCustomers = d.items || [];
+    } catch (e) {}
+  }
+  renderSubmTargetOptions();
+  const msg = document.getElementById('submMsg');
+  if (msg) { msg.hidden = true; msg.textContent = ''; }
+  await loadSubmState();
+}
+
+function applySubmChecks() {
+  const syms = new Set((submState.targets || []).map(t => t.sym));
+  const tfs = [...new Set((submState.targets || []).map(t => t.tf))];
+  document.querySelectorAll('#submSyms .subm-btn').forEach(b => b.classList.toggle('on', syms.has(b.getAttribute('data-sym'))));
+  document.querySelectorAll('#submTfs .subm-btn').forEach(b => b.classList.toggle('on', tfs.includes(b.getAttribute('data-tf'))));
+  if (!tfs.length) {
+    const first = document.querySelector('#submTfs .subm-btn');
+    if (first) first.classList.add('on');
+  }
+}
+
+function renderSubmStatus(d) {
+  const box = document.getElementById('submStatusBox');
+  if (!box) return;
+  const tg = (submState.targets || []);
+  const cur = tg.length ? tg.map(t => `${t.symName || t.sym} ${t.tfName || t.tf}`).join(' · ') : '아직 설정 없음';
+  const dev = submState.devices || { count: 0 };
+  const devTxt = dev.count > 0 ? `웹푸시 기기 ${dev.count}대 등록됨 ✅` : '아직 웹푸시 기기 0대 ❌ — 고객이 자기 폰에서 [🔔 알림 → 해외선물 알림 켜기 / 저장]을 눌러야 울려요';
+  const tgl = submState.telegram || {};
+  const tgTxt = tgl.active ? '텔레그램 1:1 연결됨' : (tgl.linked ? '텔레그램 연결 중단됨' : '텔레그램 미연결');
+  box.innerHTML = `<div><b style="color:var(--text);">${escHtml((d && d.label) || submState.target)}</b></div>`
+    + `<div>지금 설정: <b style="color:var(--gold-strong);">${escHtml(cur)}</b></div>`
+    + `<div>폰 알림: ${escHtml(devTxt)}</div>`
+    + `<div>텔레그램: ${escHtml(tgTxt)}</div>`;
+}
+
+async function loadSubmState() {
+  if (!isSubManagerAllowed()) return;
+  const sel = document.getElementById('submTarget');
+  const target = sel ? sel.value : '';
+  if (!target) return;
+  submState.target = target;
+  const box = document.getElementById('submStatusBox');
+  if (box) box.textContent = '⏳ 현재 설정 확인 중...';
+  try {
+    const r = await fetch('api/sub-manager/targets?target=' + encodeURIComponent(target), { headers: { 'X-Staff-Id': encodeURIComponent(state.staffId || 'MASTER'), 'X-Staff-Pass': state.passcode || '' } });
+    const d = await r.json();
+    if (!d.ok) { if (box) box.textContent = '⚠️ ' + (d.error || '설정을 불러오지 못했습니다.'); return; }
+    submState = { target, targets: d.targets || [], devices: d.devices || { count: 0, items: [] }, telegram: d.telegram || { linked: false, active: false } };
+    applySubmChecks();
+    renderSubmStatus(d);
+  } catch (e) {
+    if (box) box.textContent = '⚠️ 서버에 연결하지 못했습니다.';
+  }
+}
+
+function toggleSubmSym(btn) { if (btn) btn.classList.toggle('on'); }
+
+function pickSubmTf(btn) {
+  document.querySelectorAll('#submTfs .subm-btn').forEach(b => b.classList.remove('on'));
+  if (btn) btn.classList.add('on');
+}
+
+async function saveSubmTargets() {
+  if (!isSubManagerAllowed()) return;
+  const sel = document.getElementById('submTarget');
+  const target = sel ? sel.value : '';
+  const syms = [...document.querySelectorAll('#submSyms .subm-btn.on')].map(b => b.getAttribute('data-sym'));
+  const tfBtn = document.querySelector('#submTfs .subm-btn.on');
+  const tf = tfBtn ? tfBtn.getAttribute('data-tf') : '5m';
+  if (!target) return;
+  if (!syms.length) { submShow('종목을 하나 이상 골라 주세요.', 'err'); return; }
+  submShow('⏳ 저장 중...', '');
+  try {
+    const r = await fetch('api/sub-manager/targets/save', {
+      method: 'POST', headers: submAuthHeaders(),
+      body: JSON.stringify({ target, syms, tf })
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || '저장하지 못했습니다.');
+    submState = { target, targets: d.targets || [], devices: d.devices || { count: 0, items: [] }, telegram: d.telegram || { linked: false, active: false } };
+    applySubmChecks();
+    renderSubmStatus(d);
+    const nm = { US100: '나스닥', XAUUSD: '골드', HSI: '항셍', BTCUSD: '비트코인' };
+    submShow(`✅ 저장 완료 — ${d.label || ''} · ${syms.map(s => nm[s] || s).join('·')} · ${tfBtn ? tfBtn.textContent : tf}`, 'ok');
+  } catch (e) {
+    submShow('⚠️ ' + (e.message || e), 'err');
+  }
+}
+
+async function clearSubmTargets() {
+  if (!isSubManagerAllowed()) return;
+  const sel = document.getElementById('submTarget');
+  const target = sel ? sel.value : '';
+  if (!target) return;
+  if (!window.confirm('이 대상의 타점 알림 설정을 모두 해제할까요?')) return;
+  submShow('⏳ 해제 중...', '');
+  try {
+    const r = await fetch('api/sub-manager/targets/delete', {
+      method: 'POST', headers: submAuthHeaders(),
+      body: JSON.stringify({ target })
+    });
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || '해제하지 못했습니다.');
+    submState = { target, targets: d.targets || [], devices: d.devices || { count: 0, items: [] }, telegram: d.telegram || { linked: false, active: false } };
+    applySubmChecks();
+    renderSubmStatus(d);
+    submShow('🗑️ 해제 완료 — 이 대상은 이제 타점 알림이 가지 않습니다.', 'ok');
+  } catch (e) {
+    submShow('⚠️ ' + (e.message || e), 'err');
+  }
 }
 
 async function saveCustomer() {
@@ -4359,7 +4575,7 @@ async function enableWebPush() {
     const sd = await safeJson(sr);
     if (!sd.ok) throw new Error(sd.error || '구독 저장 실패');
     localStorage.setItem('gsi_push_endpoint', sub.endpoint);
-    const tfTxt = tf === 'ALL' ? '전체 분봉(1·5·15·60분)' : tf;
+    const tfTxt = tf === 'ALL' ? '전체 봉(1·5·15·60분·일봉)' : tf;
     box.textContent = `✅ 등록 완료! (${sym} · ${tfTxt}) 이제 [🧪 테스트 알림]을 눌러 보세요.`;
     if (isMasterRadarAllowed()) { await loadMasterMarketPushPrefs(); refreshMasterAlerts(); }
   } catch (e) {

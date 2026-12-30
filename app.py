@@ -35,7 +35,15 @@ SYMBOL_MAP = {
     "WTI": "CL=F",
     "BTCUSD": "BTC-USD",
     "EURUSD": "EURUSD=X",
+    # 2026-12-30: 항셍지수 추가 — Yahoo `^HSI` 실측(5m 282봉·1d 494봉 응답) 채택, `HSI=F`는 Yahoo 404
+    "HSI": "^HSI",
 }
+
+# MTR(해외선물 시세)이 실제로 지원하는 심볼 — HSI(항셍)는 MTR 404(symbol-not-found·시세 빈값) → Yahoo 폴백
+MTR_SUPPORTED_SYMBOLS = {"US100", "XAUUSD", "US30", "WTI", "BTCUSD", "EURUSD"}
+
+# 알림 문구용 종목 표시명 (없으면 심볼 그대로)
+SYMBOL_LABELS = {"HSI": "항셍(HSI)"}
 
 MTR_CANDLE_CACHE = {}
 MTR_QUOTE_CACHE = {}
@@ -70,6 +78,9 @@ INTERVAL_MAP = {
     "5m": ("5m", "5d"),
     "15m": ("15m", "1mo"),
     "60m": ("60m", "1mo"),
+    # 2026-12-30: 일봉(1d) 추가 — 2y 범위(약 450~500봉, SMA240·BB60 계산 가능). Yahoo 전용
+    # (MTR D1은 1회 100봉 상한이라 450봉 백필에 5회 청크 필요 → 안정적인 Yahoo 일봉 사용)
+    "1d": ("1d", "2y"),
 }
 
 
@@ -229,6 +240,26 @@ def get_db():
         conn.execute("ALTER TABLE push_subscriptions ADD COLUMN coin_enabled INTEGER NOT NULL DEFAULT 1")
     if "futures_enabled" not in pscols:
         conn.execute("ALTER TABLE push_subscriptions ADD COLUMN futures_enabled INTEGER NOT NULL DEFAULT 1")
+    # 2026-12-30: 관리 대상(고객·제주04) 다중 종목·봉 타점 알림 설정
+    # - push_subscriptions 는 endpoint UNIQUE(기기 1대 = 1종목·1봉)라서, 한 사람이 여러 종목·봉을 받도록
+    #   actor 단위 타깃 목록을 따로 둘다. 발송은 actor의 활성 기기(push_subscriptions.sub_json)로 나간다.
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS push_watch_targets (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            actor TEXT NOT NULL,
+            sym TEXT NOT NULL,
+            tf TEXT NOT NULL,
+            preset TEXT NOT NULL DEFAULT 'jeju04_bb60_macd',
+            enabled INTEGER NOT NULL DEFAULT 1,
+            last_sig TEXT NOT NULL DEFAULT '',
+            created_by TEXT NOT NULL DEFAULT 'MASTER',
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            UNIQUE(actor, sym, tf, preset)
+        )
+        """
+    )
     # 마스터 레이더 일일 고정 픽 (하루 1회·시장별 스냅샷, 이후 재스캔 교체 없음)
     conn.execute(
         """
@@ -2303,6 +2334,7 @@ NEWS_QUERY_MAP = {
     "WTI": "국제유가 WTI",
     "BTCUSD": "비트코인 시세",
     "EURUSD": "유로 달러 환율",
+    "HSI": "항셍지수 홍콩 증시",
 }
 
 
@@ -2350,6 +2382,9 @@ def _quote_payload(sym="US100", tf="5m"):
     def fetch_mtr():
         token = os.environ.get("MTR_TRADER_API_TOKEN", "").strip()
         if not token:
+            return None
+        # 2026-12-30: MTR 미지원(항셍 HSI · 일봉 1d)은 MTR 호출 없이 바로 Yahoo 폴백
+        if sym not in MTR_SUPPORTED_SYMBOLS or tf not in MTR_INTERVAL_MAP:
             return None
         mtr_tf = MTR_INTERVAL_MAP.get(tf, ("M5", 86400 * 1000 * 3))[0]
         bar_ms = MTR_BAR_MS.get(tf, 300 * 1000)
@@ -2875,7 +2910,7 @@ def push_test():
     sent = 0
     last_err = ""
     for r in rows:
-        tf_label = "전체 분봉(1·5·15·60분)" if r["tf"] == "ALL" else r["tf"]
+        tf_label = "전체 봉(1·5·15·60분·일봉)" if r["tf"] == "ALL" else r["tf"]
         target_url = f"/?uid={r['actor'][5:]}" if (r["actor"] or "").startswith("CUST:") else "/"
         ok, err = send_web_push(
             r["sub_json"],
@@ -2897,6 +2932,250 @@ def push_test():
     if sent == 0:
         return jsonify(ok=False, error=last_err or "전송에 실패했습니다."), 502
     return jsonify(ok=True, sent=sent)
+
+
+# ============================================================================
+# 고객 타점 알림 설정 (2026-12-30)
+# - 제주04 전용(+ 마스터) · ALLOWED_SUB_MANAGERS 화이트리스트 (다른 직원은 403)
+# - 대상: 본인(제주04 · actor='제주04') 또는 제주04 담당 고객(CUST:<uid>)
+# - 지표: jeju04_bb60_macd 고정 · 종목 US100/XAUUSD/HSI/BTCUSD · 봉 1m/5m/15m/60m/1d
+# - 저장된 타깃은 push_watch_targets 에 actor 단위로 쌓이고, _push_watcher_loop 가
+#   actor 의 활성 웹푸시 기기(sub_json)로 발송한다. (기존 push_subscriptions 미변경·미삭제)
+# ============================================================================
+ALLOWED_SUB_MANAGERS = {"제주04"}
+SUB_MANAGER_PRESET = "jeju04_bb60_macd"
+SUB_MANAGER_SYMBOLS = ("US100", "XAUUSD", "HSI", "BTCUSD")
+SUB_MANAGER_SYM_LABELS = {"US100": "나스닥", "XAUUSD": "골드", "HSI": "항셍", "BTCUSD": "비트코인"}
+SUB_MANAGER_TFS = ("1m", "5m", "15m", "60m", "1d")
+SUB_MANAGER_TF_LABELS = {"1m": "1분봉", "5m": "5분봉", "15m": "15분봉", "60m": "60분봉", "1d": "일봉"}
+
+
+def _sub_manager_auth():
+    """고객 타점 알림 설정 권한 — 마스터 또는 ALLOWED_SUB_MANAGERS(제주04)만 통과."""
+    pin = request.headers.get("X-Master-Pin", "")
+    if pin and pin == MASTER_PIN:
+        return {"role": "master", "staffId": "MASTER", "staffName": "캡틴(마스터)"}, None
+    staff_id = unquote(request.headers.get("X-Staff-Id", "")).strip()
+    passcode = unquote(request.headers.get("X-Staff-Pass", "")).strip()
+    auth = verify_staff_or_master(staff_id, passcode)
+    if not auth:
+        return None, (jsonify(ok=False, error="직원 인증이 필요합니다."), 401)
+    if auth["role"] == "staff" and auth["staffId"] not in ALLOWED_SUB_MANAGERS:
+        return None, (jsonify(ok=False, error="고객 타점 알림 설정 권한이 없습니다. (제주04 전용)"), 403)
+    return auth, None
+
+
+def _sub_manager_resolve_target(auth, target):
+    """대상 문자열 → (actor, label, error_response).
+    'self'/'me' = 제주04 본인 · '제주04' = 제주04(마스터만) · 그 외는 고객 uid (CUST: 접두 허용)."""
+    t = str(target or "").strip()
+    if t.startswith("CUST:"):
+        t = t[5:]
+    if t in ("self", "me"):
+        if auth["role"] == "master":
+            return None, "", (jsonify(ok=False, error="대상을 선택해 주세요. (고객 uid 또는 제주04)"), 400)
+        return auth["staffId"], "내 알림", None
+    if t == "제주04":
+        if auth["role"] == "master" or auth["staffId"] == "제주04":
+            return "제주04", "제주04 (직원)", None
+        return None, "", (jsonify(ok=False, error="접근 권한이 없습니다."), 403)
+    if not t:
+        return None, "", (jsonify(ok=False, error="대상(고객 uid 또는 self)이 필요합니다."), 400)
+    conn = get_db()
+    row = conn.execute("SELECT uid, display_name, created_by FROM licenses WHERE uid = ?", (t,)).fetchone()
+    if row is None:
+        staff_row = conn.execute("SELECT staff_id FROM staff_accounts WHERE staff_id = ?", (t,)).fetchone()
+        conn.close()
+        if staff_row is not None:
+            # 다른 직원 계정은 절대 설정 불가
+            return None, "", (jsonify(ok=False, error="다른 직원의 알림 설정은 변경할 수 없습니다."), 403)
+        return None, "", (jsonify(ok=False, error="등록되지 않은 고객 코드입니다."), 404)
+    conn.close()
+    owner = row["created_by"] or "MASTER"
+    if auth["role"] == "staff" and owner != auth["staffId"]:
+        return None, "", (jsonify(ok=False, error="본인 담당 고객만 설정할 수 있습니다."), 403)
+    label = (row["display_name"] or "").strip() or row["uid"]
+    return f"CUST:{row['uid']}", label, None
+
+
+def _sub_manager_state(actor, target_label=""):
+    """특정 actor의 타점 설정 상태(타깃·기기 수·텔레그램 연결) — endpoint/sub_json 등 민감값은 미포함."""
+    conn = get_db()
+    try:
+        trows = conn.execute(
+            "SELECT * FROM push_watch_targets WHERE actor=? AND enabled=1 ORDER BY id", (actor,)
+        ).fetchall()
+        dev_rows = conn.execute(
+            "SELECT id, sym, tf, preset, created_at FROM push_subscriptions "
+            "WHERE actor=? AND enabled=1 AND COALESCE(futures_enabled,1)=1 ORDER BY id", (actor,)
+        ).fetchall()
+        label = target_label
+        if actor.startswith("CUST:"):
+            uid = actor[5:]
+            link = conn.execute(
+                "SELECT active, tg_username, linked_at FROM customer_telegram_links WHERE uid=?", (uid,)
+            ).fetchone()
+            if link is not None:
+                tg = {"linked": True, "active": bool(link["active"]), "username": link["tg_username"] or ""}
+            else:
+                tg = {"linked": False, "active": False, "username": ""}
+            if not label:
+                lic = conn.execute("SELECT display_name FROM licenses WHERE uid=?", (uid,)).fetchone()
+                label = ((lic["display_name"] or "").strip() if lic is not None else "") or uid
+        else:
+            chat = _events_staff_chat(actor)
+            tg = {"linked": bool(chat), "active": bool(chat), "username": ""}
+    finally:
+        conn.close()
+    targets = [{
+        "id": t["id"], "sym": t["sym"], "symName": SUB_MANAGER_SYM_LABELS.get(t["sym"], t["sym"]),
+        "tf": t["tf"], "tfName": SUB_MANAGER_TF_LABELS.get(t["tf"], t["tf"]),
+        "preset": t["preset"], "updatedAt": t["updated_at"] or "",
+    } for t in trows]
+    return {
+        "ok": True, "actor": actor, "label": label or actor, "preset": SUB_MANAGER_PRESET,
+        "targets": targets,
+        "devices": {"count": len(dev_rows), "items": [
+            {"sym": d["sym"], "tf": d["tf"], "preset": d["preset"], "createdAt": d["created_at"]} for d in dev_rows
+        ]},
+        "telegram": tg,
+    }
+
+
+@app.get("/api/sub-manager/targets")
+def sub_manager_targets_get():
+    auth, denied = _sub_manager_auth()
+    if denied:
+        return denied
+    actor, label, err = _sub_manager_resolve_target(auth, request.args.get("target", ""))
+    if err:
+        return err
+    return jsonify(**_sub_manager_state(actor, label))
+
+
+@app.post("/api/sub-manager/targets/save")
+def sub_manager_targets_save():
+    auth, denied = _sub_manager_auth()
+    if denied:
+        return denied
+    data = request.get_json(silent=True) or {}
+    actor, label, err = _sub_manager_resolve_target(auth, data.get("target"))
+    if err:
+        return err
+    tf = str(data.get("tf") or "").strip()
+    if tf not in SUB_MANAGER_TFS:
+        return jsonify(ok=False, error="봉은 1분·5분·15분·60분·일봉 중에서 선택해 주세요."), 400
+    preset = str(data.get("preset") or SUB_MANAGER_PRESET).strip()
+    if preset != SUB_MANAGER_PRESET:
+        return jsonify(ok=False, error="고객 타점 알림은 BB60+MACD(jeju04_bb60_macd) 지표만 설정할 수 있습니다."), 400
+    raw_syms = data.get("syms") or []
+    if isinstance(raw_syms, str):
+        raw_syms = [x.strip() for x in raw_syms.split(",") if x.strip()]
+    syms = []
+    for s in raw_syms:
+        s = str(s).strip().upper()
+        if s not in SUB_MANAGER_SYMBOLS:
+            return jsonify(ok=False, error="종목은 나스닥·골드·항셍·비트코인 중에서 선택해 주세요."), 400
+        if s not in syms:
+            syms.append(s)
+    if not syms:
+        return jsonify(ok=False, error="알림 받을 종목을 하나 이상 선택해 주세요."), 400
+    now_str = datetime.now(KST).strftime("%Y-%m-%d %H:%M")
+    conn = get_db()
+    try:
+        existing = conn.execute(
+            "SELECT id, sym, tf, enabled FROM push_watch_targets WHERE actor=? AND preset=?",
+            (actor, SUB_MANAGER_PRESET),
+        ).fetchall()
+        want = {(s, tf) for s in syms}
+        have = set()
+        for row in existing:
+            if (row["sym"], row["tf"]) in want:
+                have.add((row["sym"], row["tf"]))
+                if not row["enabled"]:
+                    conn.execute(
+                        "UPDATE push_watch_targets SET enabled=1, last_sig='', created_by=?, updated_at=? WHERE id=?",
+                        (auth["staffId"], now_str, row["id"]),
+                    )
+            elif row["enabled"]:
+                # 새 선택에 없는 기존 설정은 지우지 않고 해제만(추가/변경 되돌림 여지 보존)
+                conn.execute("UPDATE push_watch_targets SET enabled=0, updated_at=? WHERE id=?", (now_str, row["id"]))
+        for (s, tf_v) in want - have:
+            conn.execute(
+                "INSERT INTO push_watch_targets (actor, sym, tf, preset, enabled, last_sig, created_by, created_at, updated_at) "
+                "VALUES (?, ?, ?, ?, 1, '', ?, ?, ?)",
+                (actor, s, tf_v, SUB_MANAGER_PRESET, auth["staffId"], now_str, now_str),
+            )
+        conn.commit()
+    finally:
+        conn.close()
+    log_activity(auth["staffId"], auth["staffName"], "타점 알림 설정", f"{label or actor} · {', '.join(syms)} · {tf}")
+    return jsonify(**_sub_manager_state(actor, label))
+
+
+@app.post("/api/sub-manager/targets/delete")
+def sub_manager_targets_delete():
+    auth, denied = _sub_manager_auth()
+    if denied:
+        return denied
+    data = request.get_json(silent=True) or {}
+    actor, label, err = _sub_manager_resolve_target(auth, data.get("target"))
+    if err:
+        return err
+    raw_syms = data.get("syms") or []
+    if isinstance(raw_syms, str):
+        raw_syms = [x.strip() for x in raw_syms.split(",") if x.strip()]
+    syms = [str(s).strip().upper() for s in raw_syms if str(s).strip()]
+    tf = str(data.get("tf") or "").strip()
+    conn = get_db()
+    try:
+        if syms:
+            q = "DELETE FROM push_watch_targets WHERE actor=? AND preset=? AND sym IN (%s)" % ",".join("?" * len(syms))
+            params = [actor, SUB_MANAGER_PRESET] + syms
+            if tf:
+                q += " AND tf=?"
+                params.append(tf)
+            conn.execute(q, params)
+        else:
+            conn.execute("DELETE FROM push_watch_targets WHERE actor=? AND preset=?", (actor, SUB_MANAGER_PRESET))
+        conn.commit()
+    finally:
+        conn.close()
+    log_activity(auth["staffId"], auth["staffName"], "타점 알림 해제", f"{label or actor}" + (f" · {', '.join(syms)}" if syms else " · 전체"))
+    return jsonify(**_sub_manager_state(actor, label))
+
+
+@app.get("/api/sub-manager/overview")
+def sub_manager_overview():
+    """마스터 전용 점검용: 전체 웹푸시 구독 현황(민감값 제외) + 관리 타깃 목록."""
+    auth, denied = _sub_manager_auth()
+    if denied:
+        return denied
+    if auth["role"] != "master":
+        return jsonify(ok=False, error="마스터 전용입니다."), 403
+    conn = get_db()
+    try:
+        subs = conn.execute(
+            "SELECT actor, sym, tf, preset, enabled, COALESCE(futures_enabled,1) AS futures_enabled, created_at FROM push_subscriptions ORDER BY actor, id"
+        ).fetchall()
+        targets = conn.execute(
+            "SELECT actor, sym, tf, preset, enabled, created_by, created_at, updated_at FROM push_watch_targets ORDER BY actor, id"
+        ).fetchall()
+        links = conn.execute("SELECT uid, active FROM customer_telegram_links ORDER BY uid").fetchall()
+    finally:
+        conn.close()
+    return jsonify(
+        ok=True,
+        subscriptions=[{
+            "actor": s["actor"], "sym": s["sym"], "tf": s["tf"], "preset": s["preset"],
+            "enabled": bool(s["enabled"]), "futuresEnabled": bool(s["futures_enabled"]), "createdAt": s["created_at"],
+        } for s in subs],
+        targets=[{
+            "actor": t["actor"], "sym": t["sym"], "tf": t["tf"], "preset": t["preset"],
+            "enabled": bool(t["enabled"]), "createdBy": t["created_by"], "updatedAt": t["updated_at"],
+        } for t in targets],
+        telegramLinks=[{"uid": l["uid"], "active": bool(l["active"])} for l in links],
+    )
 
 
 def _py_ema(vals, period):
@@ -3122,7 +3401,8 @@ def _detect_latest_signal(qdata, preset, custom_map=None):
             "HIDDEN_SWITCH_SHORT": ("📉", "히든 스위칭 매도(H·SW·SHORT) 타점 도달"),
         }
         emo, desc = titles.get(s, ("📊", s))
-        return f"{s}:{idx}:{price}", f"{emo} {sym} {tf} {desc}", f"참고가 {price} · BB60+MACD Signal"
+        sym_label = SYMBOL_LABELS.get(sym, sym)
+        return f"{s}:{idx}:{price}", f"{emo} {sym_label} {tf} {desc}", f"참고가 {price} · BB60+MACD Signal"
 
     if preset == "staff_ma_bb_macd":
         bb_up = qdata.get("bbUp") or []
@@ -3216,11 +3496,17 @@ FUTURES_PUSH_SUBS_SQL = "SELECT * FROM push_subscriptions WHERE enabled=1 AND CO
 def _push_watcher_loop():
     time.sleep(15)
     port = int(os.environ.get("PORT", 8080))
-    all_tfs = ["1m", "5m", "15m", "60m"]
+    # 2026-12-30: 일봉(1d) 포함 — 기존 ALL 구독자 과부하 방지를 위해 1d 시세는 180초에 1번만 갱신
+    all_tfs = ["1m", "5m", "15m", "60m", "1d"]
+    daily_quote_cache = {}
     while True:
         try:
             conn = get_db()
             subs = conn.execute(FUTURES_PUSH_SUBS_SQL).fetchall()
+            try:
+                targets = conn.execute("SELECT * FROM push_watch_targets WHERE enabled=1").fetchall()
+            except Exception:
+                targets = []
             preset_rows = conn.execute("SELECT * FROM presets").fetchall()
             conn.close()
             custom_map = {}
@@ -3236,16 +3522,27 @@ def _push_watcher_loop():
                     "band_mult": pr["band_mult"],
                     "config": p_cfg,
                 }
-            if subs:
+            if subs or targets:
                 # 이번 순회에서 마스터 알림함에 적재한 해외선물 타점(같은 타점/메시지당 1건만 적재)
                 master_inbox_sent = set()
+                # 관리 타깃(고객·제주04)이 있는 actor: 다중 종목·봉 타깃으로만 발송(기존 단일 구독과 중복 방지)
+                target_actors = {(t["actor"] or "") for t in targets}
                 pairs = set()
                 for r in subs:
+                    if (r["actor"] or "") in target_actors:
+                        continue
                     tfs = all_tfs if r["tf"] == "ALL" else [r["tf"]]
                     for tf_item in tfs:
                         pairs.add((r["sym"], tf_item))
+                for t in targets:
+                    pairs.add((t["sym"], t["tf"]))
                 quotes = {}
                 for sym, tf in pairs:
+                    if tf == "1d":
+                        cached = daily_quote_cache.get((sym, tf))
+                        if cached and (time.time() - cached[0] < 180):
+                            quotes[(sym, tf)] = cached[1]
+                            continue
                     try:
                         r = requests.get(
                             f"http://127.0.0.1:{port}/api/quote",
@@ -3256,9 +3553,13 @@ def _push_watcher_loop():
                         qd = r.json()
                         if qd.get("ok"):
                             quotes[(sym, tf)] = qd
+                            if tf == "1d":
+                                daily_quote_cache[(sym, tf)] = (time.time(), qd)
                     except Exception:
                         pass
                 for r in subs:
+                    if (r["actor"] or "") in target_actors:
+                        continue
                     tfs = all_tfs if r["tf"] == "ALL" else [r["tf"]]
                     raw_last = r["last_sig"] or ""
                     if r["tf"] == "ALL":
@@ -3307,6 +3608,50 @@ def _push_watcher_loop():
                         c2.execute("UPDATE push_subscriptions SET last_sig=? WHERE id=?", (new_last, r["id"]))
                         c2.commit()
                         c2.close()
+                # ---- 관리 타깃(actor별 다중 종목·봉): 타깃마다 신호 감지 → actor의 모든 활성 기기로 발송 ----
+                if targets:
+                    endpoints_by_actor = {}
+                    for r in subs:
+                        endpoints_by_actor.setdefault(r["actor"] or "", []).append(r)
+                    dead_ids = set()
+                    for t in targets:
+                        qd = quotes.get((t["sym"], t["tf"]))
+                        if not qd:
+                            continue
+                        sig = _detect_latest_signal(qd, t["preset"] or "jeju04_bb60_macd", custom_map)
+                        if not sig:
+                            continue
+                        sig_key, title, body = sig
+                        if sig_key == (t["last_sig"] or ""):
+                            continue
+                        eps = [r for r in (endpoints_by_actor.get(t["actor"] or "") or []) if r["id"] not in dead_ids]
+                        if not eps:
+                            # 아직 그 actor의 알림 기기가 없음 → last_sig를 공개하지 않고 다음 순회로 넘김
+                            # (나중에 기기를 등록하면 현재 최신 타점을 1번 받게 됨)
+                            continue
+                        target_url = f"/?uid={t['actor'][5:]}" if (t["actor"] or "").startswith("CUST:") else "/"
+                        sent_ok = False
+                        for r in eps:
+                            ok, err = send_web_push(
+                                r["sub_json"],
+                                title,
+                                body,
+                                url=target_url,
+                                tag=f"gsi-{t['sym']}-{t['tf']}",
+                            )
+                            if ok:
+                                sent_ok = True
+                            elif err and err[0] in (404, 410):
+                                dead_ids.add(r["id"])
+                                c2 = get_db()
+                                c2.execute("DELETE FROM push_subscriptions WHERE id=?", (r["id"],))
+                                c2.commit()
+                                c2.close()
+                        if sent_ok:
+                            c2 = get_db()
+                            c2.execute("UPDATE push_watch_targets SET last_sig=? WHERE id=?", (sig_key, t["id"]))
+                            c2.commit()
+                            c2.close()
         except Exception:
             pass
         time.sleep(60)
