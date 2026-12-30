@@ -13,6 +13,7 @@ import string
 import threading
 import time
 import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from html import escape as html_escape
 from urllib.parse import quote as url_quote, unquote
@@ -9529,29 +9530,97 @@ def master_vip_cards_telegram_fanout():
     if not cards:
         return jsonify(ok=False, error="유효한 카드가 없습니다."), 400
 
+    # 2026-12-30: gunicorn 30초 워커 타임아웃으로 순차 42건 발송이 중단된 일이 있어
+    #   → 8스레드 병렬 발송 + vip_tg_fanout_log(오늘·채팅·카드 단위) 중복 방지 로그로 바꿨다.
+    only_uids = data.get("onlyUids")
+    only_set = None
+    if isinstance(only_uids, list) and only_uids:
+        only_set = {str(x).strip() for x in only_uids if str(x).strip()}
+    conn = get_db()
+    try:
+        conn.execute(
+            "CREATE TABLE IF NOT EXISTS vip_tg_fanout_log ("
+            "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+            "trade_date TEXT NOT NULL, "
+            "chat_id TEXT NOT NULL, "
+            "uid TEXT NOT NULL DEFAULT '', "
+            "tier TEXT NOT NULL DEFAULT '', "
+            "market TEXT NOT NULL DEFAULT '', "
+            "rank INTEGER NOT NULL DEFAULT 0, "
+            "kind TEXT NOT NULL DEFAULT '', "
+            "message_id INTEGER, "
+            "ok INTEGER NOT NULL DEFAULT 0, "
+            "error TEXT NOT NULL DEFAULT '', "
+            "created_at TEXT NOT NULL, "
+            "UNIQUE(trade_date, chat_id, market, rank, kind))"
+        )
+        conn.commit()
+        done_rows = conn.execute(
+            "SELECT chat_id, market, rank, kind FROM vip_tg_fanout_log WHERE trade_date = ? AND ok = 1",
+            (today,),
+        ).fetchall()
+    finally:
+        conn.close()
+    done_keys = {(str(r["chat_id"]), str(r["market"]), int(r["rank"]), str(r["kind"])) for r in done_rows}
+
     staff = _vip_tg_staff_list()
     customers = [c for c in _vip_tg_customer_list() if c.get("active") and c.get("chatId")]
     plan = []
     for s in staff:
+        if only_set is not None and s["staffId"] not in only_set:
+            continue
         plan.append({"tier": "staff", "bot": "staff", "uid": s["staffId"], "chatId": s["chatId"], "cards": cards})
     for c in customers:
+        if only_set is not None and c["uid"] not in only_set:
+            continue
         allowed = cards if c.get("vip") else [x for x in cards if x["rank"] == 1]
         if not allowed:
             continue
         plan.append({"tier": ("vip" if c.get("vip") else "normal"), "bot": "customer", "uid": c["uid"], "chatId": c["chatId"], "cards": allowed})
 
-    results = []
+    jobs = []
+    skipped = 0
     for t in plan:
         for x in t["cards"]:
-            row = {
-                "tier": t["tier"], "uid": t["uid"], "chatId": t["chatId"], "kind": x["kind"],
-                "market": x["market"], "rank": x["rank"], "name": x["name"], "photo": x["photo"],
-            }
-            if dry_run:
-                row.update({"ok": None, "messageId": None, "error": "", "dryRun": True})
-            else:
-                row.update(_vip_tg_api_send(t["bot"], t["chatId"], x["kind"], x["photo"], x["caption"]))
-            results.append(row)
+            key = (str(t["chatId"]), str(x["market"]), int(x["rank"]), str(x["kind"]))
+            if key in done_keys:
+                skipped += 1
+                continue
+            jobs.append({"tier": t["tier"], "bot": t["bot"], "uid": t["uid"], "chatId": t["chatId"],
+                         "kind": x["kind"], "market": x["market"], "rank": x["rank"], "name": x["name"],
+                         "photo": x["photo"], "caption": x["caption"]})
+
+    results = []
+    if dry_run:
+        for j in jobs:
+            results.append({"tier": j["tier"], "uid": j["uid"], "chatId": j["chatId"], "kind": j["kind"],
+                            "market": j["market"], "rank": j["rank"], "name": j["name"], "photo": j["photo"],
+                            "ok": None, "messageId": None, "error": "", "dryRun": True})
+    elif jobs:
+        def _run(j):
+            r = _vip_tg_api_send(j["bot"], j["chatId"], j["kind"], j["photo"], j["caption"])
+            return {"tier": j["tier"], "uid": j["uid"], "chatId": j["chatId"], "kind": j["kind"],
+                    "market": j["market"], "rank": j["rank"], "name": j["name"], "photo": j["photo"], **r}
+        with ThreadPoolExecutor(max_workers=8) as ex:
+            results = list(ex.map(_run, jobs))
+        conn = get_db()
+        try:
+            now_iso = datetime.now(KST).isoformat(timespec="seconds")
+            for r in results:
+                try:
+                    conn.execute(
+                        "INSERT INTO vip_tg_fanout_log (trade_date, chat_id, uid, tier, market, rank, kind, message_id, ok, error, created_at) "
+                        "VALUES (?,?,?,?,?,?,?,?,?,?,?) "
+                        "ON CONFLICT(trade_date, chat_id, market, rank, kind) DO UPDATE SET message_id=excluded.message_id, "
+                        "ok=excluded.ok, error=excluded.error, created_at=excluded.created_at, tier=excluded.tier, uid=excluded.uid",
+                        (today, str(r["chatId"]), r["uid"], r["tier"], r["market"], int(r["rank"]), r["kind"],
+                         r.get("messageId"), 1 if r.get("ok") else 0, r.get("error") or "", now_iso),
+                    )
+                except Exception:
+                    pass
+            conn.commit()
+        finally:
+            conn.close()
     sent = sum(1 for r in results if r.get("ok") is True)
     failed = sum(1 for r in results if r.get("ok") is False)
     return jsonify(
@@ -9563,6 +9632,7 @@ def master_vip_cards_telegram_fanout():
         customerVip=sum(1 for c in customers if c.get("vip")),
         customerNormal=sum(1 for c in customers if not c.get("vip")),
         targets=len(plan),
+        skippedAlreadySent=skipped,
         totalMessages=len(results),
         sent=sent,
         failed=failed,
