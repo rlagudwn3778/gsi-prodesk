@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>인사이트 데스크 | 글로벌 시황 &amp; 종목 체크 분석 도구 · 무료 체험 안내</title>
-<meta name="description" content="매일 아침 오늘 주목할 시장 흐름을 한 장으로 정리해 드리는 인사이트 데스크(insightdesk.kr) 분석 카드 3일 무료 체험 안내">
+<title>인사이트 데스크 | 실시간 알림·브리핑 &amp; 당일 주목 종목 카드 분석 도구</title>
+<meta name="description" content="장전·장중 중요 흐름이 뜨면 폰 푸시·텔레그램으로 바로 알려 드리고, 국내주식·나스닥·코인 당일 주목 종목과 핵심 가격대를 한 장 카드로 정리해 드리는 인사이트 데스크(insightdesk.kr) 분석 도구 무료 이용 안내">
 <meta name="theme-color" content="#07090d">
 <!-- 광고 픽셀(메타·구글) 삽입 자리 -->
 <!-- AD_PIXEL_PLACEHOLDER -->
@@ -135,83 +135,175 @@
   .sec-title { font-size: 22px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.35; margin-top: 4px; }
   .sec-sub { font-size: 14px; color: var(--muted); line-height: 1.55; margin-top: 6px; }
 
-  /* ===== 강점 3카드 ===== */
-  .strength-list { display: flex; flex-direction: column; gap: 10px; }
-  .strength {
-    display: flex; gap: 12px; align-items: flex-start;
-    background: linear-gradient(160deg, rgba(22, 27, 40, 0.90), rgba(12, 16, 24, 0.95));
-    border: 1px solid rgba(255, 255, 255, 0.075);
-    border-radius: 17px; padding: 15px 14px;
+  /* ===== 핵심 장점 2카드 ===== */
+  .feat-list { display: flex; flex-direction: column; gap: 12px; }
+  .feat {
+    position: relative;
+    background: linear-gradient(160deg, rgba(30, 27, 16, 0.92), rgba(12, 16, 24, 0.96));
+    border: 1.5px solid rgba(245, 211, 108, 0.42);
+    border-radius: 20px; padding: 16px 15px 15px;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(245, 211, 108, 0.14);
   }
-  .s-num {
-    width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+  .feat-top { display: flex; align-items: center; gap: 11px; }
+  .feat-icon {
+    width: 44px; height: 44px; border-radius: 13px; flex-shrink: 0;
     background: linear-gradient(135deg, #f5d36c, #b88918);
-    color: #090b10; font-weight: 900; font-size: 16px;
-    display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 5px 14px rgba(212, 175, 55, 0.26);
-    margin-top: 1px;
+    color: #090b10; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 6px 16px rgba(212, 175, 55, 0.30);
   }
-  .s-body { min-width: 0; }
-  .s-title { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.35; }
-  .s-desc { font-size: 14.5px; color: var(--soft); line-height: 1.58; margin-top: 4px; }
-
-  /* ===== 샘플 카드 프리뷰 ===== */
-  .sample-badge {
-    display: inline-flex; align-items: center; gap: 6px;
-    font-size: 12px; font-weight: 800; color: var(--gold-strong);
+  .feat-icon svg { width: 24px; height: 24px; display: block; }
+  .feat-kicker { font-size: 12px; font-weight: 800; color: var(--gold-strong); letter-spacing: 0.02em; }
+  .feat-title { font-size: 18.5px; font-weight: 900; letter-spacing: -0.025em; line-height: 1.32; margin-top: 2px; }
+  .feat-desc { font-size: 14.5px; color: #d5dce7; line-height: 1.6; margin-top: 11px; font-weight: 600; }
+  .feat-pill {
+    display: inline-block; margin-top: 10px; align-self: flex-start;
+    font-size: 12.5px; font-weight: 800; color: #f7e6ad;
     background: rgba(212, 175, 55, 0.13);
-    border: 1px solid rgba(212, 175, 55, 0.32);
-    border-radius: 999px; padding: 6px 11px;
-    align-self: flex-start;
+    border: 1px solid rgba(212, 175, 55, 0.30);
+    border-radius: 999px; padding: 5px 10px;
   }
-  .sample-card {
-    background: linear-gradient(170deg, rgba(20, 25, 37, 0.97), rgba(10, 13, 20, 0.98));
-    border: 1px solid var(--gold-border);
-    border-radius: 20px; padding: 15px 14px 14px;
-    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+  .mini-strip { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  /* ===== 실물 미리보기 공통 ===== */
+  .prev-cap {
+    display: flex; align-items: center; gap: 6px;
+    font-size: 11.5px; font-weight: 800; color: var(--gold-strong);
+    letter-spacing: 0.04em; margin-top: 15px;
+  }
+  .prev-cap::before {
+    content: ''; width: 5px; height: 5px; border-radius: 50%;
+    background: var(--gold-strong); box-shadow: 0 0 8px rgba(245, 211, 108, 0.65);
+  }
+  .prev-note { font-size: 11.5px; color: #7f8a9b; line-height: 1.5; margin-top: 8px; }
+
+  /* ===== 핵심 ① · 폰 푸시 알림 배너 ===== */
+  .push {
     position: relative; overflow: hidden;
+    display: flex; align-items: flex-start; gap: 11px;
+    margin-top: 8px; padding: 12px 13px;
+    background: linear-gradient(150deg, rgba(48, 55, 72, 0.92), rgba(20, 24, 35, 0.95));
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    border-radius: 18px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   }
-  .sample-card::before {
-    content: '예시'; position: absolute; top: 12px; right: 12px;
-    font-size: 10.5px; font-weight: 800; color: var(--gold-strong);
-    background: rgba(212, 175, 55, 0.18);
-    border: 1px solid rgba(212, 175, 55, 0.34);
-    border-radius: 6px; padding: 2px 7px; letter-spacing: 0.04em;
+  .push::before {
+    content: ''; position: absolute; left: 0; right: 0; top: 0; height: 46px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent);
+    pointer-events: none;
   }
-  .sample-date { font-size: 13px; font-weight: 700; color: #aab4c4; letter-spacing: 0.01em; }
-  .sample-headline { font-size: 19px; font-weight: 900; letter-spacing: -0.025em; margin-top: 4px; color: var(--text); }
-  .sum-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
-  .sum-row { display: flex; align-items: flex-start; gap: 9px; }
-  .sum-tag {
-    flex-shrink: 0; white-space: nowrap;
-    font-size: 12px; font-weight: 800; color: var(--gold-strong);
-    background: rgba(212, 175, 55, 0.12);
-    border: 1px solid rgba(212, 175, 55, 0.25);
-    border-radius: 8px; padding: 3px 8px; margin-top: 2px;
+  .push-icon {
+    position: relative; z-index: 1;
+    width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
+    background: linear-gradient(135deg, #f5d36c, #b88918);
+    color: #090b10; font-weight: 900; font-size: 13px; letter-spacing: -0.04em;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 10px rgba(212, 175, 55, 0.30);
   }
-  .sum-text { font-size: 15px; color: #e9eef6; line-height: 1.5; font-weight: 600; }
-  .divider { height: 1px; background: rgba(255, 255, 255, 0.08); margin: 15px 0 13px; }
-  .check-card {
-    background: rgba(212, 175, 55, 0.055);
-    border: 1px solid rgba(212, 175, 55, 0.22);
-    border-radius: 15px; padding: 13px 12px 12px;
+  .push-body { position: relative; z-index: 1; min-width: 0; flex: 1; }
+  .push-meta { display: flex; align-items: baseline; gap: 4px; }
+  .push-app { font-size: 12.5px; font-weight: 800; color: #e7ecf4; letter-spacing: -0.01em; }
+  .push-time { font-size: 11.5px; font-weight: 600; color: #93a0b3; }
+  .push-title {
+    font-size: 15px; font-weight: 800; line-height: 1.42; color: #ffffff;
+    letter-spacing: -0.015em; margin-top: 3px;
   }
-  .check-head { display: flex; align-items: center; gap: 8px; }
-  .check-title { font-size: 15px; font-weight: 900; letter-spacing: -0.02em; }
-  .mini-tag {
-    font-size: 10.5px; font-weight: 800; color: var(--gold-strong);
-    border: 1px solid rgba(212, 175, 55, 0.34); border-radius: 6px; padding: 2px 6px;
+
+  /* ===== 핵심 ① · 텔레그램 메시지 ===== */
+  .tg {
+    margin-top: 8px; padding: 11px 12px 12px;
+    background: linear-gradient(160deg, rgba(24, 38, 56, 0.96), rgba(12, 20, 32, 0.97));
+    border: 1px solid rgba(120, 175, 235, 0.26);
+    border-radius: 18px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(140, 190, 245, 0.12);
   }
-  .spark { display: block; width: 100%; height: auto; margin-top: 8px; }
-  .spark .gl { stroke: rgba(255, 255, 255, 0.07); stroke-width: 1; }
-  .spark .ln { fill: none; stroke: #f5d36c; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
-  .spark .dot { fill: #f5d36c; stroke: #1a1408; stroke-width: 2; }
-  .spark .vd { stroke: rgba(245, 211, 108, 0.55); stroke-width: 1.2; stroke-dasharray: 3 3; }
-  .kv-list { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
-  .kv { display: flex; align-items: baseline; gap: 10px; }
-  .kv-k { flex-shrink: 0; width: 70px; font-size: 12.5px; font-weight: 800; color: #a9b4c4; }
-  .kv-v { font-size: 14.5px; font-weight: 800; color: #f3f6fb; letter-spacing: -0.01em; }
-  .sample-note { font-size: 12px; color: var(--muted); line-height: 1.55; margin-top: 11px; }
+  .tg-head { display: flex; align-items: center; gap: 8px; }
+  .tg-avatar {
+    width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+    background: linear-gradient(135deg, #f5d36c, #b88918);
+    color: #090b10; font-weight: 900; font-size: 10.5px; letter-spacing: -0.04em;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .tg-name { font-size: 13.5px; font-weight: 800; color: #eaf0f8; letter-spacing: -0.01em; }
+  .tg-time { font-size: 11.5px; font-weight: 600; color: #8ea0b8; margin-left: auto; flex-shrink: 0; }
+  .tg-bubble {
+    margin-top: 9px; padding: 10px 12px;
+    background: rgba(56, 89, 122, 0.66);
+    border: 1px solid rgba(130, 185, 240, 0.22);
+    border-radius: 4px 14px 14px 14px;
+    font-size: 15px; font-weight: 600; line-height: 1.52; color: #f1f6fc;
+    letter-spacing: -0.01em;
+  }
+  .tg-btn {
+    margin-top: 8px;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    background: rgba(212, 175, 55, 0.16);
+    border: 1px solid rgba(245, 211, 108, 0.52);
+    border-radius: 12px; padding: 10px 12px;
+    font-size: 14.5px; font-weight: 900; color: var(--gold-strong); letter-spacing: -0.01em;
+  }
+  .tg-btn svg { width: 15px; height: 15px; display: block; }
+
+  /* ===== 핵심 ② · 당일 주목 종목 카드 미리보기 ===== */
+  .stock-card {
+    position: relative; overflow: hidden;
+    margin-top: 8px; padding: 13px 13px 12px;
+    background: linear-gradient(168deg, #141e33 0%, #0c1424 52%, #080d17 100%);
+    border: 1px solid rgba(110, 155, 225, 0.32);
+    border-radius: 18px;
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(140, 185, 245, 0.14);
+  }
+  .stock-card::after {
+    content: ''; position: absolute; top: -70px; right: -60px; width: 190px; height: 190px;
+    background: radial-gradient(circle, rgba(90, 140, 220, 0.18), transparent 70%);
+    pointer-events: none;
+  }
+  .sc-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .sc-badge {
+    font-size: 12px; font-weight: 900; color: #0a1222; letter-spacing: -0.01em; white-space: nowrap;
+    background: linear-gradient(135deg, #f5d36c, #c7961e);
+    border-radius: 8px; padding: 4px 9px;
+    box-shadow: 0 4px 10px rgba(212, 175, 55, 0.24);
+  }
+  .sc-brand { font-size: 10.5px; font-weight: 800; color: #7f93b3; letter-spacing: 0.06em; white-space: nowrap; }
+  .sc-name-row { position: relative; z-index: 1; display: flex; align-items: baseline; gap: 8px; margin-top: 11px; }
+  .sc-name { font-size: 20px; font-weight: 900; letter-spacing: -0.02em; color: #f4f8ff; line-height: 1.25; }
+  .sc-market {
+    font-size: 12px; font-weight: 800; color: #9fb6d6; white-space: nowrap;
+    background: rgba(120, 165, 225, 0.14);
+    border: 1px solid rgba(120, 165, 225, 0.32);
+    border-radius: 7px; padding: 2px 7px;
+  }
+  .sc-chart {
+    position: relative; z-index: 1;
+    margin-top: 9px; padding: 4px 4px 2px;
+    background: rgba(6, 10, 18, 0.62);
+    border: 1px solid rgba(110, 155, 225, 0.16);
+    border-radius: 12px;
+  }
+  .sc-chart svg { display: block; width: 100%; height: auto; }
+  .sc-grid { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 10px; }
+  .sc-cell {
+    display: flex; flex-direction: column; gap: 2px;
+    background: rgba(18, 30, 50, 0.88);
+    border: 1px solid rgba(110, 155, 225, 0.24);
+    border-radius: 11px; padding: 8px 10px 9px;
+  }
+  .sc-k { font-size: 11.5px; font-weight: 700; color: #8ea2c0; letter-spacing: 0.01em; }
+  .sc-v { font-size: 16px; font-weight: 900; color: #f4f8ff; letter-spacing: -0.01em; }
+  .sc-v.gold { color: var(--gold-strong); }
+  .sc-v.def { color: #7fc8ff; }
+  .sc-v.res { color: #ff9ba8; }
+  .sc-point {
+    position: relative; z-index: 1;
+    margin-top: 9px; padding: 8px 10px;
+    background: rgba(212, 175, 55, 0.08);
+    border: 1px solid rgba(212, 175, 55, 0.26);
+    border-left: 3px solid var(--gold-strong);
+    border-radius: 9px;
+    font-size: 12.5px; font-weight: 600; color: #dbe4f1; line-height: 1.5;
+  }
+  .sc-point b { color: var(--gold-strong); font-weight: 900; }
 
   /* ===== 신청 폼 ===== */
   .form-card {
@@ -286,7 +378,7 @@
     transition: transform 0.12s ease;
   }
   .submit-btn:active { transform: scale(0.985); }
-  .submit-btn:disabled { opacity: 0.72; cursor: default; transform: none; }
+  .submit-btn:disabled { opacity: 0.86; cursor: default; transform: none; }
   .form-msg { display: none; margin-top: 11px; border-radius: 11px; padding: 11px 12px; font-size: 13.5px; font-weight: 700; line-height: 1.5; }
   .form-msg.show { display: block; }
   .form-msg.err { background: rgba(244, 63, 94, 0.12); border: 1px solid rgba(244, 63, 94, 0.36); color: #ffb3c0; }
@@ -327,120 +419,177 @@
       <div class="brand-name">인사이트 데스크</div>
       <div class="brand-sub">INSIGHTDESK.KR</div>
     </div>
-    <span class="top-badge">무료 체험 안내</span>
+    <span class="top-badge">실시간 알림 안내</span>
   </header>
 
   <!-- ===== 히어로 ===== -->
   <section class="hero" aria-labelledby="heroTitle">
-    <span class="hero-kicker">투자 정보 · 차트 분석 도구 무료 체험</span>
-    <h1 class="headline" id="heroTitle">매일 아침,<br><span class="hl">오늘 주목할 시장 흐름</span>을<br>한 장으로</h1>
-    <p class="hero-desc">해외 증시·환율·국내 핵심 이슈·주요 변동 구간을 자동으로 정리해 드리는 분석 도구입니다.</p>
+    <span class="hero-kicker">실시간 푸시 알림 · 당일 주목 종목 카드</span>
+    <h1 class="headline" id="heroTitle">중요 흐름이 뜨면<br><span class="hl">폰 푸시·텔레그램</span><br>바로 울려 드립니다</h1>
+    <p class="hero-desc">국내주식·나스닥·코인 당일 주목 종목과 핵심 가격대를 한 장 요약 카드로 정리하고, 장전·장중 중요 흐름이 뜨면 폰 푸시와 텔레그램으로 바로 알려 드립니다.</p>
     <div class="hero-tags">
-      <span class="hero-tag">3일 무료 체험</span>
+      <span class="hero-tag">폰 푸시 알림</span>
+      <span class="hero-tag">텔레그램 알림</span>
+      <span class="hero-tag">당일 주목 종목 카드</span>
+      <span class="hero-tag">설치 없이 링크로 확인</span>
+    </div>
+    <a class="cta" href="#apply-form">무료 알림·브리핑 받아보기</a>
+    <div class="cta-sub">인사이트 데스크 · 글로벌 시황 &amp; 종목 체크 분석 도구<br>이름·연락처만 남기시면 담당자가 안내해 드립니다.</div>
+  </section>
+
+  <!-- ===== 핵심 장점 2카드 (v3: 실물 미리보기 포함) ===== -->
+  <section class="sec" id="core-section" aria-labelledby="strengthTitle">
+    <div>
+      <div class="sec-kicker">인사이트 데스크의 핵심 2가지</div>
+      <h2 class="sec-title" id="strengthTitle">차트를 계속 보고 있지 않아도 됩니다</h2>
+    </div>
+    <div class="feat-list">
+
+      <!-- ===== 핵심 ① 실시간 푸시 알림 ===== -->
+      <div class="feat" id="feat-alert">
+        <div class="feat-top">
+          <div class="feat-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg>
+          </div>
+          <div>
+            <div class="feat-kicker">핵심 ① · 실시간 푸시 알림</div>
+            <div class="feat-title">폰 푸시·텔레그램으로<br>바로 울려 드립니다</div>
+          </div>
+        </div>
+        <div class="feat-desc">장전·장중 중요 흐름이 뜨면 놓치지 않게 폰 푸시와 텔레그램으로 바로 알려 드립니다. 하루 종일 차트를 보고 있지 않아도 됩니다.</div>
+        <span class="feat-pill">바쁜 직장인 · 50대 이상도 쉽게</span>
+
+        <div class="prev-cap">폰 푸시 알림 미리보기</div>
+        <div class="push" role="img" aria-label="폰 푸시 알림 예시: 인사이트 데스크, 방금 전, 장전 알림 오늘 국내주식·나스닥 핵심 체크 카드가 도착했습니다">
+          <div class="push-icon" aria-hidden="true">ID</div>
+          <div class="push-body">
+            <div class="push-meta">
+              <span class="push-app">인사이트 데스크</span>
+              <span class="push-time">· 방금 전</span>
+            </div>
+            <div class="push-title">[장전 알림] 오늘 국내주식·나스닥 핵심 체크 카드가 도착했습니다</div>
+          </div>
+        </div>
+
+        <div class="prev-cap">텔레그램 알림 미리보기</div>
+        <div class="tg" role="img" aria-label="텔레그램 메시지 예시: 인사이트 데스크 알림, 09:05, 오늘 국내·외 주요 일정 및 주목 종목 카드 2장이 준비되었습니다. 링크에서 바로 확인하세요.">
+          <div class="tg-head">
+            <div class="tg-avatar" aria-hidden="true">ID</div>
+            <div class="tg-name">인사이트 데스크 알림</div>
+            <div class="tg-time">09:05</div>
+          </div>
+          <div class="tg-bubble">오늘 국내·외 주요 일정 및 주목 종목 카드 2장이 준비되었습니다. 링크에서 바로 확인하세요.</div>
+          <div class="tg-btn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></svg>
+            카드 바로 열기
+          </div>
+        </div>
+        <p class="prev-note">※ 실제 발송 화면을 바탕으로 한 예시입니다.</p>
+      </div>
+
+      <!-- ===== 핵심 ② 당일 주목 종목 카드 ===== -->
+      <div class="feat" id="feat-card">
+        <div class="feat-top">
+          <div class="feat-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+          </div>
+          <div>
+            <div class="feat-kicker">핵심 ② · 당일 주목 종목 카드</div>
+            <div class="feat-title">당일 주목 종목·핵심 가격대<br>한 장 카드로</div>
+          </div>
+        </div>
+        <div class="feat-desc">국내주식·나스닥·코인 당일 주목 종목과 주요 구간을 한 장 요약 카드로 정리합니다. 오늘 봐야 할 것만 한눈에 볼 수 있습니다.</div>
+        <span class="feat-pill">국내주식 · 나스닥 · 코인</span>
+
+        <div class="prev-cap">당일 주목 종목 카드 미리보기</div>
+        <div class="stock-card" role="img" aria-label="당일 주목 종목 카드 예시: 09:05 포착, 예시 종목 A 국내주식, 포착가·오늘 시가·1차 방어선·주요 저항 구간 가격대 4칸과 미니 차트">
+          <div class="sc-top">
+            <span class="sc-badge">09:05 포착 · 예시</span>
+            <span class="sc-brand">INSIGHT DESK</span>
+          </div>
+          <div class="sc-name-row">
+            <span class="sc-name">예시 종목 A</span>
+            <span class="sc-market">국내주식</span>
+          </div>
+
+          <div class="sc-chart">
+            <svg viewBox="0 0 334 128" role="img" aria-label="종목 흐름 예시 차트">
+              <!-- 가로 그리드 -->
+              <line x1="8" y1="30" x2="248" y2="30" stroke="rgba(255,255,255,0.055)" stroke-width="1"/>
+              <line x1="8" y1="61" x2="248" y2="61" stroke="rgba(255,255,255,0.055)" stroke-width="1"/>
+              <line x1="8" y1="92" x2="248" y2="92" stroke="rgba(255,255,255,0.055)" stroke-width="1"/>
+              <!-- 주요 저항 구간 -->
+              <line x1="8" y1="30" x2="248" y2="30" stroke="#ff8a99" stroke-width="1.4" stroke-dasharray="5 4" opacity="0.85"/>
+              <text x="328" y="34.5" text-anchor="end" font-size="12.5" font-weight="800" fill="#ff9ba8">주요 저항</text>
+              <!-- 1차 방어선 -->
+              <line x1="8" y1="92" x2="248" y2="92" stroke="#7fc8ff" stroke-width="1.4" stroke-dasharray="5 4" opacity="0.85"/>
+              <text x="328" y="96.5" text-anchor="end" font-size="12.5" font-weight="800" fill="#7fc8ff">1차 방어선</text>
+              <!-- 09:05 포착 지점 -->
+              <line x1="93" y1="90" x2="93" y2="122" stroke="#d4af37" stroke-width="1.3" stroke-dasharray="3 3" opacity="0.9"/>
+              <!-- 캔들 -->
+              <line x1="18" y1="65" x2="18" y2="75" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="14" y="68" width="8" height="4.0" rx="1.6" fill="#f5d36c"/>
+              <line x1="33" y1="66" x2="33" y2="77" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="29" y="68" width="8" height="5.0" rx="1.6" fill="#61738c"/>
+              <line x1="48" y1="71" x2="48" y2="81" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="44" y="73" width="8" height="5.0" rx="1.6" fill="#61738c"/>
+              <line x1="63" y1="76" x2="63" y2="85" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="59" y="78" width="8" height="4.0" rx="1.6" fill="#61738c"/>
+              <line x1="78" y1="80" x2="78" y2="89" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="74" y="82" width="8" height="4.0" rx="1.6" fill="#61738c"/>
+              <line x1="93" y1="84" x2="93" y2="95" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="89" y="86" width="8" height="4.0" rx="1.6" fill="#61738c"/>
+              <line x1="108" y1="88" x2="108" y2="81" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="104" y="84" width="8" height="6.0" rx="1.6" fill="#f5d36c"/>
+              <line x1="123" y1="82" x2="123" y2="87" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="119" y="80" width="8" height="4.0" rx="1.6" fill="#f5d36c"/>
+              <line x1="138" y1="78" x2="138" y2="83" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="134" y="76" width="8" height="4.0" rx="1.6" fill="#f5d36c"/>
+              <line x1="153" y1="74" x2="153" y2="79" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="149" y="72" width="8" height="4.0" rx="1.6" fill="#f5d36c"/>
+              <line x1="168" y1="70" x2="168" y2="63" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="164" y="66" width="8" height="6.0" rx="1.6" fill="#f5d36c"/>
+              <line x1="183" y1="63" x2="183" y2="57" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="179" y="60" width="8" height="6.0" rx="1.6" fill="#f5d36c"/>
+              <line x1="198" y1="58" x2="198" y2="62" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="194" y="56" width="8" height="4.0" rx="1.6" fill="#f5d36c"/>
+              <line x1="213" y1="54" x2="213" y2="59" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="209" y="52" width="8" height="4.0" rx="1.6" fill="#f5d36c"/>
+              <line x1="228" y1="49" x2="228" y2="43" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="224" y="46" width="8" height="6.0" rx="1.6" fill="#f5d36c"/>
+              <line x1="243" y1="36" x2="243" y2="48" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="239" y="40" width="8" height="6.0" rx="1.6" fill="#f5d36c"/>
+              <!-- 포착 마커 -->
+              <circle cx="93" cy="90" r="4.5" fill="#f5d36c" stroke="#0a1220" stroke-width="2"/>
+            </svg>
+          </div>
+
+          <div class="sc-grid">
+            <div class="sc-cell"><span class="sc-k">포착가</span><span class="sc-v gold">--,---원</span></div>
+            <div class="sc-cell"><span class="sc-k">오늘 시가</span><span class="sc-v">--,---원</span></div>
+            <div class="sc-cell"><span class="sc-k">1차 방어선</span><span class="sc-v def">--,---원</span></div>
+            <div class="sc-cell"><span class="sc-k">주요 저항 구간</span><span class="sc-v res">--,---원</span></div>
+          </div>
+
+          <div class="sc-point"><b>핵심 체크 포인트:</b> 거래량·외국인 수급 흐름과 주요 구간 반응 확인</div>
+        </div>
+        <p class="prev-note">※ 이해를 돕기 위한 카드 구성 예시이며 특정 종목의 매수·매도 권유가 아닙니다.</p>
+      </div>
+
+    </div>
+    <div class="mini-strip">
+      <span class="hero-tag">시간 기록 공개</span>
       <span class="hero-tag">설치 없이 링크로 확인</span>
       <span class="hero-tag">1:1 안내</span>
     </div>
-    <a class="cta" href="#apply-form">무료 체험 안내 받기</a>
-    <div class="cta-sub">인사이트 데스크 · 글로벌 시황 &amp; 종목 체크 분석 도구<br>3일 무료 체험</div>
   </section>
 
-  <!-- ===== 강점 3카드 ===== -->
-  <section class="sec" aria-labelledby="strengthTitle">
-    <div>
-      <div class="sec-kicker">인사이트 데스크가 하는 일</div>
-      <h2 class="sec-title" id="strengthTitle">복잡한 시장 정보, 이렇게 정리해 드립니다</h2>
-    </div>
-    <div class="strength-list">
-      <div class="strength">
-        <div class="s-num" aria-hidden="true">1</div>
-        <div class="s-body">
-          <div class="s-title">한 장 요약 카드</div>
-          <div class="s-desc">복잡한 뉴스와 차트를 다 볼 필요 없이, 오늘 꼭 봐야 할 핵심 포인트만 한 장으로 정리합니다.</div>
-        </div>
-      </div>
-      <div class="strength">
-        <div class="s-num" aria-hidden="true">2</div>
-        <div class="s-body">
-          <div class="s-title">시간 기록 공개</div>
-          <div class="s-desc">지나간 뒤에 꾸미지 않습니다. 당일 업데이트 기준 시각을 그대로 보여 드립니다.</div>
-        </div>
-      </div>
-      <div class="strength">
-        <div class="s-num" aria-hidden="true">3</div>
-        <div class="s-body">
-          <div class="s-title">보유 종목 체크 신청</div>
-          <div class="s-desc">궁금한 국내주식이나 시장 흐름 1건을 골라 무료 점검 요청을 남기실 수 있습니다.</div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ===== 미니 샘플 카드 프리뷰 ===== -->
-  <section class="sec" aria-labelledby="sampleTitle">
-    <div>
-      <div class="sec-kicker">미리 보기</div>
-      <h2 class="sec-title" id="sampleTitle">오늘의 시장 한 장 요약</h2>
-    </div>
-    <span class="sample-badge">예시 화면 · 실제 데이터는 매일 업데이트</span>
-
-    <div class="sample-card" aria-label="시장 요약 카드 예시">
-      <div class="sample-date">12월 30일 (수) · 오전 8시 40분 업데이트</div>
-      <div class="sample-headline">오늘 꼭 봐야 할 시장 포인트</div>
-
-      <div class="sum-list">
-        <div class="sum-row">
-          <span class="sum-tag">해외 증시</span>
-          <span class="sum-text">미국 주요 지수 혼조 마감, 기술주 흐름 체크</span>
-        </div>
-        <div class="sum-row">
-          <span class="sum-tag">환율</span>
-          <span class="sum-text">원·달러 환율 변동 폭이 커진 구간</span>
-        </div>
-        <div class="sum-row">
-          <span class="sum-tag">국내 핵심 이슈</span>
-          <span class="sum-text">반도체·2차전지 관련 주요 뉴스 정리</span>
-        </div>
-      </div>
-
-      <div class="divider"></div>
-
-      <div class="check-card">
-        <div class="check-head">
-          <span class="check-title">종목 체크 카드</span>
-          <span class="mini-tag">예시</span>
-        </div>
-        <svg class="spark" viewBox="0 0 320 84" role="img" aria-label="종목 흐름 예시 그림">
-          <defs>
-            <linearGradient id="sg" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0" stop-color="#f5d36c" stop-opacity="0.26"/>
-              <stop offset="1" stop-color="#f5d36c" stop-opacity="0"/>
-            </linearGradient>
-          </defs>
-          <line class="gl" x1="0" y1="20" x2="320" y2="20"/>
-          <line class="gl" x1="0" y1="42" x2="320" y2="42"/>
-          <line class="gl" x1="0" y1="64" x2="320" y2="64"/>
-          <path d="M0,62 L22,56 L44,58 L66,48 L88,52 L110,42 L132,46 L154,36 L176,40 L198,30 L220,34 L242,26 L264,32 L286,22 L308,26 L320,18 L320,84 L0,84 Z" fill="url(#sg)"/>
-          <polyline class="ln" points="0,62 22,56 44,58 66,48 88,52 110,42 132,46 154,36 176,40 198,30 220,34 242,26 264,32 286,22 308,26 320,18"/>
-          <line class="vd" x1="110" y1="42" x2="110" y2="84"/>
-          <circle class="dot" cx="110" cy="42" r="4.5"/>
-        </svg>
-        <div class="kv-list">
-          <div class="kv"><span class="kv-k">포착 시점</span><span class="kv-v">09:05 · 장 시작 직후</span></div>
-          <div class="kv"><span class="kv-k">참고 구간</span><span class="kv-v">1차 지지 구간 부근</span></div>
-          <div class="kv"><span class="kv-k">주요 저항</span><span class="kv-v">전일 고점 부근</span></div>
-        </div>
-      </div>
-
-      <p class="sample-note">※ 화면 구성 예시입니다. 실제 제공 내용은 당일 시장 상황에 따라 달라지며, 특정 종목의 매수·매도를 권하지 않습니다.</p>
-    </div>
-  </section>
-
-  <!-- ===== 무료 체험 신청 폼 ===== -->
+  <!-- ===== 무료 알림·브리핑 신청 폼 ===== -->
   <section class="sec" id="apply-form" aria-labelledby="formTitle">
     <div>
-      <div class="sec-kicker">무료 체험 신청</div>
-      <h2 class="sec-title" id="formTitle">3일 무료 체험 안내 받기</h2>
-      <p class="sec-sub">아래 정보만 남겨 주시면 담당자가 무료 체험 방법을 알려 드립니다.</p>
+      <div class="sec-kicker">실시간 알림·브리핑 신청</div>
+      <h2 class="sec-title" id="formTitle">실시간 알림·브리핑 무료 신청</h2>
+      <p class="sec-sub">아래 정보만 남겨 주시면 담당자가 무료 알림·브리핑 이용 방법을 안내해 드립니다.</p>
     </div>
 
     <form class="form-card" id="applyForm" novalidate>
@@ -472,15 +621,15 @@
         </label>
         <div class="agree-detail">
           수집 항목 : 이름, 연락처, 관심 분야<br>
-          수집 목적 : 무료 체험 안내 및 상담 연락<br>
+          수집 목적 : 무료 알림·브리핑 안내 및 상담 연락<br>
           보유 기간 : 동의일로부터 90일 또는 안내 종료 시까지<br>
-          동의를 거부하실 수 있으며, 거부 시 무료 체험 안내가 제한됩니다.
+          동의를 거부하실 수 있으며, 거부 시 무료 알림·브리핑 안내가 제한됩니다.
         </div>
       </div>
 
-      <button class="submit-btn" type="submit">무료 체험 안내 받기</button>
+      <button class="submit-btn" type="submit">무료 알림·브리핑 받아보기</button>
       <div class="form-msg" id="formMsg" role="status" aria-live="polite"></div>
-      <p class="form-note">입력하신 정보는 무료 체험 안내 및 상담 연락 목적으로만 사용됩니다.</p>
+      <p class="form-note">입력하신 정보는 무료 알림·브리핑 안내 및 상담 연락 목적으로만 사용됩니다.</p>
     </form>
   </section>
 
