@@ -180,6 +180,26 @@
     position: relative; z-index: 1;
     font-size: 14.5px; color: var(--soft); line-height: 1.6; margin-top: 9px;
   }
+  .bridge-points {
+    position: relative; z-index: 1;
+    display: flex; flex-direction: column; gap: 8px;
+    margin-top: 14px; text-align: left;
+  }
+  .bp {
+    display: flex; align-items: flex-start; gap: 10px;
+    background: rgba(7, 9, 13, 0.42);
+    border: 1px solid rgba(245, 211, 108, 0.26);
+    border-radius: 13px; padding: 11px 12px;
+  }
+  .bp-ic {
+    width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0;
+    background: linear-gradient(135deg, #f5d36c, #b88918);
+    color: #090b10; display: flex; align-items: center; justify-content: center;
+    margin-top: 1px;
+  }
+  .bp-ic svg { width: 18px; height: 18px; display: block; }
+  .bp-text { font-size: 13.5px; color: #d5dce7; line-height: 1.55; font-weight: 600; }
+  .bp-text b { color: var(--gold-strong); font-weight: 900; font-size: 14.5px; letter-spacing: -0.01em; }
   .cta {
     position: relative; z-index: 1;
     display: block; width: 100%; margin-top: 16px;
@@ -244,7 +264,7 @@
     <div class="hero-tags">
       <span class="hero-tag">약 1분 읽기</span>
       <span class="hero-tag">핵심 3가지</span>
-      <span class="hero-tag">특정 종목 추천 없음</span>
+      <span class="hero-tag">특정 종목 권유 없음</span>
     </div>
     <div class="hero-date">12월 30일 (수) 장전 · 예시 화면</div>
   </section>
@@ -254,7 +274,7 @@
     <div>
       <div class="sec-kicker">체크 포인트 3</div>
       <h2 class="sec-title" id="pointSecTitle">매일 아침 이 순서로 봅니다</h2>
-      <p class="sec-sub">수익률이나 종목 추천이 아닌, 시장 흐름을 읽기 위한 중립적인 정보 정리입니다.</p>
+      <p class="sec-sub">수익률이나 종목 권유가 아닌, 시장 흐름을 읽기 위한 중립적인 정보 정리입니다.</p>
     </div>
 
     <article class="point" aria-labelledby="p1Title">
@@ -307,10 +327,24 @@
 
   <!-- ===== 중간 전환 박스 (→ /apply-ad) ===== -->
   <section class="bridge" aria-labelledby="bridgeTitle">
-    <span class="bridge-badge">매일 아침 장전 리포트</span>
-    <h2 class="bridge-title" id="bridgeTitle">매일 아침 이 요약을<br><span class="hl">카톡·링크</span>로 받아보실래요?</h2>
-    <p class="bridge-desc">위 3가지를 매일 아침 한 장으로 정리해 보내 드립니다.<br>아래 버튼을 누르면 신청 화면으로 이동합니다.</p>
-    <a class="cta" id="bridgeCta" href="/apply-ad?src=bridge">3일 무료 체험 신청하기 →</a>
+    <span class="bridge-badge">실시간 알림 · 당일 주목 종목 카드</span>
+    <h2 class="bridge-title" id="bridgeTitle">매일 아침 이 요약,<br><span class="hl">폰 푸시·텔레그램</span>으로<br>바로 받아보실래요?</h2>
+    <p class="bridge-desc">위 3가지를 매일 아침 한 장으로 정리해 보내 드립니다.</p>
+    <div class="bridge-points">
+      <div class="bp">
+        <span class="bp-ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg>
+        </span>
+        <span class="bp-text"><b>실시간 푸시 알림</b><br>장전·장중 중요 흐름이 뜨면 폰 푸시·텔레그램으로 바로 울려 드립니다.</span>
+      </div>
+      <div class="bp">
+        <span class="bp-ic" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+        </span>
+        <span class="bp-text"><b>당일 주목 종목 카드</b><br>국내주식·나스닥·코인 당일 주목 종목과 핵심 가격대를 한 장으로 정리합니다.</span>
+      </div>
+    </div>
+    <a class="cta" id="bridgeCta" href="/apply-ad?src=bridge">무료 알림·브리핑 신청하기 →</a>
     <div class="cta-sub">인사이트 데스크 · 글로벌 시황 &amp; 종목 체크 분석 도구<br>이름·연락처만 남기시면 담당자가 안내해 드립니다.</div>
   </section>
 
