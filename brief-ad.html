@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>인사이트 데스크 | 아침 1분, 오늘 시장에서 꼭 체크할 3가지 흐름</title>
+<meta name="description" content="복잡한 해외 뉴스를 매번 따로 찾기 어려운 분들을 위한 아침 장전 브리핑 예시 — 간밤 미국 증시·금리, 환율·원자재, 오늘 국내 주요 일정 3가지 흐름을 1분으로 정리">
+<meta name="theme-color" content="#07090d">
+<!-- 광고 픽셀(메타·구글) 삽입 자리 -->
+<!-- AD_PIXEL_PLACEHOLDER -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+<style>
+  :root {
+    --bg: #07090d;
+    --panel: rgba(15, 19, 28, 0.94);
+    --panel-2: rgba(22, 27, 40, 0.90);
+    --border: rgba(255, 255, 255, 0.08);
+    --gold-border: rgba(212, 175, 55, 0.36);
+    --gold: #d4af37;
+    --gold-strong: #f5d36c;
+    --gold-dim: rgba(212, 175, 55, 0.12);
+    --text: #f3f6fb;
+    --muted: #8b95a7;
+    --soft: #bcc6d4;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Pretendard', 'Noto Sans CJK KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    background:
+      radial-gradient(900px 520px at 50% -10%, rgba(212, 175, 55, 0.20), transparent 62%),
+      radial-gradient(620px 420px at 95% 100%, rgba(212, 175, 55, 0.08), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0 0 36px;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 12px 13px 0; display: flex; flex-direction: column; gap: 14px; }
+
+  /* ===== 상단 브랜드 바 ===== */
+  .topbar { display: flex; align-items: center; gap: 10px; padding: 6px 2px 2px; }
+  .brand-mark {
+    width: 42px; height: 42px; border-radius: 12px;
+    background: linear-gradient(135deg, #f5d36c, #b88918);
+    color: #090b10; font-weight: 900; font-size: 15px; letter-spacing: -0.04em;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 6px 16px rgba(212, 175, 55, 0.32);
+    flex-shrink: 0;
+  }
+  .brand-text { min-width: 0; flex: 1; }
+  .brand-name { font-size: 15px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.25; white-space: nowrap; }
+  .brand-sub { font-size: 9px; font-weight: 700; letter-spacing: 0.07em; color: var(--muted); margin-top: 2px; white-space: nowrap; }
+  .top-badge {
+    flex-shrink: 0;
+    font-size: 11.5px; font-weight: 800; color: var(--gold-strong);
+    background: rgba(212, 175, 55, 0.14);
+    border: 1px solid var(--gold-border);
+    border-radius: 999px; padding: 6px 10px; white-space: nowrap;
+  }
+
+  /* ===== 히어로 ===== */
+  .hero {
+    background: linear-gradient(160deg, rgba(22, 27, 40, 0.96), rgba(11, 14, 22, 0.98));
+    border: 1px solid var(--gold-border);
+    border-radius: 22px;
+    padding: 20px 18px 20px;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(245, 211, 108, 0.16);
+    position: relative; overflow: hidden;
+  }
+  .hero::after {
+    content: ''; position: absolute; top: -60px; right: -60px; width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(245, 211, 108, 0.16), transparent 70%);
+    pointer-events: none;
+  }
+  .hero-kicker {
+    position: relative; z-index: 1;
+    display: inline-block;
+    font-size: 12.5px; font-weight: 800; color: var(--gold-strong);
+    background: rgba(212, 175, 55, 0.13);
+    border: 1px solid rgba(212, 175, 55, 0.30);
+    border-radius: 999px; padding: 5px 11px;
+  }
+  .headline {
+    position: relative; z-index: 1;
+    font-size: 28px; font-weight: 900; line-height: 1.34; letter-spacing: -0.035em;
+    margin-top: 14px;
+  }
+  .headline .hl { color: var(--gold-strong); }
+  .hero-desc {
+    position: relative; z-index: 1;
+    font-size: 15.5px; line-height: 1.65; color: var(--soft);
+    margin-top: 10px;
+  }
+  .hero-tags { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+  .hero-tag {
+    font-size: 12px; font-weight: 700; color: #d9e0ea;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 999px; padding: 5px 10px;
+  }
+  .hero-date {
+    position: relative; z-index: 1;
+    font-size: 13px; font-weight: 700; color: #aab4c4;
+    margin-top: 14px; padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+  }
+
+  /* ===== 공통 섹션 헤드 ===== */
+  .sec { display: flex; flex-direction: column; gap: 12px; }
+  .sec-kicker { font-size: 12.5px; font-weight: 800; color: var(--gold-strong); letter-spacing: 0.01em; }
+  .sec-title { font-size: 22px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.35; margin-top: 4px; }
+  .sec-sub { font-size: 14px; color: var(--muted); line-height: 1.55; margin-top: 6px; }
+
+  /* ===== 체크 포인트 카드 ===== */
+  .point {
+    background: linear-gradient(160deg, rgba(22, 27, 40, 0.92), rgba(12, 16, 24, 0.96));
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 19px; padding: 17px 15px 16px;
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.30);
+  }
+  .point-top { display: flex; align-items: center; gap: 10px; }
+  .p-num {
+    width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0;
+    background: linear-gradient(135deg, #f5d36c, #b88918);
+    color: #090b10; font-weight: 900; font-size: 16px; letter-spacing: -0.02em;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 5px 14px rgba(212, 175, 55, 0.26);
+  }
+  .p-kicker { font-size: 11.5px; font-weight: 800; color: var(--gold-strong); letter-spacing: 0.04em; }
+  .p-title { font-size: 18.5px; font-weight: 900; letter-spacing: -0.025em; line-height: 1.3; margin-top: 1px; }
+  .p-lead { font-size: 15px; font-weight: 700; color: #dbe2ec; line-height: 1.55; margin-top: 12px; }
+  .p-list { list-style: none; margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .p-list li {
+    position: relative; padding-left: 20px;
+    font-size: 14.5px; color: var(--soft); line-height: 1.58; font-weight: 500;
+  }
+  .p-list li::before {
+    content: ''; position: absolute; left: 2px; top: 7px;
+    width: 9px; height: 5px;
+    border-left: 2px solid var(--gold-strong); border-bottom: 2px solid var(--gold-strong);
+    transform: rotate(-45deg);
+  }
+
+  /* ===== 중간 전환(브릿지) 박스 ===== */
+  .bridge {
+    background: linear-gradient(165deg, rgba(38, 31, 12, 0.94), rgba(14, 16, 22, 0.98));
+    border: 1.5px solid rgba(245, 211, 108, 0.55);
+    border-radius: 22px; padding: 20px 17px 17px;
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(245, 211, 108, 0.20);
+    text-align: center;
+    position: relative; overflow: hidden;
+  }
+  .bridge::after {
+    content: ''; position: absolute; top: -70px; left: 50%; transform: translateX(-50%);
+    width: 260px; height: 200px;
+    background: radial-gradient(circle, rgba(245, 211, 108, 0.20), transparent 70%);
+    pointer-events: none;
+  }
+  .bridge-badge {
+    position: relative; z-index: 1;
+    display: inline-block;
+    font-size: 12px; font-weight: 800; color: var(--gold-strong);
+    background: rgba(212, 175, 55, 0.15);
+    border: 1px solid rgba(212, 175, 55, 0.34);
+    border-radius: 999px; padding: 5px 11px;
+  }
+  .bridge-title {
+    position: relative; z-index: 1;
+    font-size: 22px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.4;
+    margin-top: 12px;
+  }
+  .bridge-title .hl { color: var(--gold-strong); }
+  .bridge-desc {
+    position: relative; z-index: 1;
+    font-size: 14.5px; color: var(--soft); line-height: 1.6; margin-top: 9px;
+  }
+  .cta {
+    position: relative; z-index: 1;
+    display: block; width: 100%; margin-top: 16px;
+    text-align: center; text-decoration: none;
+    border: none; cursor: pointer;
+    border-radius: 16px; padding: 19px 16px;
+    font-family: inherit;
+    font-size: 19px; font-weight: 900; letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #f5d36c, #c7961e);
+    color: #090b10;
+    box-shadow: 0 10px 26px rgba(212, 175, 55, 0.34);
+    transition: transform 0.12s ease;
+  }
+  .cta:active { transform: scale(0.985); }
+  .cta-sub {
+    position: relative; z-index: 1;
+    text-align: center; font-size: 12.5px; color: #a8b2c2; margin-top: 10px; line-height: 1.55;
+  }
+
+  /* ===== 법적·위험 고지 ===== */
+  .notice {
+    background: rgba(15, 19, 28, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.085);
+    border-radius: 18px; padding: 16px 14px 14px;
+  }
+  .notice-lead { font-size: 14.5px; font-weight: 800; color: #e9eef6; line-height: 1.58; letter-spacing: -0.01em; }
+  .notice-list { list-style: none; margin-top: 10px; display: flex; flex-direction: column; gap: 5px; }
+  .notice-list li { position: relative; padding-left: 11px; font-size: 13px; color: #97a2b3; line-height: 1.58; }
+  .notice-list li::before { content: ''; position: absolute; left: 0; top: 8px; width: 4px; height: 4px; border-radius: 50%; background: #6f7a8c; }
+  .biz { margin-top: 13px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.07); display: flex; flex-direction: column; gap: 5px; }
+  .biz-row { display: flex; gap: 8px; font-size: 12.5px; line-height: 1.5; }
+  .biz-k { flex-shrink: 0; width: 90px; color: #7c8798; font-weight: 700; }
+  .biz-v { color: #b6c0cf; font-weight: 600; }
+  .footer-brand { text-align: center; padding: 6px 0 8px; }
+  .footer-brand strong { font-size: 13px; font-weight: 800; color: #b6c0cf; letter-spacing: -0.01em; }
+  .footer-brand span { display: block; font-size: 11.5px; color: #6f7a8c; margin-top: 3px; }
+
+  @media (min-width: 480px) {
+    .headline { font-size: 30px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- ===== 상단 브랜드 바 ===== -->
+  <header class="topbar">
+    <div class="brand-mark" aria-hidden="true">ID</div>
+    <div class="brand-text">
+      <div class="brand-name">인사이트 데스크</div>
+      <div class="brand-sub">INSIGHTDESK.KR</div>
+    </div>
+    <span class="top-badge">장전 리포트</span>
+  </header>
+
+  <!-- ===== 히어로 ===== -->
+  <section class="hero" aria-labelledby="briefTitle">
+    <span class="hero-kicker">아침 장전 브리핑 · 예시</span>
+    <h1 class="headline" id="briefTitle">아침 1분,<br><span class="hl">오늘 시장에서 꼭 체크할</span><br>3가지 흐름</h1>
+    <p class="hero-desc">복잡한 해외 뉴스를 매번 따로 찾기 어려운 분들을 위한 핵심 정리 예시입니다.</p>
+    <div class="hero-tags">
+      <span class="hero-tag">약 1분 읽기</span>
+      <span class="hero-tag">핵심 3가지</span>
+      <span class="hero-tag">특정 종목 추천 없음</span>
+    </div>
+    <div class="hero-date">12월 30일 (수) 장전 · 예시 화면</div>
+  </section>
+
+  <!-- ===== 체크 포인트 3카드 ===== -->
+  <section class="sec" aria-labelledby="pointSecTitle">
+    <div>
+      <div class="sec-kicker">체크 포인트 3</div>
+      <h2 class="sec-title" id="pointSecTitle">매일 아침 이 순서로 봅니다</h2>
+      <p class="sec-sub">수익률이나 종목 추천이 아닌, 시장 흐름을 읽기 위한 중립적인 정보 정리입니다.</p>
+    </div>
+
+    <article class="point" aria-labelledby="p1Title">
+      <div class="point-top">
+        <div class="p-num" aria-hidden="true">01</div>
+        <div>
+          <div class="p-kicker">CHECK 01</div>
+          <h3 class="p-title" id="p1Title">간밤 미국 증시 &amp; 금리</h3>
+        </div>
+      </div>
+      <p class="p-lead">지수와 금리 방향이 국내 아침 흐름에 주는 영향</p>
+      <ul class="p-list">
+        <li>미국 주요 3대 지수의 마감 방향과 변동 폭을 한 줄로 정리</li>
+        <li>미 국채 금리 움직임이 국내 성장주와 환율에 주는 부담 체크</li>
+      </ul>
+    </article>
+
+    <article class="point" aria-labelledby="p2Title">
+      <div class="point-top">
+        <div class="p-num" aria-hidden="true">02</div>
+        <div>
+          <div class="p-kicker">CHECK 02</div>
+          <h3 class="p-title" id="p2Title">환율 &amp; 원자재 변동</h3>
+        </div>
+      </div>
+      <p class="p-lead">원·달러 환율·유가·금 흐름 핵심 요약</p>
+      <ul class="p-list">
+        <li>원·달러 환율이 어느 방향으로 움직였는지, 수입 물가·외국인 수급 관점에서 확인</li>
+        <li>유가·금 가격 변화가 관련 업종에 주는 부담과 도움을 짧게 정리</li>
+      </ul>
+    </article>
+
+    <article class="point" aria-labelledby="p3Title">
+      <div class="point-top">
+        <div class="p-num" aria-hidden="true">03</div>
+        <div>
+          <div class="p-kicker">CHECK 03</div>
+          <h3 class="p-title" id="p3Title">오늘 국내 주요 일정</h3>
+        </div>
+      </div>
+      <p class="p-lead">눈여겨볼 업종 이슈와 변동성 체크 구간</p>
+      <ul class="p-list">
+        <li>장 전후 발표되는 국내외 지표와 주요 일정을 시간 순으로 정리</li>
+        <li>실적 발표·정책 뉴스 등 변동성이 커질 수 있는 구간을 미리 표시</li>
+      </ul>
+    </article>
+
+    <p class="sec-sub">※ 위 내용은 페이지 구성을 보여 드리기 위한 예시이며, 실제 브리핑 내용은 그날 시장 상황에 따라 달라집니다.</p>
+  </section>
+
+  <!-- ===== 중간 전환 박스 (→ /apply-ad) ===== -->
+  <section class="bridge" aria-labelledby="bridgeTitle">
+    <span class="bridge-badge">매일 아침 장전 리포트</span>
+    <h2 class="bridge-title" id="bridgeTitle">매일 아침 이 요약을<br><span class="hl">카톡·링크</span>로 받아보실래요?</h2>
+    <p class="bridge-desc">위 3가지를 매일 아침 한 장으로 정리해 보내 드립니다.<br>아래 버튼을 누르면 신청 화면으로 이동합니다.</p>
+    <a class="cta" id="bridgeCta" href="/apply-ad?src=bridge">3일 무료 체험 신청하기 →</a>
+    <div class="cta-sub">인사이트 데스크 · 글로벌 시황 &amp; 종목 체크 분석 도구<br>이름·연락처만 남기시면 담당자가 안내해 드립니다.</div>
+  </section>
+
+  <!-- ===== 법적·위험 고지 ===== -->
+  <section class="notice" aria-label="투자 유의사항 및 사업자 안내">
+    <p class="notice-lead">본 서비스는 투자 권유나 수익을 보장하지 않는 정보 제공 및 분석 참고 도구입니다. 모든 투자 판단과 책임은 본인에게 있습니다.</p>
+    <ul class="notice-list">
+      <li>제공되는 시장 정보와 분석 카드는 참고 자료이며, 특정 종목의 매수·매도를 권유하지 않습니다.</li>
+      <li>시장 상황과 데이터 제공 사정에 따라 안내 내용이 달라질 수 있습니다.</li>
+      <li>지난 흐름이 앞으로의 결과를 보장하지 않습니다.</li>
+    </ul>
+    <div class="biz">
+      <div class="biz-row"><span class="biz-k">상호</span><span class="biz-v">주식회사 에이치케이컴퍼니 (HK Company co.,Ltd)</span></div>
+      <div class="biz-row"><span class="biz-k">사업자등록번호</span><span class="biz-v">124-87-60251</span></div>
+      <div class="biz-row"><span class="biz-k">대표자</span><span class="biz-v">고권일</span></div>
+      <div class="biz-row"><span class="biz-k">문의</span><span class="biz-v">info@insightdesk.kr</span></div>
+    </div>
+  </section>
+
+  <div class="footer-brand">
+    <strong>인사이트 데스크</strong>
+    <span>insightdesk.kr · info@insightdesk.kr</span>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  // 신청 페이지로 넘길 유입처(?src=) — 이미 있으면 그대로 유지, 없으면 bridge
+  var cta = document.getElementById('bridgeCta');
+  try {
+    var raw = new URLSearchParams(window.location.search).get('src') || '';
+    var clean = raw.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 24);
+    cta.href = '/apply-ad?src=' + encodeURIComponent(clean || 'bridge');
+  } catch (err) { /* 기본 href 유지 */ }
+})();
+</script>
+</body>
+</html>

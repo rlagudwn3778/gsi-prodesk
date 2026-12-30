@@ -427,6 +427,25 @@ def get_db():
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_channel_clicks_date_channel ON channel_clicks (date_kst, channel)"
     )
+    # - ad_leads: /apply-ad · /brief-ad 광고 랜딩 전용 접수 테이블 (2026-12-30)
+    #   기존 applications(메타_인스타DB)·직원 자동 배분 테이블과 완전히 분리. /api/ad-lead 만 기록한다.
+    conn.execute(
+        """
+        CREATE TABLE IF NOT EXISTS ad_leads (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            phone TEXT NOT NULL,
+            interests TEXT NOT NULL DEFAULT '',
+            src TEXT NOT NULL DEFAULT '',
+            user_agent TEXT NOT NULL DEFAULT '',
+            ip TEXT NOT NULL DEFAULT '',
+            created_at TEXT NOT NULL
+        )
+        """
+    )
+    conn.execute(
+        "CREATE INDEX IF NOT EXISTS idx_ad_leads_created_at ON ad_leads (created_at)"
+    )
     conn.commit()
     return conn
 
@@ -900,6 +919,169 @@ def apply_preview_chart_png():
 @app.get("/apply/prodesk_chart_mobile.png")
 def apply_chart_png():
     return send_from_directory("static_preview", "prodesk_chart_mobile.png", mimetype="image/png")
+
+
+# ===== 광고 랜딩(/apply-ad · /brief-ad) — 기존 본판(/·/apply·기존 API·봇)과 완전 분리 (2026-12-30) =====
+# - /apply-ad 신청 폼 → POST /api/ad-lead → ad_leads 전용 테이블 저장 (applications·직원 배분과 무관)
+# - /brief-ad CTA → /apply-ad?src=... (기존 ?src= 유지, 없으면 bridge)
+AD_LANDING_HTML_CACHE = {}
+
+
+def _ad_landing_render_html(filename):
+    """/apply-ad·/brief-ad 정적 HTML 서빙(mtime 캐시). 동적 주입 없음."""
+    path = os.path.join(BASE_DIR, filename)
+    mtime = os.path.getmtime(path)
+    cached = AD_LANDING_HTML_CACHE.get(filename)
+    if not cached or cached["mtime"] != mtime:
+        with open(path, "r", encoding="utf-8") as f:
+            cached = {"mtime": mtime, "html": f.read()}
+        AD_LANDING_HTML_CACHE[filename] = cached
+    return cached["html"]
+
+
+def _ad_landing_page_response(filename):
+    html = _ad_landing_render_html(filename)
+    resp = app.response_class(html, mimetype="text/html")
+    return _apply_revalidate_cache(resp, _etag_of_bytes(html.encode("utf-8")))
+
+
+@app.get("/apply-ad")
+def apply_ad_page():
+    return _ad_landing_page_response("apply-ad.html")
+
+
+@app.get("/brief-ad")
+def brief_ad_page():
+    return _ad_landing_page_response("brief-ad.html")
+
+
+AD_LEAD_SRC_RE = re.compile(r"[^a-z0-9_-]")
+AD_LEAD_INTERESTS_CAP = 6
+
+
+def _ad_lead_sanitize_src(raw):
+    return AD_LEAD_SRC_RE.sub("", str(raw or "").strip().lower())[:24]
+
+
+@app.post("/api/ad-lead")
+def submit_ad_lead():
+    """/apply-ad 신청 폼 접수 → ad_leads 전용 테이블(기존 applications·직원 배분과 무관)."""
+    data = request.get_json(silent=True) or {}
+    name = re.sub(r"\s+", " ", str(data.get("name") or "")).strip()[:40]
+    phone_raw = str(data.get("phone") or "").strip()[:24]
+    phone_digits = normalize_phone_digits(phone_raw)
+    consent = data.get("consent") is True
+    raw_interests = data.get("interests")
+    if isinstance(raw_interests, str):
+        raw_interests = [raw_interests]
+    if not isinstance(raw_interests, list):
+        raw_interests = []
+    interests = []
+    for item in raw_interests[:AD_LEAD_INTERESTS_CAP]:
+        s = re.sub(r"\s+", " ", str(item or "")).strip()[:40]
+        if s and s not in interests:
+            interests.append(s)
+    raw_src = data.get("src") if data.get("src") is not None else request.args.get("src")
+    src = _ad_lead_sanitize_src(raw_src)
+
+    if len(name) < 1:
+        return jsonify(ok=False, error="이름을 입력해 주세요."), 400
+    if not re.fullmatch(r"\d{9,12}", phone_digits):
+        return jsonify(ok=False, error="연락처를 정확히 입력해 주세요."), 400
+    if not consent:
+        return jsonify(ok=False, error="개인정보 수집·이용 및 상담 연락에 동의해 주세요."), 400
+
+    interests_str = ", ".join(interests)
+    ua = (request.headers.get("User-Agent") or "").strip()[:300]
+    ip = (get_client_ip() or "")[:64]
+    created_at = datetime.now(KST).isoformat(timespec="seconds")
+
+    conn = get_db()
+    try:
+        cur = conn.execute(
+            "INSERT INTO ad_leads (name, phone, interests, src, user_agent, ip, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (name, phone_raw, interests_str, src, ua, ip, created_at),
+        )
+        conn.commit()
+        lead_id = cur.lastrowid
+    finally:
+        conn.close()
+
+    # 마스터 개인 텔레그램 1줄 알림 시도 — 실패해도 접수 자체는 성공 처리
+    try:
+        _master_telegram_send(
+            "[광고 DB 신규] " + name + " / " + phone_raw + " / " + (interests_str or "미선택") + " / " + (src or "유입없음")
+        )
+    except Exception:
+        pass
+
+    return jsonify(ok=True, id=lead_id)
+
+
+@app.get("/api/master/ad-leads")
+def master_ad_leads():
+    """MASTER 전용 광고 접수 목록 (최신순). 인증: 기존 _master_customer_guard() (X-Master-Pin)."""
+    allowed, denied = _master_customer_guard()
+    if not allowed:
+        return denied
+    try:
+        limit = int(request.args.get("limit") or 200)
+    except (TypeError, ValueError):
+        limit = 200
+    limit = max(1, min(limit, 500))
+    conn = get_db()
+    try:
+        total = conn.execute("SELECT COUNT(*) FROM ad_leads").fetchone()[0]
+        rows = conn.execute("SELECT * FROM ad_leads ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+    finally:
+        conn.close()
+    return jsonify(
+        ok=True,
+        total=total,
+        items=[
+            {
+                "id": r["id"],
+                "name": r["name"],
+                "phone": r["phone"],
+                "interests": r["interests"],
+                "src": r["src"],
+                "userAgent": r["user_agent"],
+                "ip": r["ip"],
+                "createdAt": r["created_at"],
+            }
+            for r in rows
+        ],
+    )
+
+
+@app.post("/api/master/ad-leads/delete")
+def master_ad_leads_delete():
+    """MASTER 전용 광고 접수 행 삭제(테스트·스팸 정리용). body: {id} 또는 {ids: [...]}"""
+    data = request.get_json(silent=True) or {}
+    allowed, denied = _master_customer_guard(data)
+    if not allowed:
+        return denied
+    ids = data.get("ids")
+    if not isinstance(ids, list):
+        ids = [data.get("id")] if data.get("id") is not None else []
+    clean_ids = []
+    for i in ids:
+        try:
+            clean_ids.append(int(i))
+        except (TypeError, ValueError):
+            continue
+    if not clean_ids:
+        return jsonify(ok=False, error="삭제할 id가 필요합니다."), 400
+    placeholders = ",".join("?" for _ in clean_ids)
+    conn = get_db()
+    try:
+        cur = conn.execute("DELETE FROM ad_leads WHERE id IN (" + placeholders + ")", clean_ids)
+        conn.commit()
+        deleted = cur.rowcount
+        remaining = conn.execute("SELECT COUNT(*) FROM ad_leads").fetchone()[0]
+    finally:
+        conn.close()
+    return jsonify(ok=True, deletedCount=deleted, remaining=remaining)
 
 
 # 영문 초단축 유입 링크: /yt · /ig · /blog · /tg → /apply?src=<code>

@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>인사이트 데스크 | 글로벌 시황 &amp; 종목 체크 분석 도구 · 무료 체험 안내</title>
+<meta name="description" content="매일 아침 오늘 주목할 시장 흐름을 한 장으로 정리해 드리는 인사이트 데스크(insightdesk.kr) 분석 카드 3일 무료 체험 안내">
+<meta name="theme-color" content="#07090d">
+<!-- 광고 픽셀(메타·구글) 삽입 자리 -->
+<!-- AD_PIXEL_PLACEHOLDER -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net">
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
+<style>
+  :root {
+    --bg: #07090d;
+    --panel: rgba(15, 19, 28, 0.94);
+    --panel-2: rgba(22, 27, 40, 0.90);
+    --border: rgba(255, 255, 255, 0.08);
+    --gold-border: rgba(212, 175, 55, 0.36);
+    --gold: #d4af37;
+    --gold-strong: #f5d36c;
+    --gold-dim: rgba(212, 175, 55, 0.12);
+    --text: #f3f6fb;
+    --muted: #8b95a7;
+    --soft: #bcc6d4;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Pretendard', 'Noto Sans CJK KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
+    background:
+      radial-gradient(900px 520px at 50% -10%, rgba(212, 175, 55, 0.20), transparent 62%),
+      radial-gradient(620px 420px at 95% 100%, rgba(212, 175, 55, 0.08), transparent 60%),
+      var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0 0 36px;
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 12px 13px 0; display: flex; flex-direction: column; gap: 14px; }
+
+  /* ===== 상단 브랜드 바 ===== */
+  .topbar {
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px 2px 2px;
+  }
+  .brand-mark {
+    width: 42px; height: 42px; border-radius: 12px;
+    background: linear-gradient(135deg, #f5d36c, #b88918);
+    color: #090b10; font-weight: 900; font-size: 15px; letter-spacing: -0.04em;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 6px 16px rgba(212, 175, 55, 0.32);
+    flex-shrink: 0;
+  }
+  .brand-text { min-width: 0; flex: 1; }
+  .brand-name { font-size: 15px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.25; white-space: nowrap; }
+  .brand-sub { font-size: 9px; font-weight: 700; letter-spacing: 0.07em; color: var(--muted); margin-top: 2px; white-space: nowrap; }
+  .top-badge {
+    flex-shrink: 0;
+    font-size: 11.5px; font-weight: 800; color: var(--gold-strong);
+    background: rgba(212, 175, 55, 0.14);
+    border: 1px solid var(--gold-border);
+    border-radius: 999px; padding: 6px 10px; white-space: nowrap;
+  }
+
+  /* ===== 히어로 ===== */
+  .hero {
+    background: linear-gradient(160deg, rgba(22, 27, 40, 0.96), rgba(11, 14, 22, 0.98));
+    border: 1px solid var(--gold-border);
+    border-radius: 22px;
+    padding: 20px 18px 20px;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(245, 211, 108, 0.16);
+    position: relative; overflow: hidden;
+  }
+  .hero::after {
+    content: ''; position: absolute; top: -60px; right: -60px; width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(245, 211, 108, 0.16), transparent 70%);
+    pointer-events: none;
+  }
+  .hero-kicker {
+    position: relative; z-index: 1;
+    display: inline-block;
+    font-size: 12.5px; font-weight: 800; color: var(--gold-strong);
+    background: rgba(212, 175, 55, 0.13);
+    border: 1px solid rgba(212, 175, 55, 0.30);
+    border-radius: 999px; padding: 5px 11px;
+  }
+  .headline {
+    position: relative; z-index: 1;
+    font-size: 29px; font-weight: 900; line-height: 1.32; letter-spacing: -0.035em;
+    margin-top: 14px;
+  }
+  .headline .hl { color: var(--gold-strong); }
+  .hero-desc {
+    position: relative; z-index: 1;
+    font-size: 15.5px; line-height: 1.65; color: var(--soft);
+    margin-top: 10px;
+  }
+  .hero-tags {
+    position: relative; z-index: 1;
+    display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px;
+  }
+  .hero-tag {
+    font-size: 12px; font-weight: 700; color: #d9e0ea;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 999px; padding: 5px 10px;
+  }
+  .cta {
+    position: relative; z-index: 1;
+    display: block; width: 100%; margin-top: 16px;
+    text-align: center; text-decoration: none;
+    border: none; cursor: pointer;
+    border-radius: 16px; padding: 18px 16px;
+    font-family: inherit;
+    font-size: 18.5px; font-weight: 900; letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #f5d36c, #c7961e);
+    color: #090b10;
+    box-shadow: 0 10px 26px rgba(212, 175, 55, 0.30);
+    transition: transform 0.12s ease;
+  }
+  .cta:active { transform: scale(0.985); }
+  .cta-sub {
+    position: relative; z-index: 1;
+    text-align: center; font-size: 12.5px; color: #9aa5b6; margin-top: 9px; line-height: 1.5;
+  }
+
+  /* ===== 공통 섹션 헤드 ===== */
+  .sec { display: flex; flex-direction: column; gap: 12px; }
+  .sec-kicker { font-size: 12.5px; font-weight: 800; color: var(--gold-strong); letter-spacing: 0.01em; }
+  .sec-title { font-size: 22px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.35; margin-top: 4px; }
+  .sec-sub { font-size: 14px; color: var(--muted); line-height: 1.55; margin-top: 6px; }
+
+  /* ===== 강점 3카드 ===== */
+  .strength-list { display: flex; flex-direction: column; gap: 10px; }
+  .strength {
+    display: flex; gap: 12px; align-items: flex-start;
+    background: linear-gradient(160deg, rgba(22, 27, 40, 0.90), rgba(12, 16, 24, 0.95));
+    border: 1px solid rgba(255, 255, 255, 0.075);
+    border-radius: 17px; padding: 15px 14px;
+  }
+  .s-num {
+    width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+    background: linear-gradient(135deg, #f5d36c, #b88918);
+    color: #090b10; font-weight: 900; font-size: 16px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 5px 14px rgba(212, 175, 55, 0.26);
+    margin-top: 1px;
+  }
+  .s-body { min-width: 0; }
+  .s-title { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.35; }
+  .s-desc { font-size: 14.5px; color: var(--soft); line-height: 1.58; margin-top: 4px; }
+
+  /* ===== 샘플 카드 프리뷰 ===== */
+  .sample-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12px; font-weight: 800; color: var(--gold-strong);
+    background: rgba(212, 175, 55, 0.13);
+    border: 1px solid rgba(212, 175, 55, 0.32);
+    border-radius: 999px; padding: 6px 11px;
+    align-self: flex-start;
+  }
+  .sample-card {
+    background: linear-gradient(170deg, rgba(20, 25, 37, 0.97), rgba(10, 13, 20, 0.98));
+    border: 1px solid var(--gold-border);
+    border-radius: 20px; padding: 15px 14px 14px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+    position: relative; overflow: hidden;
+  }
+  .sample-card::before {
+    content: '예시'; position: absolute; top: 12px; right: 12px;
+    font-size: 10.5px; font-weight: 800; color: var(--gold-strong);
+    background: rgba(212, 175, 55, 0.18);
+    border: 1px solid rgba(212, 175, 55, 0.34);
+    border-radius: 6px; padding: 2px 7px; letter-spacing: 0.04em;
+  }
+  .sample-date { font-size: 13px; font-weight: 700; color: #aab4c4; letter-spacing: 0.01em; }
+  .sample-headline { font-size: 19px; font-weight: 900; letter-spacing: -0.025em; margin-top: 4px; color: var(--text); }
+  .sum-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+  .sum-row { display: flex; align-items: flex-start; gap: 9px; }
+  .sum-tag {
+    flex-shrink: 0; white-space: nowrap;
+    font-size: 12px; font-weight: 800; color: var(--gold-strong);
+    background: rgba(212, 175, 55, 0.12);
+    border: 1px solid rgba(212, 175, 55, 0.25);
+    border-radius: 8px; padding: 3px 8px; margin-top: 2px;
+  }
+  .sum-text { font-size: 15px; color: #e9eef6; line-height: 1.5; font-weight: 600; }
+  .divider { height: 1px; background: rgba(255, 255, 255, 0.08); margin: 15px 0 13px; }
+  .check-card {
+    background: rgba(212, 175, 55, 0.055);
+    border: 1px solid rgba(212, 175, 55, 0.22);
+    border-radius: 15px; padding: 13px 12px 12px;
+  }
+  .check-head { display: flex; align-items: center; gap: 8px; }
+  .check-title { font-size: 15px; font-weight: 900; letter-spacing: -0.02em; }
+  .mini-tag {
+    font-size: 10.5px; font-weight: 800; color: var(--gold-strong);
+    border: 1px solid rgba(212, 175, 55, 0.34); border-radius: 6px; padding: 2px 6px;
+  }
+  .spark { display: block; width: 100%; height: auto; margin-top: 8px; }
+  .spark .gl { stroke: rgba(255, 255, 255, 0.07); stroke-width: 1; }
+  .spark .ln { fill: none; stroke: #f5d36c; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+  .spark .dot { fill: #f5d36c; stroke: #1a1408; stroke-width: 2; }
+  .spark .vd { stroke: rgba(245, 211, 108, 0.55); stroke-width: 1.2; stroke-dasharray: 3 3; }
+  .kv-list { display: flex; flex-direction: column; gap: 7px; margin-top: 10px; }
+  .kv { display: flex; align-items: baseline; gap: 10px; }
+  .kv-k { flex-shrink: 0; width: 70px; font-size: 12.5px; font-weight: 800; color: #a9b4c4; }
+  .kv-v { font-size: 14.5px; font-weight: 800; color: #f3f6fb; letter-spacing: -0.01em; }
+  .sample-note { font-size: 12px; color: var(--muted); line-height: 1.55; margin-top: 11px; }
+
+  /* ===== 신청 폼 ===== */
+  .form-card {
+    background: linear-gradient(170deg, rgba(20, 25, 37, 0.97), rgba(10, 13, 20, 0.98));
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 20px; padding: 17px 15px 16px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+  }
+  .q-block { margin-bottom: 15px; }
+  .q-label {
+    display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+    font-size: 15px; font-weight: 800; letter-spacing: -0.01em; margin-bottom: 7px;
+  }
+  .q-tag {
+    font-size: 11px; font-weight: 800; color: var(--gold-strong);
+    background: rgba(212, 175, 55, 0.13);
+    border: 1px solid rgba(212, 175, 55, 0.28);
+    border-radius: 6px; padding: 2px 6px;
+  }
+  .q-tag.opt { color: #9aa5b6; background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.12); }
+  .inp {
+    width: 100%; font-family: inherit; font-size: 16.5px; font-weight: 600;
+    color: var(--text); background: rgba(7, 9, 13, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px; padding: 14px 13px;
+    outline: none; transition: border-color 0.15s ease;
+  }
+  .inp::placeholder { color: #6d7889; font-weight: 500; }
+  .inp:focus { border-color: var(--gold-strong); }
+  .chip-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .chip {
+    font-family: inherit; font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
+    color: #cfd7e3; background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px; padding: 13px 8px; text-align: center; cursor: pointer;
+    transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  }
+  .chip.on {
+    color: var(--gold-strong);
+    background: rgba(212, 175, 55, 0.16);
+    border-color: var(--gold-strong);
+  }
+  .agree {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 13px; padding: 13px 12px; margin-bottom: 14px;
+  }
+  .agree-row { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+  .agree-row input {
+    -webkit-appearance: none; appearance: none;
+    width: 23px; height: 23px; flex-shrink: 0; margin-top: 1px; cursor: pointer;
+    background: rgba(7, 9, 13, 0.72);
+    border: 2px solid rgba(212, 175, 55, 0.55);
+    border-radius: 6px; position: relative;
+  }
+  .agree-row input:checked { background: #f5d36c; border-color: #f5d36c; }
+  .agree-row input:checked::after {
+    content: ''; position: absolute; left: 6px; top: 2px;
+    width: 6px; height: 11px;
+    border: solid #14100a; border-width: 0 3px 3px 0;
+    transform: rotate(45deg);
+  }
+  .agree-text { font-size: 14.5px; font-weight: 800; line-height: 1.45; letter-spacing: -0.01em; }
+  .agree-text .must { color: var(--gold-strong); }
+  .agree-detail { font-size: 12.5px; color: #8f9aab; line-height: 1.6; margin-top: 8px; padding-left: 32px; }
+  .submit-btn {
+    display: block; width: 100%;
+    font-family: inherit; font-size: 19px; font-weight: 900; letter-spacing: -0.02em;
+    color: #090b10; background: linear-gradient(135deg, #f5d36c, #c7961e);
+    border: none; border-radius: 16px; padding: 19px 14px; cursor: pointer;
+    box-shadow: 0 10px 26px rgba(212, 175, 55, 0.30);
+    transition: transform 0.12s ease;
+  }
+  .submit-btn:active { transform: scale(0.985); }
+  .submit-btn:disabled { opacity: 0.72; cursor: default; transform: none; }
+  .form-msg { display: none; margin-top: 11px; border-radius: 11px; padding: 11px 12px; font-size: 13.5px; font-weight: 700; line-height: 1.5; }
+  .form-msg.show { display: block; }
+  .form-msg.err { background: rgba(244, 63, 94, 0.12); border: 1px solid rgba(244, 63, 94, 0.36); color: #ffb3c0; }
+  .form-msg.ok { background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.36); color: #8ee6c4; }
+  .form-note { text-align: center; font-size: 12px; color: var(--muted); margin-top: 11px; line-height: 1.5; }
+
+  /* ===== 법적·위험 고지 ===== */
+  .notice {
+    background: rgba(15, 19, 28, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.085);
+    border-radius: 18px; padding: 16px 14px 14px;
+  }
+  .notice-lead { font-size: 14.5px; font-weight: 800; color: #e9eef6; line-height: 1.58; letter-spacing: -0.01em; }
+  .notice-list { list-style: none; margin-top: 10px; display: flex; flex-direction: column; gap: 5px; }
+  .notice-list li { position: relative; padding-left: 11px; font-size: 13px; color: #97a2b3; line-height: 1.58; }
+  .notice-list li::before { content: ''; position: absolute; left: 0; top: 8px; width: 4px; height: 4px; border-radius: 50%; background: #6f7a8c; }
+  .biz { margin-top: 13px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.07); display: flex; flex-direction: column; gap: 5px; }
+  .biz-row { display: flex; gap: 8px; font-size: 12.5px; line-height: 1.5; }
+  .biz-k { flex-shrink: 0; width: 90px; color: #7c8798; font-weight: 700; }
+  .biz-v { color: #b6c0cf; font-weight: 600; }
+  .footer-brand { text-align: center; padding: 6px 0 8px; }
+  .footer-brand strong { font-size: 13px; font-weight: 800; color: #b6c0cf; letter-spacing: -0.01em; }
+  .footer-brand span { display: block; font-size: 11.5px; color: #6f7a8c; margin-top: 3px; }
+
+  @media (min-width: 480px) {
+    .headline { font-size: 31px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+
+  <!-- ===== 상단 브랜드 바 ===== -->
+  <header class="topbar">
+    <div class="brand-mark" aria-hidden="true">ID</div>
+    <div class="brand-text">
+      <div class="brand-name">인사이트 데스크</div>
+      <div class="brand-sub">INSIGHTDESK.KR</div>
+    </div>
+    <span class="top-badge">무료 체험 안내</span>
+  </header>
+
+  <!-- ===== 히어로 ===== -->
+  <section class="hero" aria-labelledby="heroTitle">
+    <span class="hero-kicker">투자 정보 · 차트 분석 도구 무료 체험</span>
+    <h1 class="headline" id="heroTitle">매일 아침,<br><span class="hl">오늘 주목할 시장 흐름</span>을<br>한 장으로</h1>
+    <p class="hero-desc">해외 증시·환율·국내 핵심 이슈·주요 변동 구간을 자동으로 정리해 드리는 분석 도구입니다.</p>
+    <div class="hero-tags">
+      <span class="hero-tag">3일 무료 체험</span>
+      <span class="hero-tag">설치 없이 링크로 확인</span>
+      <span class="hero-tag">1:1 안내</span>
+    </div>
+    <a class="cta" href="#apply-form">무료 체험 안내 받기</a>
+    <div class="cta-sub">인사이트 데스크 · 글로벌 시황 &amp; 종목 체크 분석 도구<br>3일 무료 체험</div>
+  </section>
+
+  <!-- ===== 강점 3카드 ===== -->
+  <section class="sec" aria-labelledby="strengthTitle">
+    <div>
+      <div class="sec-kicker">인사이트 데스크가 하는 일</div>
+      <h2 class="sec-title" id="strengthTitle">복잡한 시장 정보, 이렇게 정리해 드립니다</h2>
+    </div>
+    <div class="strength-list">
+      <div class="strength">
+        <div class="s-num" aria-hidden="true">1</div>
+        <div class="s-body">
+          <div class="s-title">한 장 요약 카드</div>
+          <div class="s-desc">복잡한 뉴스와 차트를 다 볼 필요 없이, 오늘 꼭 봐야 할 핵심 포인트만 한 장으로 정리합니다.</div>
+        </div>
+      </div>
+      <div class="strength">
+        <div class="s-num" aria-hidden="true">2</div>
+        <div class="s-body">
+          <div class="s-title">시간 기록 공개</div>
+          <div class="s-desc">지나간 뒤에 꾸미지 않습니다. 당일 업데이트 기준 시각을 그대로 보여 드립니다.</div>
+        </div>
+      </div>
+      <div class="strength">
+        <div class="s-num" aria-hidden="true">3</div>
+        <div class="s-body">
+          <div class="s-title">보유 종목 체크 신청</div>
+          <div class="s-desc">궁금한 국내주식이나 시장 흐름 1건을 골라 무료 점검 요청을 남기실 수 있습니다.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 미니 샘플 카드 프리뷰 ===== -->
+  <section class="sec" aria-labelledby="sampleTitle">
+    <div>
+      <div class="sec-kicker">미리 보기</div>
+      <h2 class="sec-title" id="sampleTitle">오늘의 시장 한 장 요약</h2>
+    </div>
+    <span class="sample-badge">예시 화면 · 실제 데이터는 매일 업데이트</span>
+
+    <div class="sample-card" aria-label="시장 요약 카드 예시">
+      <div class="sample-date">12월 30일 (수) · 오전 8시 40분 업데이트</div>
+      <div class="sample-headline">오늘 꼭 봐야 할 시장 포인트</div>
+
+      <div class="sum-list">
+        <div class="sum-row">
+          <span class="sum-tag">해외 증시</span>
+          <span class="sum-text">미국 주요 지수 혼조 마감, 기술주 흐름 체크</span>
+        </div>
+        <div class="sum-row">
+          <span class="sum-tag">환율</span>
+          <span class="sum-text">원·달러 환율 변동 폭이 커진 구간</span>
+        </div>
+        <div class="sum-row">
+          <span class="sum-tag">국내 핵심 이슈</span>
+          <span class="sum-text">반도체·2차전지 관련 주요 뉴스 정리</span>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="check-card">
+        <div class="check-head">
+          <span class="check-title">종목 체크 카드</span>
+          <span class="mini-tag">예시</span>
+        </div>
+        <svg class="spark" viewBox="0 0 320 84" role="img" aria-label="종목 흐름 예시 그림">
+          <defs>
+            <linearGradient id="sg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stop-color="#f5d36c" stop-opacity="0.26"/>
+              <stop offset="1" stop-color="#f5d36c" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <line class="gl" x1="0" y1="20" x2="320" y2="20"/>
+          <line class="gl" x1="0" y1="42" x2="320" y2="42"/>
+          <line class="gl" x1="0" y1="64" x2="320" y2="64"/>
+          <path d="M0,62 L22,56 L44,58 L66,48 L88,52 L110,42 L132,46 L154,36 L176,40 L198,30 L220,34 L242,26 L264,32 L286,22 L308,26 L320,18 L320,84 L0,84 Z" fill="url(#sg)"/>
+          <polyline class="ln" points="0,62 22,56 44,58 66,48 88,52 110,42 132,46 154,36 176,40 198,30 220,34 242,26 264,32 286,22 308,26 320,18"/>
+          <line class="vd" x1="110" y1="42" x2="110" y2="84"/>
+          <circle class="dot" cx="110" cy="42" r="4.5"/>
+        </svg>
+        <div class="kv-list">
+          <div class="kv"><span class="kv-k">포착 시점</span><span class="kv-v">09:05 · 장 시작 직후</span></div>
+          <div class="kv"><span class="kv-k">참고 구간</span><span class="kv-v">1차 지지 구간 부근</span></div>
+          <div class="kv"><span class="kv-k">주요 저항</span><span class="kv-v">전일 고점 부근</span></div>
+        </div>
+      </div>
+
+      <p class="sample-note">※ 화면 구성 예시입니다. 실제 제공 내용은 당일 시장 상황에 따라 달라지며, 특정 종목의 매수·매도를 권하지 않습니다.</p>
+    </div>
+  </section>
+
+  <!-- ===== 무료 체험 신청 폼 ===== -->
+  <section class="sec" id="apply-form" aria-labelledby="formTitle">
+    <div>
+      <div class="sec-kicker">무료 체험 신청</div>
+      <h2 class="sec-title" id="formTitle">3일 무료 체험 안내 받기</h2>
+      <p class="sec-sub">아래 정보만 남겨 주시면 담당자가 무료 체험 방법을 알려 드립니다.</p>
+    </div>
+
+    <form class="form-card" id="applyForm" novalidate>
+      <input type="hidden" id="srcInput" name="src" value="">
+      <div class="q-block">
+        <label class="q-label" for="custName">이름 <span class="q-tag">필수</span></label>
+        <input class="inp" type="text" id="custName" name="name" placeholder="성함을 입력해 주세요" autocomplete="name">
+      </div>
+
+      <div class="q-block">
+        <label class="q-label" for="custPhone">연락처 <span class="q-tag">필수</span></label>
+        <input class="inp" type="tel" id="custPhone" name="phone" inputmode="tel" placeholder="010-0000-0000" autocomplete="tel">
+      </div>
+
+      <div class="q-block">
+        <div class="q-label" id="interestLabel">관심 분야 <span class="q-tag opt">선택 · 여러 개 가능</span></div>
+        <div class="chip-grid" role="group" aria-labelledby="interestLabel">
+          <button type="button" class="chip" aria-pressed="false">국내주식</button>
+          <button type="button" class="chip" aria-pressed="false">나스닥지수 선물거래</button>
+          <button type="button" class="chip" aria-pressed="false">가상자산(코인)</button>
+          <button type="button" class="chip" aria-pressed="false">잘 모르겠어요</button>
+        </div>
+      </div>
+
+      <div class="agree">
+        <label class="agree-row" for="agreePrivacy">
+          <input type="checkbox" id="agreePrivacy">
+          <span class="agree-text">개인정보 수집·이용 및 상담 연락에 동의합니다. <span class="must">(필수)</span></span>
+        </label>
+        <div class="agree-detail">
+          수집 항목 : 이름, 연락처, 관심 분야<br>
+          수집 목적 : 무료 체험 안내 및 상담 연락<br>
+          보유 기간 : 동의일로부터 90일 또는 안내 종료 시까지<br>
+          동의를 거부하실 수 있으며, 거부 시 무료 체험 안내가 제한됩니다.
+        </div>
+      </div>
+
+      <button class="submit-btn" type="submit">무료 체험 안내 받기</button>
+      <div class="form-msg" id="formMsg" role="status" aria-live="polite"></div>
+      <p class="form-note">입력하신 정보는 무료 체험 안내 및 상담 연락 목적으로만 사용됩니다.</p>
+    </form>
+  </section>
+
+  <!-- ===== 법적·위험 고지 ===== -->
+  <section class="notice" aria-label="투자 유의사항 및 사업자 안내">
+    <p class="notice-lead">본 서비스는 투자 권유나 수익을 보장하지 않는 정보 제공 및 분석 참고 도구입니다. 모든 투자 판단과 책임은 본인에게 있습니다.</p>
+    <ul class="notice-list">
+      <li>제공되는 시장 정보와 분석 카드는 참고 자료이며, 특정 종목의 매수·매도를 권유하지 않습니다.</li>
+      <li>시장 상황과 데이터 제공 사정에 따라 안내 내용이 달라질 수 있습니다.</li>
+      <li>지난 흐름이 앞으로의 결과를 보장하지 않습니다.</li>
+    </ul>
+    <div class="biz">
+      <div class="biz-row"><span class="biz-k">상호</span><span class="biz-v">주식회사 에이치케이컴퍼니 (HK Company co.,Ltd)</span></div>
+      <div class="biz-row"><span class="biz-k">사업자등록번호</span><span class="biz-v">124-87-60251</span></div>
+      <div class="biz-row"><span class="biz-k">대표자</span><span class="biz-v">고권일</span></div>
+      <div class="biz-row"><span class="biz-k">문의</span><span class="biz-v">info@insightdesk.kr</span></div>
+    </div>
+  </section>
+
+  <div class="footer-brand">
+    <strong>인사이트 데스크</strong>
+    <span>insightdesk.kr · info@insightdesk.kr</span>
+  </div>
+
+</div>
+
+<script>
+(function () {
+  var form = document.getElementById('applyForm');
+  var msg = document.getElementById('formMsg');
+  var submitBtn = form.querySelector('.submit-btn');
+  var submitting = false;
+  var chips = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+
+  chips.forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      var on = chip.classList.toggle('on');
+      chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  });
+
+  function show(text, kind) {
+    msg.textContent = text;
+    msg.className = 'form-msg show ' + kind;
+  }
+
+  // 유입처(?src=) 자동 수집 — 광고 매체별 유입 경로를 hidden input에 보관
+  var srcInput = document.getElementById('srcInput');
+  function readSrc() {
+    try {
+      var raw = new URLSearchParams(window.location.search).get('src') || '';
+      var clean = raw.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 24);
+      if (clean) srcInput.value = clean;
+    } catch (err) { /* 구형 브라우저는 값 없이 진행 */ }
+    return srcInput.value;
+  }
+  readSrc();
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (submitting) return;
+    var src = readSrc();
+    var name = document.getElementById('custName').value.trim();
+    var phone = document.getElementById('custPhone').value.trim();
+    var agreed = document.getElementById('agreePrivacy').checked;
+
+    if (!name) return show('이름을 입력해 주세요.', 'err');
+    if (phone.replace(/\D/g, '').length < 9) return show('연락처를 정확히 입력해 주세요.', 'err');
+    if (!agreed) return show('개인정보 수집·이용 및 상담 연락에 동의해 주세요.', 'err');
+
+    var picked = chips.filter(function (c) { return c.classList.contains('on'); })
+                      .map(function (c) { return c.textContent.trim(); });
+
+    submitting = true;
+    submitBtn.disabled = true;
+    var originalLabel = submitBtn.textContent;
+    submitBtn.textContent = '신청 중...';
+    msg.className = 'form-msg';
+
+    fetch('/api/ad-lead', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: name, phone: phone, interests: picked, src: src, consent: true })
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        return { ok: res.ok && !!(data && data.ok), error: (data && data.error) || '' };
+      });
+    }).then(function (result) {
+      if (result.ok) {
+        show('신청이 접수되었습니다! 담당자가 확인 후 순차적으로 안내드리겠습니다.', 'ok');
+        submitBtn.textContent = '접수 완료';
+        submitBtn.disabled = true;
+        return;
+      }
+      show(result.error || '접수에 실패했습니다. 잠시 후 다시 시도해 주세요.', 'err');
+      submitBtn.disabled = false;
+      submitBtn.textContent = originalLabel;
+      submitting = false;
+    }).catch(function () {
+      show('네트워크 오류로 접수하지 못했습니다. 잠시 후 다시 시도해 주세요.', 'err');
+      submitBtn.disabled = false;
+      submitBtn.textContent = originalLabel;
+      submitting = false;
+    });
+  });
+})();
+</script>
+</body>
+</html>
