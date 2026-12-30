@@ -176,23 +176,65 @@
   }
   .prev-note { font-size: 11.5px; color: #7f8a9b; line-height: 1.5; margin-top: 8px; }
 
-  /* ===== 핵심 ① · 폰 푸시 알림 배너 ===== */
-  .push {
-    position: relative; overflow: hidden;
-    display: flex; align-items: flex-start; gap: 11px;
-    margin-top: 8px; padding: 12px 13px;
-    background: linear-gradient(150deg, rgba(48, 55, 72, 0.92), rgba(20, 24, 35, 0.95));
-    border: 1px solid rgba(255, 255, 255, 0.16);
-    border-radius: 18px;
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.12);
-    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  /* ===== 핵심 ① · 아이폰 잠금화면 + 움직이는 푸시 알림 ===== */
+  .phone {
+    margin-top: 8px; padding: 9px;
+    border-radius: 46px;
+    background: linear-gradient(160deg, #343a48 0%, #0d1018 52%, #1c212c 100%);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 18px 38px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    animation: phoneBuzz 4.5s ease-in-out infinite;
+    will-change: transform;
   }
-  .push::before {
-    content: ''; position: absolute; left: 0; right: 0; top: 0; height: 46px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), transparent);
+  .phone-screen {
+    position: relative; overflow: hidden;
+    border-radius: 37px; padding: 11px 11px 16px;
+    min-height: 304px;
+    background:
+      radial-gradient(240px 170px at 78% 0%, rgba(212, 175, 55, 0.20), transparent 70%),
+      radial-gradient(200px 160px at 10% 100%, rgba(90, 140, 220, 0.16), transparent 70%),
+      linear-gradient(172deg, #1b2438 0%, #101827 48%, #090d15 100%);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .island {
+    width: 94px; height: 25px; margin: 0 auto;
+    border-radius: 999px; background: #04060a;
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.6);
+  }
+  .lock-clock {
+    text-align: center; margin-top: 26px;
+    font-size: 66px; font-weight: 800; line-height: 1;
+    letter-spacing: -0.035em; color: #ffffff;
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+  }
+  .lock-date {
+    text-align: center; margin-top: 7px;
+    font-size: 15.5px; font-weight: 700; color: #e3e9f4;
+    letter-spacing: -0.01em;
+  }
+  .lock-notif {
+    position: relative;
+    display: flex; align-items: center; gap: 10px;
+    margin-top: 36px; padding: 10px 11px;
+    border-radius: 18px;
+    background: rgba(58, 65, 82, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: 0 12px 26px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
+    opacity: 0;
+    transform: translateY(-46px) scale(0.95);
+    animation: notifDrop 4.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    will-change: transform, opacity;
+  }
+  .lock-notif::before {
+    content: ''; position: absolute; left: 0; right: 0; top: 0; height: 40px;
+    border-radius: 18px 18px 0 0;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), transparent);
     pointer-events: none;
   }
-  .push-icon {
+  .notif-icon {
     position: relative; z-index: 1;
     width: 38px; height: 38px; border-radius: 10px; flex-shrink: 0;
     background: linear-gradient(135deg, #f5d36c, #b88918);
@@ -200,13 +242,58 @@
     display: flex; align-items: center; justify-content: center;
     box-shadow: 0 4px 10px rgba(212, 175, 55, 0.30);
   }
-  .push-body { position: relative; z-index: 1; min-width: 0; flex: 1; }
-  .push-meta { display: flex; align-items: baseline; gap: 4px; }
-  .push-app { font-size: 12.5px; font-weight: 800; color: #e7ecf4; letter-spacing: -0.01em; }
-  .push-time { font-size: 11.5px; font-weight: 600; color: #93a0b3; }
-  .push-title {
-    font-size: 15px; font-weight: 800; line-height: 1.42; color: #ffffff;
-    letter-spacing: -0.015em; margin-top: 3px;
+  .notif-body { position: relative; z-index: 1; min-width: 0; flex: 1; }
+  .notif-meta { display: flex; align-items: baseline; gap: 4px; }
+  .notif-app { font-size: 12.5px; font-weight: 800; color: #e7ecf4; letter-spacing: -0.01em; }
+  .notif-time { font-size: 11.5px; font-weight: 600; color: #93a0b3; }
+  .notif-title {
+    font-size: 14.5px; font-weight: 800; line-height: 1.42; color: #ffffff;
+    letter-spacing: -0.015em; margin-top: 2px;
+  }
+  .notif-live {
+    position: relative; z-index: 1; flex-shrink: 0; align-self: flex-start;
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 10px; font-weight: 900; letter-spacing: 0.06em; color: #ff8f9d;
+    background: rgba(244, 63, 94, 0.14);
+    border: 1px solid rgba(244, 63, 94, 0.36);
+    border-radius: 999px; padding: 3px 6px;
+  }
+  .notif-live i {
+    display: block; width: 6px; height: 6px; border-radius: 50%;
+    background: #ff5d70; box-shadow: 0 0 8px rgba(255, 93, 112, 0.9);
+    animation: livePulse 4.5s ease-in-out infinite;
+  }
+  .home-bar {
+    position: absolute; left: 50%; bottom: 7px;
+    width: 108px; height: 4px; margin-left: -54px;
+    border-radius: 999px; background: rgba(255, 255, 255, 0.5);
+  }
+  @keyframes notifDrop {
+    0%   { opacity: 0; transform: translateY(-46px) scale(0.95); }
+    10%  { opacity: 1; transform: translateY(2px) scale(1.01); }
+    13%  { transform: translateY(0) scale(1); }
+    78%  { opacity: 1; transform: translateY(0) scale(1); }
+    88%  { opacity: 0; transform: translateY(-10px) scale(0.98); }
+    100% { opacity: 0; transform: translateY(-46px) scale(0.95); }
+  }
+  @keyframes phoneBuzz {
+    0%, 7%   { transform: translate(0, 0) rotate(0deg); }
+    8.2%     { transform: translate(-2px, 1px) rotate(-0.35deg); }
+    9.6%     { transform: translate(2px, -1px) rotate(0.35deg); }
+    11%      { transform: translate(-1.6px, 0) rotate(-0.25deg); }
+    12.4%    { transform: translate(1.6px, 1px) rotate(0.25deg); }
+    13.8%    { transform: translate(0, 0) rotate(0deg); }
+    100%     { transform: translate(0, 0) rotate(0deg); }
+  }
+  @keyframes livePulse {
+    0%, 7%   { opacity: 0.25; transform: scale(0.8); }
+    9%       { opacity: 1; transform: scale(1.25); }
+    11.5%    { opacity: 1; transform: scale(1); }
+    45%      { opacity: 0.95; transform: scale(1.15); }
+    50%      { opacity: 0.55; transform: scale(0.9); }
+    55%      { opacity: 1; transform: scale(1.15); }
+    85%      { opacity: 1; transform: scale(1); }
+    100%     { opacity: 0.25; transform: scale(0.8); }
   }
 
   /* ===== 핵심 ① · 텔레그램 메시지 ===== */
@@ -241,8 +328,11 @@
     border: 1px solid rgba(245, 211, 108, 0.52);
     border-radius: 12px; padding: 10px 12px;
     font-size: 14.5px; font-weight: 900; color: var(--gold-strong); letter-spacing: -0.01em;
+    text-decoration: none; cursor: pointer;
+    transition: transform 0.12s ease, background 0.15s ease;
   }
-  .tg-btn svg { width: 15px; height: 15px; display: block; }
+  .tg-btn:active { transform: scale(0.985); background: rgba(212, 175, 55, 0.26); }
+  .tg-btn .arr { font-size: 15px; line-height: 1; }
 
   /* ===== 핵심 ② · 당일 주목 종목 카드 미리보기 ===== */
   .stock-card {
@@ -304,6 +394,20 @@
     font-size: 12.5px; font-weight: 600; color: #dbe4f1; line-height: 1.5;
   }
   .sc-point b { color: var(--gold-strong); font-weight: 900; }
+
+  /* ===== 핵심 ② · 카드 2장 (국내주식 + 나스닥지수 선물) ===== */
+  .twin {
+    display: flex; flex-direction: column; gap: 12px;
+    scroll-margin-top: 14px; border-radius: 20px;
+  }
+  .twin .stock-card { margin-top: 0; }
+  .twin.flash { animation: cardFlash 1.6s ease-out 1; }
+  @keyframes cardFlash {
+    0%   { box-shadow: 0 0 0 0 rgba(245, 211, 108, 0); }
+    16%  { box-shadow: 0 0 0 3px rgba(245, 211, 108, 0.9), 0 0 36px rgba(245, 211, 108, 0.55); }
+    55%  { box-shadow: 0 0 0 3px rgba(245, 211, 108, 0.45), 0 0 26px rgba(245, 211, 108, 0.30); }
+    100% { box-shadow: 0 0 0 0 rgba(245, 211, 108, 0); }
+  }
 
   /* ===== 신청 폼 ===== */
   .form-card {
@@ -403,6 +507,13 @@
   .footer-brand strong { font-size: 13px; font-weight: 800; color: #b6c0cf; letter-spacing: -0.01em; }
   .footer-brand span { display: block; font-size: 11.5px; color: #6f7a8c; margin-top: 3px; }
 
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .phone, .lock-notif, .notif-live i, .twin.flash { animation: none !important; }
+    .lock-notif { opacity: 1; transform: none; }
+    .twin.flash { box-shadow: 0 0 0 2px rgba(245, 211, 108, 0.8); }
+  }
+
   @media (min-width: 480px) {
     .headline { font-size: 31px; }
   }
@@ -459,30 +570,36 @@
         <div class="feat-desc">장전·장중 중요 흐름이 뜨면 놓치지 않게 폰 푸시와 텔레그램으로 바로 알려 드립니다. 하루 종일 차트를 보고 있지 않아도 됩니다.</div>
         <span class="feat-pill">바쁜 직장인 · 50대 이상도 쉽게</span>
 
-        <div class="prev-cap">폰 푸시 알림 미리보기</div>
-        <div class="push" role="img" aria-label="폰 푸시 알림 예시: 인사이트 데스크, 방금 전, 장전 알림 오늘 국내주식·나스닥 핵심 체크 카드가 도착했습니다">
-          <div class="push-icon" aria-hidden="true">ID</div>
-          <div class="push-body">
-            <div class="push-meta">
-              <span class="push-app">인사이트 데스크</span>
-              <span class="push-time">· 방금 전</span>
+        <div class="prev-cap">폰 푸시 알림 미리보기 · 아이폰 잠금화면</div>
+        <div class="phone" role="img" aria-label="아이폰 잠금화면 예시: 09:05, 12월 30일 수요일, 인사이트 데스크 지금, 장전 알림 국내주식·나스닥 핵심 카드 도착 푸시 알림">
+          <div class="phone-screen">
+            <div class="island" aria-hidden="true"></div>
+            <div class="lock-clock" aria-hidden="true">09:05</div>
+            <div class="lock-date" aria-hidden="true">12월 30일 수요일</div>
+            <div class="lock-notif" aria-hidden="true">
+              <div class="notif-icon">ID</div>
+              <div class="notif-body">
+                <div class="notif-meta">
+                  <span class="notif-app">인사이트 데스크</span>
+                  <span class="notif-time">· 지금</span>
+                </div>
+                <div class="notif-title">[장전 알림] 국내주식·나스닥 핵심 카드 도착</div>
+              </div>
+              <span class="notif-live"><i></i>LIVE</span>
             </div>
-            <div class="push-title">[장전 알림] 오늘 국내주식·나스닥 핵심 체크 카드가 도착했습니다</div>
+            <div class="home-bar" aria-hidden="true"></div>
           </div>
         </div>
 
         <div class="prev-cap">텔레그램 알림 미리보기</div>
-        <div class="tg" role="img" aria-label="텔레그램 메시지 예시: 인사이트 데스크 알림, 09:05, 오늘 국내·외 주요 일정 및 주목 종목 카드 2장이 준비되었습니다. 링크에서 바로 확인하세요.">
+        <div class="tg" role="group" aria-label="텔레그램 메시지 예시: 인사이트 데스크 알림, 09:05, 오늘 국내·외 주요 일정 및 주목 종목 카드 2장이 준비되었습니다. 버튼을 누르면 아래 카드 미리보기로 이동합니다.">
           <div class="tg-head">
             <div class="tg-avatar" aria-hidden="true">ID</div>
             <div class="tg-name">인사이트 데스크 알림</div>
             <div class="tg-time">09:05</div>
           </div>
           <div class="tg-bubble">오늘 국내·외 주요 일정 및 주목 종목 카드 2장이 준비되었습니다. 링크에서 바로 확인하세요.</div>
-          <div class="tg-btn">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7"/><path d="M9 7h8v8"/></svg>
-            카드 바로 열기
-          </div>
+          <a class="tg-btn" id="tgCardBtn" href="#cardPreview">카드 바로 열기 <span class="arr" aria-hidden="true">↗</span></a>
         </div>
         <p class="prev-note">※ 실제 발송 화면을 바탕으로 한 예시입니다.</p>
       </div>
@@ -501,8 +618,10 @@
         <div class="feat-desc">국내주식·나스닥·코인 당일 주목 종목과 주요 구간을 한 장 요약 카드로 정리합니다. 오늘 봐야 할 것만 한눈에 볼 수 있습니다.</div>
         <span class="feat-pill">국내주식 · 나스닥 · 코인</span>
 
-        <div class="prev-cap">당일 주목 종목 카드 미리보기</div>
-        <div class="stock-card" role="img" aria-label="당일 주목 종목 카드 예시: 09:05 포착, 예시 종목 A 국내주식, 포착가·오늘 시가·1차 방어선·주요 저항 구간 가격대 4칸과 미니 차트">
+        <div class="prev-cap">당일 주목 종목 카드 미리보기 · 국내주식 + 나스닥지수 선물 2장</div>
+        <div class="twin" id="cardPreview">
+        <!-- 카드 1 · 국내주식 -->
+        <div class="stock-card" role="img" aria-label="국내주식 예시 카드: 09:05 포착, 예시 종목 A 국내주식, 포착가·오늘 시가·1차 방어선·주요 저항 구간 가격대 4칸과 미니 캔들 차트">
           <div class="sc-top">
             <span class="sc-badge">09:05 포착 · 예시</span>
             <span class="sc-brand">INSIGHT DESK</span>
@@ -561,6 +680,7 @@
               <rect x="239" y="40" width="8" height="6.0" rx="1.6" fill="#f5d36c"/>
               <!-- 포착 마커 -->
               <circle cx="93" cy="90" r="4.5" fill="#f5d36c" stroke="#0a1220" stroke-width="2"/>
+              <text x="98" y="122" font-size="10.5" font-weight="800" fill="#f5d36c">09:05</text>
             </svg>
           </div>
 
@@ -572,6 +692,81 @@
           </div>
 
           <div class="sc-point"><b>핵심 체크 포인트:</b> 거래량·외국인 수급 흐름과 주요 구간 반응 확인</div>
+        </div>
+
+        <!-- 카드 2 · 나스닥지수 선물 -->
+        <div class="stock-card" role="img" aria-label="나스닥지수 선물 예시 카드: 22:30 포착, 나스닥 100 (NQ) 해외선물, 포착가·미 본장 시가·1차 방어선·주요 저항 구간 가격대 4칸과 미니 캔들 차트">
+          <div class="sc-top">
+            <span class="sc-badge">22:30 포착 · 예시</span>
+            <span class="sc-brand">INSIGHT DESK</span>
+          </div>
+          <div class="sc-name-row">
+            <span class="sc-name">나스닥 100 (NQ)</span>
+            <span class="sc-market">해외선물</span>
+          </div>
+
+          <div class="sc-chart">
+            <svg viewBox="0 0 334 128" role="img" aria-label="나스닥지수 선물 흐름 예시 차트">
+              <!-- 가로 그리드 -->
+              <line x1="8" y1="30" x2="248" y2="30" stroke="rgba(255,255,255,0.055)" stroke-width="1"/>
+              <line x1="8" y1="61" x2="248" y2="61" stroke="rgba(255,255,255,0.055)" stroke-width="1"/>
+              <line x1="8" y1="92" x2="248" y2="92" stroke="rgba(255,255,255,0.055)" stroke-width="1"/>
+              <!-- 주요 저항 구간 -->
+              <line x1="8" y1="30" x2="248" y2="30" stroke="#ff8a99" stroke-width="1.4" stroke-dasharray="5 4" opacity="0.85"/>
+              <text x="328" y="34.5" text-anchor="end" font-size="12.5" font-weight="800" fill="#ff9ba8">주요 저항</text>
+              <!-- 1차 방어선 -->
+              <line x1="8" y1="92" x2="248" y2="92" stroke="#7fc8ff" stroke-width="1.4" stroke-dasharray="5 4" opacity="0.85"/>
+              <text x="328" y="96.5" text-anchor="end" font-size="12.5" font-weight="800" fill="#7fc8ff">1차 방어선</text>
+              <!-- 22:30 포착 지점 -->
+              <line x1="198" y1="58" x2="198" y2="122" stroke="#d4af37" stroke-width="1.3" stroke-dasharray="3 3" opacity="0.9"/>
+              <!-- 캔들 -->
+              <line x1="18" y1="76" x2="18" y2="86" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="14" y="78" width="8" height="5.0" rx="1.6" fill="#61738c"/>
+              <line x1="33" y1="79" x2="33" y2="90" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="29" y="82" width="8" height="7.0" rx="1.6" fill="#61738c"/>
+              <line x1="48" y1="84" x2="48" y2="94" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="44" y="86" width="8" height="6.0" rx="1.6" fill="#61738c"/>
+              <line x1="63" y1="82" x2="63" y2="93" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="59" y="84" width="8" height="7.0" rx="1.6" fill="#61738c"/>
+              <line x1="78" y1="76" x2="78" y2="90" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="74" y="79" width="8" height="9.0" rx="1.6" fill="#f5d36c"/>
+              <line x1="93" y1="68" x2="93" y2="82" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="89" y="71" width="8" height="7.0" rx="1.6" fill="#f5d36c"/>
+              <line x1="108" y1="58" x2="108" y2="74" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="104" y="62" width="8" height="8.0" rx="1.6" fill="#f5d36c"/>
+              <line x1="123" y1="52" x2="123" y2="64" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="119" y="55" width="8" height="6.0" rx="1.6" fill="#f5d36c"/>
+              <line x1="138" y1="50" x2="138" y2="60" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="134" y="52" width="8" height="5.0" rx="1.6" fill="#f5d36c"/>
+              <line x1="153" y1="54" x2="153" y2="66" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="149" y="57" width="8" height="7.0" rx="1.6" fill="#61738c"/>
+              <line x1="168" y1="58" x2="168" y2="70" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="164" y="61" width="8" height="6.0" rx="1.6" fill="#61738c"/>
+              <line x1="183" y1="56" x2="183" y2="68" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="179" y="59" width="8" height="6.0" rx="1.6" fill="#f5d36c"/>
+              <line x1="198" y1="44" x2="198" y2="62" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="194" y="48" width="8" height="10.0" rx="1.6" fill="#f5d36c"/>
+              <line x1="213" y1="36" x2="213" y2="50" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="209" y="40" width="8" height="7.0" rx="1.6" fill="#f5d36c"/>
+              <line x1="228" y1="30" x2="228" y2="44" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="224" y="34" width="8" height="8.0" rx="1.6" fill="#f5d36c"/>
+              <line x1="243" y1="28" x2="243" y2="42" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+              <rect x="239" y="31" width="8" height="5.0" rx="1.6" fill="#f5d36c"/>
+              <!-- 포착 마커 -->
+              <circle cx="198" cy="58" r="4.5" fill="#f5d36c" stroke="#0a1220" stroke-width="2"/>
+              <text x="203" y="122" font-size="10.5" font-weight="800" fill="#f5d36c">22:30</text>
+            </svg>
+          </div>
+
+          <div class="sc-grid">
+            <div class="sc-cell"><span class="sc-k">포착가</span><span class="sc-v gold">--,---pt</span></div>
+            <div class="sc-cell"><span class="sc-k">미 본장 시가</span><span class="sc-v">--,---pt</span></div>
+            <div class="sc-cell"><span class="sc-k">1차 방어선</span><span class="sc-v def">--,---pt</span></div>
+            <div class="sc-cell"><span class="sc-k">주요 저항 구간</span><span class="sc-v res">--,---pt</span></div>
+          </div>
+
+          <div class="sc-point"><b>핵심 체크 포인트:</b> 미 국채금리·달러인덱스 방향과 본장 초입 변동성 확인</div>
+        </div>
         </div>
         <p class="prev-note">※ 이해를 돕기 위한 카드 구성 예시이며 특정 종목의 매수·매도 권유가 아닙니다.</p>
       </div>
@@ -674,6 +869,23 @@
   function show(text, kind) {
     msg.textContent = text;
     msg.className = 'form-msg show ' + kind;
+  }
+
+  // 텔레그램 미리보기의 '카드 바로 열기' — 같은 페이지 #cardPreview로 부드럽게 이동 + 골드 하이라이트
+  var tgCardBtn = document.getElementById('tgCardBtn');
+  var cardPreview = document.getElementById('cardPreview');
+  var flashTimer = null;
+  if (tgCardBtn && cardPreview) {
+    tgCardBtn.addEventListener('click', function (e) {
+      e.preventDefault();
+      var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      cardPreview.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
+      cardPreview.classList.remove('flash');
+      void cardPreview.offsetWidth;
+      cardPreview.classList.add('flash');
+      if (flashTimer) clearTimeout(flashTimer);
+      flashTimer = setTimeout(function () { cardPreview.classList.remove('flash'); }, 1700);
+    });
   }
 
   // 유입처(?src=) 자동 수집 — 광고 매체별 유입 경로를 hidden input에 보관
