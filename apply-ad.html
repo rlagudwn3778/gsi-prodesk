@@ -480,11 +480,170 @@
   }
   .sc-point b { color: var(--gold-strong); font-weight: 900; }
 
+  /* ===== 핵심 ② · 카드 1 (종목명 비공개 브리핑형 분석카드) — 밝은 VIP 분석카드 축소형 ===== */
+  .brief-card {
+    position: relative; overflow: hidden;
+    margin-top: 0; padding: 14px 13px 13px;
+    background: linear-gradient(168deg, #fdfaf3 0%, #f5eedc 58%, #efe3cb 100%);
+    border: 1.5px solid rgba(212, 175, 55, 0.78);
+    border-radius: 18px;
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+    color: #14203a;
+  }
+  .brief-card::before {
+    content: ''; position: absolute; top: 0; left: 0; right: 0; height: 5px;
+    background: linear-gradient(90deg, #f5d36c, #c7961e 55%, #f5d36c);
+    pointer-events: none;
+  }
+  .bc-top { position: relative; z-index: 1; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 2px; }
+  .bc-pill {
+    font-size: 11.5px; font-weight: 900; color: #f5d36c; letter-spacing: -0.01em; white-space: nowrap;
+    background: #14203a;
+    border-radius: 8px; padding: 4px 9px;
+    box-shadow: 0 4px 10px rgba(20, 32, 58, 0.22);
+  }
+  .bc-example {
+    display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
+    font-size: 10px; font-weight: 900; letter-spacing: 0.03em; color: #0f766e;
+    background: rgba(15, 118, 110, 0.10);
+    border: 1px solid rgba(15, 118, 110, 0.36);
+    border-radius: 999px; padding: 3px 7px 3px 6px; white-space: nowrap;
+  }
+  .bc-example i {
+    display: block; width: 5px; height: 5px; border-radius: 50%;
+    background: #14b8a6; box-shadow: 0 0 6px rgba(20, 184, 166, 0.9);
+    animation: cxDot 3.2s ease-in-out infinite;
+  }
+  .bc-name-row { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  .bc-mask {
+    position: relative; overflow: hidden; display: inline-flex; align-items: center;
+    background: #14203a;
+    border-radius: 10px; padding: 4px 12px 5px;
+    box-shadow: 0 5px 12px rgba(20, 32, 58, 0.25);
+  }
+  .bc-mask-txt {
+    font-size: 21px; font-weight: 900; letter-spacing: 0.08em; line-height: 1.15;
+    color: #f5d36c;
+  }
+  .bc-shimmer {
+    position: absolute; top: -2px; bottom: -2px; left: 0; width: 46%;
+    background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.46), transparent);
+    transform: translateX(-130%) skewX(-18deg);
+    animation: bcShimmer 3.0s ease-in-out infinite;
+    pointer-events: none;
+  }
+  .bc-chip {
+    font-size: 11.5px; font-weight: 800; color: #3b4a64; white-space: nowrap;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid rgba(20, 32, 58, 0.16);
+    border-radius: 8px; padding: 4px 8px;
+  }
+  .bc-reasons { position: relative; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 10px; }
+  .bc-rk { font-size: 10px; font-weight: 900; color: #7a6114; letter-spacing: -0.01em; flex-shrink: 0; }
+  .bc-reason {
+    font-size: 10px; font-weight: 800; color: #5a3d08; letter-spacing: -0.01em; white-space: nowrap;
+    background: rgba(212, 175, 55, 0.18);
+    border: 1px solid rgba(184, 134, 11, 0.32);
+    border-radius: 999px; padding: 2px 7px 3px;
+  }
+  .bc-range {
+    position: relative; z-index: 1; margin-top: 12px; padding: 9px 10px 8px;
+    background: rgba(255, 255, 255, 0.66);
+    border: 1px solid rgba(20, 32, 58, 0.10);
+    border-radius: 12px;
+  }
+  .bc-range-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px; }
+  .bc-range-k { font-size: 11.5px; font-weight: 900; color: #14203a; letter-spacing: -0.01em; }
+  .bc-range-note { font-size: 10px; font-weight: 700; color: #7b8798; white-space: nowrap; }
+  .bc-track {
+    position: relative; height: 10px; margin-top: 30px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #e7ebf2, #d4dbe7);
+  }
+  .bc-now-pill {
+    position: absolute; left: 42%; top: -26px; transform: translateX(-50%);
+    font-size: 10.5px; font-weight: 900; color: #f5d36c; letter-spacing: -0.01em; white-space: nowrap;
+    background: #14203a; border-radius: 999px; padding: 2px 9px 3px;
+    box-shadow: 0 3px 8px rgba(20, 32, 58, 0.28);
+  }
+  .bc-now-pill::after {
+    content: ''; position: absolute; left: 50%; bottom: -4px; margin-left: -4px;
+    border: 4px solid transparent; border-top-color: #14203a; border-bottom: 0;
+  }
+  .bc-zone { position: absolute; top: 0; bottom: 0; border-radius: 999px; }
+  .bc-zone-def { left: 7%; width: 15%; background: linear-gradient(90deg, rgba(3, 105, 161, 0.30), rgba(3, 105, 161, 0.60)); }
+  .bc-zone-res { left: 69%; width: 21%; background: linear-gradient(90deg, rgba(190, 18, 60, 0.60), rgba(190, 18, 60, 0.30)); }
+  .bc-dot {
+    position: absolute; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px;
+    border-radius: 50%; border: 2px solid #fff;
+    box-shadow: 0 1px 4px rgba(20, 32, 58, 0.35);
+  }
+  .bc-dot-def { left: 14.5%; background: #0369a1; }
+  .bc-dot-res { left: 79.5%; background: #be123c; }
+  .bc-now {
+    position: absolute; left: 42%; top: -6px; bottom: -6px; width: 3px; margin-left: -1.5px;
+    border-radius: 3px; background: #14203a;
+    box-shadow: 0 0 0 2px #fdfaf3;
+  }
+  .bc-now i {
+    position: absolute; left: 50%; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px;
+    border-radius: 50%; background: #f5d36c; border: 2px solid #14203a;
+    animation: bcDot 2.4s ease-in-out infinite;
+  }
+  .bc-now::after {
+    content: ''; position: absolute; left: 50%; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px;
+    border-radius: 50%; border: 2px solid #d4af37; pointer-events: none;
+    animation: bcRing 2.8s ease-out infinite;
+  }
+  .bc-range-labels { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 10px; }
+  .bc-rl { display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 800; color: #46556d; white-space: nowrap; }
+  .bc-rl i { display: block; width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  .bc-rl b { font-size: 11.5px; font-weight: 900; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+  .bc-rl.def i { background: #0369a1; }
+  .bc-rl.def b { color: #0369a1; }
+  .bc-rl.res i { background: #be123c; }
+  .bc-rl.res b { color: #be123c; }
+  .bc-grid { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 10px; }
+  .bc-cell {
+    display: flex; flex-direction: column; gap: 1px;
+    background: rgba(255, 255, 255, 0.74);
+    border: 1px solid rgba(20, 32, 58, 0.10);
+    border-radius: 11px; padding: 7px 10px 8px;
+  }
+  .bc-k { font-size: 11px; font-weight: 800; color: #5e6c82; letter-spacing: 0.01em; }
+  .bc-v { font-size: 16px; font-weight: 900; color: #14203a; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+  .bc-v.gold { color: #a86b00; }
+  .bc-v.def { color: #0369a1; }
+  .bc-v.res { color: #be123c; }
+  .bc-check {
+    position: relative; z-index: 1; margin-top: 10px; padding: 8px 10px 8px 9px;
+    background: rgba(20, 32, 58, 0.95);
+    border-left: 3px solid #f5d36c;
+    border-radius: 9px;
+    font-size: 12.5px; font-weight: 600; color: #e9eef7; line-height: 1.5; letter-spacing: -0.01em;
+  }
+  .bc-check b { color: #f5d36c; font-weight: 900; }
+  @keyframes bcShimmer {
+    0%, 52%  { transform: translateX(-130%) skewX(-18deg); opacity: 0; }
+    58%      { opacity: 1; }
+    86%      { transform: translateX(320%) skewX(-18deg); opacity: 1; }
+    100%     { transform: translateX(320%) skewX(-18deg); opacity: 0; }
+  }
+  @keyframes bcDot {
+    0%, 100% { opacity: 0.6; transform: scale(0.88); }
+    50%      { opacity: 1; transform: scale(1.14); }
+  }
+  @keyframes bcRing {
+    0%        { transform: scale(1); opacity: 0.55; }
+    70%, 100% { transform: scale(3.2); opacity: 0; }
+  }
+
   /* ===== 핵심 ② · 카드 2장 (국내주식 + 나스닥지수 선물) ===== */
   .twin {
     display: flex; flex-direction: column; gap: 12px;
   }
   .twin .stock-card { margin-top: 0; }
+  .twin .brief-card { margin-top: 0; }
 
   /* ===== 신청 폼 ===== */
   .form-card {
@@ -587,7 +746,10 @@
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
     .phone, .lock-notif, .notif-live i,
-    .cx-c, .cx-v, .cx-grid, .cx-cap-v, .cx-ma, .cx-now, .cx-tick, .cx-ring, .sc-example i { animation: none !important; }
+    .cx-c, .cx-v, .cx-grid, .cx-cap-v, .cx-ma, .cx-now, .cx-tick, .cx-ring, .sc-example i,
+    .bc-example i, .bc-shimmer, .bc-now i, .bc-now::after { animation: none !important; }
+    .bc-shimmer { display: none; }
+    .bc-now::after { opacity: 0; }
     .lock-notif { opacity: 1; transform: none; }
     .cx-c, .cx-tick, .cx-v, .cx-grid, .cx-cap-v { opacity: 1; transform: none; }
     .cx-ma { stroke-dashoffset: 0 !important; }
@@ -705,259 +867,53 @@
 
         <div class="prev-cap">당일 주목 종목 카드 미리보기 · 국내주식 + 나스닥지수 선물 2장</div>
         <div class="twin" id="cardPreview">
-        <!-- 카드 1 · 국내주식 -->
-        <div class="stock-card" role="img" aria-label="국내주식 예시 카드: 09:05 포착, 예시 종목 A 국내주식, 포착가·오늘 시가·1차 방어선·주요 저항 구간 가격대 4칸과 미니 캔들 차트">
-          <div class="sc-top">
-            <span class="sc-badge">09:05 포착 · 예시</span>
-            <span class="sc-topright">
-              <span class="sc-brand">INSIGHT DESK</span>
-              <span class="sc-example"><i aria-hidden="true"></i>예시 화면</span>
-            </span>
-          </div>
-          <div class="sc-name-row">
-            <span class="sc-name">예시 종목 A</span>
-            <span class="sc-market">국내주식</span>
+        <!-- 카드 1 · 국내주식 (종목명 비공개 브리핑형 분석카드) -->
+        <div class="brief-card" role="img" aria-label="국내주식 분석카드 예시: 09:05 포착, 종목명 비공개 코스피 종목, 선정 이유 당일 수급 유입·업종 모멘텀 상위·주요 구간 돌파 체크, 가격 위치 바 1차 방어선·포착가·주요 저항 구간, 가격 4칸 비공개, 대응 체크 시초가 지지 여부와 거래량·외국인 수급 흐름 확인">
+          <div class="bc-top">
+            <span class="bc-pill">09:05 포착 · 분석카드 예시</span>
+            <span class="bc-example"><i aria-hidden="true"></i>예시 화면</span>
           </div>
 
-          <div class="sc-chart">
-            <svg viewBox="0 0 334 144" role="img" aria-label="예시 종목 A 미니 캔들 차트 예시: 1차 방어선 부근 반등 이후 주요 저항 구간까지 오르는 흐름, 이동평균선과 거래량 포함">
-              <!-- 그리드 -->
-              <g class="cx-grid">
-                <line x1="10.0" y1="37.5" x2="262.0" y2="37.5" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
-                <line x1="10.0" y1="68.5" x2="262.0" y2="68.5" stroke="rgba(255,255,255,0.05)" stroke-width="1"/>
-                <line x1="10.0" y1="53.0" x2="262.0" y2="53.0" stroke="rgba(255,255,255,0.085)" stroke-width="1"/>
-                <line x1="52.0" y1="8.0" x2="52.0" y2="128.0" stroke="rgba(255,255,255,0.038)" stroke-width="1"/>
-                <line x1="94.0" y1="8.0" x2="94.0" y2="128.0" stroke="rgba(255,255,255,0.038)" stroke-width="1"/>
-                <line x1="136.0" y1="8.0" x2="136.0" y2="128.0" stroke="rgba(255,255,255,0.038)" stroke-width="1"/>
-                <line x1="178.0" y1="8.0" x2="178.0" y2="128.0" stroke="rgba(255,255,255,0.038)" stroke-width="1"/>
-                <line x1="220.0" y1="8.0" x2="220.0" y2="128.0" stroke="rgba(255,255,255,0.038)" stroke-width="1"/>
-                <line x1="10.0" y1="8.0" x2="10.0" y2="128.0" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>
-                <line x1="10.0" y1="103" x2="262.0" y2="103" stroke="rgba(255,255,255,0.065)" stroke-width="1"/>
-                <line x1="10.0" y1="128.0" x2="262.0" y2="128.0" stroke="rgba(255,255,255,0.07)" stroke-width="1"/>
-                <line x1="265.0" y1="8.0" x2="265.0" y2="128.0" stroke="rgba(255,255,255,0.10)" stroke-width="1"/>
-                <line x1="265.0" y1="22.0" x2="268.5" y2="22.0" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
-                <line x1="265.0" y1="53.0" x2="268.5" y2="53.0" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
-                <line x1="265.0" y1="84.0" x2="268.5" y2="84.0" stroke="rgba(255,255,255,0.22)" stroke-width="1"/>
-                <line x1="10.0" y1="22.0" x2="265.0" y2="22.0" stroke="#ff8a99" stroke-width="1.15" stroke-dasharray="4 3" opacity="0.82"/>
-                <text x="330.0" y="25.4" text-anchor="end" font-size="10.5" font-weight="800" fill="#ff9ba8">주요 저항</text>
-                <text x="330.0" y="56.4" text-anchor="end" font-size="10.5" font-weight="800" fill="#7f8fa6">중단</text>
-                <line x1="10.0" y1="84.0" x2="265.0" y2="84.0" stroke="#7fc8ff" stroke-width="1.15" stroke-dasharray="4 3" opacity="0.82"/>
-                <text x="330.0" y="87.4" text-anchor="end" font-size="10.5" font-weight="800" fill="#7fc8ff">1차 방어선</text>
-              </g>
-              <g class="cx-cap-v" aria-hidden="true">
-                <line x1="104.5" y1="84.0" x2="104.5" y2="128.0" stroke="#d4af37" stroke-width="1" stroke-dasharray="3 3" opacity="0.8"/>
-              </g>
-              <!-- 거래량 -->
-              <g class="cx-vols" aria-hidden="true">
-                <rect class="cx-v" style="--i:0" x="11.4" y="119.0" width="4.2" height="9.0" rx="0.7" fill="#f43f5e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:1" x="18.4" y="118.3" width="4.2" height="9.7" rx="0.7" fill="#f43f5e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:2" x="25.4" y="119.7" width="4.2" height="8.3" rx="0.7" fill="#22c55e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:3" x="32.4" y="118.7" width="4.2" height="9.3" rx="0.7" fill="#f43f5e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:4" x="39.4" y="117.6" width="4.2" height="10.4" rx="0.7" fill="#f43f5e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:5" x="46.4" y="119.6" width="4.2" height="8.4" rx="0.7" fill="#22c55e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:6" x="53.4" y="118.7" width="4.2" height="9.3" rx="0.7" fill="#f43f5e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:7" x="60.4" y="116.5" width="4.2" height="11.5" rx="0.7" fill="#f43f5e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:8" x="67.4" y="119.4" width="4.2" height="8.6" rx="0.7" fill="#22c55e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:9" x="74.4" y="116.0" width="4.2" height="12.0" rx="0.7" fill="#f43f5e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:10" x="81.4" y="119.9" width="4.2" height="8.1" rx="0.7" fill="#22c55e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:11" x="88.4" y="114.8" width="4.2" height="13.2" rx="0.7" fill="#f43f5e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:12" x="95.4" y="111.6" width="4.2" height="16.4" rx="0.7" fill="#f43f5e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:13" x="102.4" y="108.9" width="4.2" height="19.1" rx="0.7" fill="#22c55e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:14" x="109.4" y="113.0" width="4.2" height="15.0" rx="0.7" fill="#22c55e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:15" x="116.4" y="117.8" width="4.2" height="10.2" rx="0.7" fill="#f43f5e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:16" x="123.4" y="115.5" width="4.2" height="12.5" rx="0.7" fill="#22c55e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:17" x="130.4" y="114.1" width="4.2" height="13.9" rx="0.7" fill="#22c55e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:18" x="137.4" y="118.0" width="4.2" height="10.0" rx="0.7" fill="#f43f5e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:19" x="144.4" y="116.9" width="4.2" height="11.1" rx="0.7" fill="#22c55e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:20" x="151.4" y="114.8" width="4.2" height="13.2" rx="0.7" fill="#22c55e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:21" x="158.4" y="115.5" width="4.2" height="12.5" rx="0.7" fill="#22c55e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:22" x="165.4" y="118.7" width="4.2" height="9.3" rx="0.7" fill="#f43f5e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:23" x="172.4" y="116.5" width="4.2" height="11.5" rx="0.7" fill="#22c55e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:24" x="179.4" y="115.1" width="4.2" height="12.9" rx="0.7" fill="#22c55e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:25" x="186.4" y="118.0" width="4.2" height="10.0" rx="0.7" fill="#f43f5e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:26" x="193.4" y="119.0" width="4.2" height="9.0" rx="0.7" fill="#f43f5e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:27" x="200.4" y="119.7" width="4.2" height="8.3" rx="0.7" fill="#22c55e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:28" x="207.4" y="118.7" width="4.2" height="9.3" rx="0.7" fill="#22c55e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:29" x="214.4" y="117.3" width="4.2" height="10.7" rx="0.7" fill="#22c55e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:30" x="221.4" y="113.7" width="4.2" height="14.3" rx="0.7" fill="#22c55e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:31" x="228.4" y="112.6" width="4.2" height="15.4" rx="0.7" fill="#22c55e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:32" x="235.4" y="117.6" width="4.2" height="10.4" rx="0.7" fill="#f43f5e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:33" x="242.4" y="111.2" width="4.2" height="16.8" rx="0.7" fill="#22c55e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:34" x="249.4" y="111.9" width="4.2" height="16.1" rx="0.7" fill="#22c55e" fill-opacity="0.34"/>
-                <rect class="cx-v" style="--i:35" x="256.4" y="109.8" width="4.2" height="18.2" rx="0.7" fill="#22c55e" fill-opacity="0.34"/>
-              </g>
-              <!-- 캔들 -->
-                <g class="cx-c" style="--i:0">
-                  <line x1="13.50" y1="33.96" x2="13.50" y2="39.95" stroke="#f43f5e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="11.40" y="37.23" width="4.2" height="1.63" rx="0.8" fill="#f43f5e"/>
-                </g>
-                <g class="cx-c" style="--i:1">
-                  <line x1="20.50" y1="37.23" x2="20.50" y2="43.75" stroke="#f43f5e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="18.40" y="38.86" width="4.2" height="3.81" rx="0.8" fill="#f43f5e"/>
-                </g>
-                <g class="cx-c" style="--i:2">
-                  <line x1="27.50" y1="40.49" x2="27.50" y2="45.39" stroke="#22c55e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="25.40" y="41.50" width="4.2" height="1.25" rx="0.8" fill="#22c55e"/>
-                </g>
-                <g class="cx-c" style="--i:3">
-                  <line x1="34.50" y1="39.95" x2="34.50" y2="44.84" stroke="#f43f5e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="32.40" y="41.58" width="4.2" height="2.72" rx="0.8" fill="#f43f5e"/>
-                </g>
-                <g class="cx-c" style="--i:4">
-                  <line x1="41.50" y1="43.21" x2="41.50" y2="49.19" stroke="#f43f5e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="39.40" y="44.30" width="4.2" height="4.35" rx="0.8" fill="#f43f5e"/>
-                </g>
-                <g class="cx-c" style="--i:5">
-                  <line x1="48.50" y1="45.93" x2="48.50" y2="50.82" stroke="#22c55e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="46.40" y="46.47" width="4.2" height="2.18" rx="0.8" fill="#22c55e"/>
-                </g>
-                <g class="cx-c" style="--i:6">
-                  <line x1="55.50" y1="44.84" x2="55.50" y2="49.74" stroke="#f43f5e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="53.40" y="46.47" width="4.2" height="2.18" rx="0.8" fill="#f43f5e"/>
-                </g>
-                <g class="cx-c" style="--i:7">
-                  <line x1="62.50" y1="47.56" x2="62.50" y2="54.63" stroke="#f43f5e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="60.40" y="48.65" width="4.2" height="4.89" rx="0.8" fill="#f43f5e"/>
-                </g>
-                <g class="cx-c" style="--i:8">
-                  <line x1="69.50" y1="50.82" x2="69.50" y2="55.72" stroke="#22c55e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="67.40" y="51.91" width="4.2" height="1.63" rx="0.8" fill="#22c55e"/>
-                </g>
-                <g class="cx-c" style="--i:9">
-                  <line x1="76.50" y1="50.82" x2="76.50" y2="58.44" stroke="#f43f5e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="74.40" y="51.91" width="4.2" height="5.44" rx="0.8" fill="#f43f5e"/>
-                </g>
-                <g class="cx-c" style="--i:10">
-                  <line x1="83.50" y1="55.18" x2="83.50" y2="59.53" stroke="#22c55e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="81.40" y="56.18" width="4.2" height="1.25" rx="0.8" fill="#22c55e"/>
-                </g>
-                <g class="cx-c" style="--i:11">
-                  <line x1="90.50" y1="55.72" x2="90.50" y2="64.42" stroke="#f43f5e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="88.40" y="56.26" width="4.2" height="7.07" rx="0.8" fill="#f43f5e"/>
-                </g>
-                <g class="cx-c" style="--i:12">
-                  <line x1="97.50" y1="62.25" x2="97.50" y2="70.95" stroke="#f43f5e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="95.40" y="63.33" width="4.2" height="5.98" rx="0.8" fill="#f43f5e"/>
-                </g>
-                <g class="cx-c" style="--i:13">
-                  <line x1="104.50" y1="59.53" x2="104.50" y2="84.00" stroke="#22c55e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="102.40" y="61.16" width="4.2" height="8.16" rx="0.8" fill="#22c55e"/>
-                </g>
-                <g class="cx-c" style="--i:14">
-                  <line x1="111.50" y1="54.63" x2="111.50" y2="62.79" stroke="#22c55e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="109.40" y="56.26" width="4.2" height="4.89" rx="0.8" fill="#22c55e"/>
-                </g>
-                <g class="cx-c" style="--i:15">
-                  <line x1="118.50" y1="53.54" x2="118.50" y2="59.53" stroke="#f43f5e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="116.40" y="56.26" width="4.2" height="1.63" rx="0.8" fill="#f43f5e"/>
-                </g>
-                <g class="cx-c" style="--i:16">
-                  <line x1="125.50" y1="51.91" x2="125.50" y2="58.98" stroke="#22c55e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="123.40" y="53.00" width="4.2" height="4.89" rx="0.8" fill="#22c55e"/>
-                </g>
-                <g class="cx-c" style="--i:17">
-                  <line x1="132.50" y1="47.56" x2="132.50" y2="54.09" stroke="#22c55e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="130.40" y="49.19" width="4.2" height="3.81" rx="0.8" fill="#22c55e"/>
-                </g>
-                <g class="cx-c" style="--i:18">
-                  <line x1="139.50" y1="48.11" x2="139.50" y2="55.18" stroke="#f43f5e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="137.40" y="49.19" width="4.2" height="4.89" rx="0.8" fill="#f43f5e"/>
-                </g>
-                <g class="cx-c" style="--i:19">
-                  <line x1="146.50" y1="50.28" x2="146.50" y2="55.72" stroke="#22c55e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="144.40" y="51.37" width="4.2" height="2.72" rx="0.8" fill="#22c55e"/>
-                </g>
-                <g class="cx-c" style="--i:20">
-                  <line x1="153.50" y1="45.39" x2="153.50" y2="52.46" stroke="#22c55e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="151.40" y="47.02" width="4.2" height="4.35" rx="0.8" fill="#22c55e"/>
-                </g>
-                <g class="cx-c" style="--i:21">
-                  <line x1="160.50" y1="42.12" x2="160.50" y2="48.65" stroke="#22c55e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="158.40" y="43.75" width="4.2" height="3.26" rx="0.8" fill="#22c55e"/>
-                </g>
-                <g class="cx-c" style="--i:22">
-                  <line x1="167.50" y1="41.58" x2="167.50" y2="48.11" stroke="#f43f5e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="165.40" y="43.75" width="4.2" height="2.72" rx="0.8" fill="#f43f5e"/>
-                </g>
-                <g class="cx-c" style="--i:23">
-                  <line x1="174.50" y1="42.12" x2="174.50" y2="47.56" stroke="#22c55e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="172.40" y="42.67" width="4.2" height="3.81" rx="0.8" fill="#22c55e"/>
-                </g>
-                <g class="cx-c" style="--i:24">
-                  <line x1="181.50" y1="38.32" x2="181.50" y2="44.30" stroke="#22c55e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="179.40" y="39.95" width="4.2" height="2.72" rx="0.8" fill="#22c55e"/>
-                </g>
-                <g class="cx-c" style="--i:25">
-                  <line x1="188.50" y1="38.86" x2="188.50" y2="45.39" stroke="#f43f5e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="186.40" y="39.95" width="4.2" height="4.35" rx="0.8" fill="#f43f5e"/>
-                </g>
-                <g class="cx-c" style="--i:26">
-                  <line x1="195.50" y1="42.67" x2="195.50" y2="48.11" stroke="#f43f5e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="193.40" y="44.30" width="4.2" height="2.72" rx="0.8" fill="#f43f5e"/>
-                </g>
-                <g class="cx-c" style="--i:27">
-                  <line x1="202.50" y1="44.30" x2="202.50" y2="49.19" stroke="#22c55e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="200.40" y="45.39" width="4.2" height="1.63" rx="0.8" fill="#22c55e"/>
-                </g>
-                <g class="cx-c" style="--i:28">
-                  <line x1="209.50" y1="43.21" x2="209.50" y2="48.11" stroke="#22c55e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="207.40" y="44.22" width="4.2" height="1.25" rx="0.8" fill="#22c55e"/>
-                </g>
-                <g class="cx-c" style="--i:29">
-                  <line x1="216.50" y1="40.49" x2="216.50" y2="45.39" stroke="#22c55e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="214.40" y="41.58" width="4.2" height="2.72" rx="0.8" fill="#22c55e"/>
-                </g>
-                <g class="cx-c" style="--i:30">
-                  <line x1="223.50" y1="35.60" x2="223.50" y2="42.67" stroke="#22c55e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="221.40" y="36.68" width="4.2" height="4.89" rx="0.8" fill="#22c55e"/>
-                </g>
-                <g class="cx-c" style="--i:31">
-                  <line x1="230.50" y1="30.16" x2="230.50" y2="38.32" stroke="#22c55e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="228.40" y="31.79" width="4.2" height="4.89" rx="0.8" fill="#22c55e"/>
-                </g>
-                <g class="cx-c" style="--i:32">
-                  <line x1="237.50" y1="27.98" x2="237.50" y2="34.51" stroke="#f43f5e" stroke-width="1.1" opacity="0.88"/>
-                  <rect x="235.40" y="31.71" width="4.2" height="1.25" rx="0.8" fill="#f43f5e"/>
-                </g>
-                <g class="cx-c" style="--i:33">
-                  <g class="cx-tick t1">
-                    <line x1="244.50" y1="24.18" x2="244.50" y2="33.96" stroke="#22c55e" stroke-width="1.1" opacity="0.88"/>
-                    <rect x="242.40" y="25.81" width="4.2" height="7.07" rx="0.8" fill="#22c55e"/>
-                  </g>
-                </g>
-                <g class="cx-c" style="--i:34">
-                  <g class="cx-tick t2">
-                    <line x1="251.50" y1="21.46" x2="251.50" y2="27.44" stroke="#22c55e" stroke-width="1.1" opacity="0.88"/>
-                    <rect x="249.40" y="23.63" width="4.2" height="2.18" rx="0.8" fill="#22c55e"/>
-                  </g>
-                </g>
-                <g class="cx-c" style="--i:35">
-                  <g class="cx-tick t3">
-                    <line x1="258.50" y1="20.37" x2="258.50" y2="25.26" stroke="#22c55e" stroke-width="1.1" opacity="0.88"/>
-                    <rect x="256.40" y="22.00" width="4.2" height="1.63" rx="0.8" fill="#22c55e"/>
-                  </g>
-                </g>
-              <polyline class="cx-ma ma5" style="--len:226.4" points="41.5,43.2 48.5,44.7 55.5,45.9 62.5,48.3 69.5,49.8 76.5,51.6 83.5,53.5 90.5,56.5 97.5,59.6 104.5,61.5 111.5,61.3 118.5,61.6 125.5,59.5 132.5,55.5 139.5,54.1 146.5,53.1 153.5,50.9 160.5,49.1 167.5,48.5 174.5,46.3 181.5,44.0 188.5,43.4 195.5,44.1 202.5,43.9 209.5,44.2 216.5,44.5 223.5,43.0 230.5,39.9 237.5,37.4 244.5,33.7 251.5,30.2 258.5,27.2" stroke="#f5d36c" stroke-width="1.2" stroke-opacity="0.78" fill="none"/>
-              <polyline class="cx-ma ma10" style="--len:185.9" points="76.5,47.4 83.5,49.1 90.5,51.2 97.5,54.0 104.5,55.7 111.5,56.4 118.5,57.6 125.5,58.0 132.5,57.6 139.5,57.8 146.5,57.2 153.5,56.3 160.5,54.3 167.5,52.0 174.5,50.2 181.5,48.5 188.5,47.2 195.5,46.6 202.5,46.2 209.5,45.2 216.5,44.2 223.5,43.2 230.5,42.0 237.5,40.7 244.5,39.0 251.5,37.3 258.5,35.1" stroke="#7fc8ff" stroke-width="1.2" stroke-opacity="0.66" fill="none"/>
-              <circle class="cx-now" cx="262.0" cy="22.0" r="2.2" fill="#f5d36c" stroke="#0a1220" stroke-width="0.9"/>
-              <!-- 포착 마커 -->
-              <circle class="cx-ring" cx="104.5" cy="84.0" r="4.5"/>
-              <circle class="cx-ring r2" cx="104.5" cy="84.0" r="4.5"/>
-              <circle cx="104.5" cy="84.0" r="4" fill="#f5d36c" stroke="#0a1220" stroke-width="1.8"/>
-              <text x="109.0" y="140" font-size="10.5" font-weight="800" fill="#f5d36c">09:05</text>
-            </svg>
+          <div class="bc-name-row">
+            <span class="bc-mask" aria-hidden="true"><span class="bc-mask-txt">●●●●●</span><span class="bc-shimmer"></span></span>
+            <span class="bc-chip">코스피 · 종목명 비공개</span>
           </div>
 
-          <div class="sc-grid">
-            <div class="sc-cell"><span class="sc-k">포착가</span><span class="sc-v gold">--,---원</span></div>
-            <div class="sc-cell"><span class="sc-k">오늘 시가</span><span class="sc-v">--,---원</span></div>
-            <div class="sc-cell"><span class="sc-k">1차 방어선</span><span class="sc-v def">--,---원</span></div>
-            <div class="sc-cell"><span class="sc-k">주요 저항 구간</span><span class="sc-v res">--,---원</span></div>
+          <div class="bc-reasons">
+            <span class="bc-rk">선정 이유</span>
+            <span class="bc-reason">당일 수급 유입</span>
+            <span class="bc-reason">업종 모멘텀 상위</span>
+            <span class="bc-reason">주요 구간 돌파 체크</span>
           </div>
 
-          <div class="sc-point"><b>핵심 체크 포인트:</b> 거래량·외국인 수급 흐름과 주요 구간 반응 확인</div>
+          <div class="bc-range">
+            <div class="bc-range-head">
+              <span class="bc-range-k">오늘 가격 위치</span>
+              <span class="bc-range-note">왼쪽 방어 · 오른쪽 저항</span>
+            </div>
+            <div class="bc-track">
+              <span class="bc-now-pill">포착가 --,---원</span>
+              <span class="bc-zone bc-zone-def" aria-hidden="true"></span>
+              <span class="bc-zone bc-zone-res" aria-hidden="true"></span>
+              <span class="bc-dot bc-dot-def" aria-hidden="true"></span>
+              <span class="bc-now" aria-hidden="true"><i></i></span>
+              <span class="bc-dot bc-dot-res" aria-hidden="true"></span>
+            </div>
+            <div class="bc-range-labels">
+              <span class="bc-rl def"><i aria-hidden="true"></i>1차 방어선 <b>--,---원</b></span>
+              <span class="bc-rl res"><i aria-hidden="true"></i>주요 저항 구간 <b>--,---원</b></span>
+            </div>
+          </div>
+
+          <div class="bc-grid">
+            <div class="bc-cell"><span class="bc-k">포착가</span><span class="bc-v gold">--,---원</span></div>
+            <div class="bc-cell"><span class="bc-k">오늘 시가</span><span class="bc-v">--,---원</span></div>
+            <div class="bc-cell"><span class="bc-k">1차 방어선</span><span class="bc-v def">--,---원</span></div>
+            <div class="bc-cell"><span class="bc-k">주요 저항 구간</span><span class="bc-v res">--,---원</span></div>
+          </div>
+
+          <div class="bc-check"><b>대응 체크</b> · 시초가 지지 여부와 거래량·외국인 수급 흐름을 함께 확인</div>
         </div>
-
         <!-- 카드 2 · 나스닥지수 선물 -->
         <div class="stock-card" role="img" aria-label="나스닥지수 선물 예시 카드: 22:30 포착, 나스닥 100 (NQ) 해외선물, 포착가·미 본장 시가·1차 방어선·주요 저항 구간 가격대 4칸과 미니 캔들 차트">
           <div class="sc-top">
