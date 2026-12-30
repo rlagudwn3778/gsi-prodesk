@@ -2596,7 +2596,8 @@ def _quote_payload(sym="US100", tf="5m"):
             data = resp.json()["chart"]["result"][0]
             meta = data["meta"]
             price = float(meta["regularMarketPrice"])
-            prev_close = float(meta.get("chartPreviousClose") or price)
+            # Yahoo 5d 범위의 chartPreviousClose는 '5일 전 종가'라 등락률이 틀어짐 → 전일 종가(previousClose) 우선
+            prev_close = float(meta.get("previousClose") or meta.get("chartPreviousClose") or price)
             chg_pct = round(((price - prev_close) / prev_close) * 100, 2) if prev_close else 0.0
 
             q = data["indicators"]["quote"][0]
@@ -2604,6 +2605,10 @@ def _quote_payload(sym="US100", tf="5m"):
             for o, c, h, l in zip(q.get("open", []), q.get("close", []), q.get("high", []), q.get("low", [])):
                 if None not in (o, c, h, l):
                     raw_candles.append((float(o), float(c), float(h), float(l)))
+            # 일붕(1d)은 2y 범위의 chartPreviousClose가 '2년 전 종가'라 등'락률이 틀어짐 → 직전 일봉 종가 대비로 계산
+            if tf == "1d" and len(raw_candles) >= 2:
+                prev_day = raw_candles[-2][1]
+                chg_pct = round(((price - prev_day) / prev_day) * 100, 2) if prev_day else 0.0
         raw_candles = raw_candles[-450:]
         if not raw_candles:
             raise ValueError("no candles")
