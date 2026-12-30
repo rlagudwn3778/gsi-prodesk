@@ -9532,7 +9532,9 @@ def master_vip_cards_telegram_fanout():
         return jsonify(ok=False, error="유효한 카드가 없습니다."), 400
 
     # 2026-12-30: gunicorn 30초 워커 타임아웃으로 순차 42건 발송이 중단된 일이 있어
-    #   → 8스레드 병렬 발송 + vip_tg_fanout_log(오늘·채팅·카드 단위) 중복 방지 로그로 바꿨다.
+    #   → 8스레드 병렬 발송 + vip_tg_fanout_log2(날짜·슬롯·채팅·카드 단위) 중복 방지 로그로 바꿨다.
+    #   · 슬롯(slot)을 키에 포함 — 같은 날 12:00·15:35 알림이 서로를 건너뛰지 않도록.
+    slot = str(data.get("slot") or "manual").strip()[:20] or "manual"
     only_uids = data.get("onlyUids")
     only_set = None
     if isinstance(only_uids, list) and only_uids:
@@ -9540,9 +9542,10 @@ def master_vip_cards_telegram_fanout():
     conn = get_db()
     try:
         conn.execute(
-            "CREATE TABLE IF NOT EXISTS vip_tg_fanout_log ("
+            "CREATE TABLE IF NOT EXISTS vip_tg_fanout_log2 ("
             "id INTEGER PRIMARY KEY AUTOINCREMENT, "
             "trade_date TEXT NOT NULL, "
+            "slot TEXT NOT NULL DEFAULT '', "
             "chat_id TEXT NOT NULL, "
             "uid TEXT NOT NULL DEFAULT '', "
             "tier TEXT NOT NULL DEFAULT '', "
@@ -9553,12 +9556,12 @@ def master_vip_cards_telegram_fanout():
             "ok INTEGER NOT NULL DEFAULT 0, "
             "error TEXT NOT NULL DEFAULT '', "
             "created_at TEXT NOT NULL, "
-            "UNIQUE(trade_date, chat_id, market, rank, kind))"
+            "UNIQUE(trade_date, slot, chat_id, market, rank, kind))"
         )
         conn.commit()
         done_rows = conn.execute(
-            "SELECT chat_id, market, rank, kind FROM vip_tg_fanout_log WHERE trade_date = ? AND ok = 1",
-            (today,),
+            "SELECT chat_id, market, rank, kind FROM vip_tg_fanout_log2 WHERE trade_date = ? AND slot = ? AND ok = 1",
+            (today, slot),
         ).fetchall()
     finally:
         conn.close()
@@ -9610,11 +9613,11 @@ def master_vip_cards_telegram_fanout():
             for r in results:
                 try:
                     conn.execute(
-                        "INSERT INTO vip_tg_fanout_log (trade_date, chat_id, uid, tier, market, rank, kind, message_id, ok, error, created_at) "
-                        "VALUES (?,?,?,?,?,?,?,?,?,?,?) "
-                        "ON CONFLICT(trade_date, chat_id, market, rank, kind) DO UPDATE SET message_id=excluded.message_id, "
+                        "INSERT INTO vip_tg_fanout_log2 (trade_date, slot, chat_id, uid, tier, market, rank, kind, message_id, ok, error, created_at) "
+                        "VALUES (?,?,?,?,?,?,?,?,?,?,?,?) "
+                        "ON CONFLICT(trade_date, slot, chat_id, market, rank, kind) DO UPDATE SET message_id=excluded.message_id, "
                         "ok=excluded.ok, error=excluded.error, created_at=excluded.created_at, tier=excluded.tier, uid=excluded.uid",
-                        (today, str(r["chatId"]), r["uid"], r["tier"], r["market"], int(r["rank"]), r["kind"],
+                        (today, slot, str(r["chatId"]), r["uid"], r["tier"], r["market"], int(r["rank"]), r["kind"],
                          r.get("messageId"), 1 if r.get("ok") else 0, r.get("error") or "", now_iso),
                     )
                 except Exception:
