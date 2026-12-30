@@ -364,6 +364,66 @@
     border-radius: 12px;
   }
   .sc-chart svg { display: block; width: 100%; height: auto; }
+
+  /* ===== 핵심 ② · 미니 캔들 차트 애니메이션 (예시 화면 전용) ===== */
+  .sc-topright { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+  .sc-example {
+    display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0;
+    font-size: 10px; font-weight: 900; letter-spacing: 0.03em; color: #9ff0e2;
+    background: rgba(94, 234, 212, 0.10);
+    border: 1px solid rgba(94, 234, 212, 0.34);
+    border-radius: 999px; padding: 3px 7px 3px 6px; white-space: nowrap;
+  }
+  .sc-example i {
+    display: block; width: 5px; height: 5px; border-radius: 50%;
+    background: #5eead4; box-shadow: 0 0 6px rgba(94, 234, 212, 0.9);
+    animation: cxDot 3.2s ease-in-out infinite;
+  }
+  .sc-chart .cx-c {
+    animation: cxDraw 0.65s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--i, 0) * 48ms);
+  }
+  .sc-chart .cx-tick.t1 { animation: cxTickA 4.8s ease-in-out infinite; animation-delay: -0.9s; }
+  .sc-chart .cx-tick.t2 { animation: cxTickB 5.4s ease-in-out infinite; animation-delay: -2.6s; }
+  .sc-chart .cx-tick.t3 { animation: cxTickC 5.0s ease-in-out infinite; animation-delay: -1.7s; }
+  .sc-chart .cx-ring {
+    fill: none; stroke: #f5d36c; stroke-width: 1.5;
+    transform-box: fill-box; transform-origin: center;
+    opacity: 0; pointer-events: none;
+    animation: cxRing 3.2s ease-out infinite;
+  }
+  .sc-chart .cx-ring.r2 { animation-delay: 1.6s; }
+  @keyframes cxDraw {
+    0%   { opacity: 0; transform: translateY(5px); }
+    60%  { opacity: 1; }
+    100% { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes cxTickA {
+    0%, 100% { transform: translateY(0); }
+    28%      { transform: translateY(-1.6px); }
+    56%      { transform: translateY(1.1px); }
+    82%      { transform: translateY(-0.5px); }
+  }
+  @keyframes cxTickB {
+    0%, 100% { transform: translateY(0); }
+    25%      { transform: translateY(1.2px); }
+    55%      { transform: translateY(-1.6px); }
+    80%      { transform: translateY(0.5px); }
+  }
+  @keyframes cxTickC {
+    0%, 100% { transform: translateY(0); }
+    32%      { transform: translateY(-1.2px); }
+    64%      { transform: translateY(1.4px); }
+  }
+  @keyframes cxRing {
+    0%   { transform: scale(1); opacity: 0.6; }
+    70%  { opacity: 0; }
+    100% { transform: scale(3.4); opacity: 0; }
+  }
+  @keyframes cxDot {
+    0%, 100% { opacity: 0.5; transform: scale(0.85); }
+    50%      { opacity: 1; transform: scale(1.15); }
+  }
   .sc-grid { position: relative; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 10px; }
   .sc-cell {
     display: flex; flex-direction: column; gap: 2px;
@@ -493,8 +553,15 @@
 
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    .phone, .lock-notif, .notif-live i { animation: none !important; }
+    .phone, .lock-notif, .notif-live i,
+    .cx-c, .cx-tick, .cx-ring, .sc-example i { animation: none !important; }
     .lock-notif { opacity: 1; transform: none; }
+    .cx-c, .cx-tick { opacity: 1; transform: none; }
+    .cx-ring { opacity: 0; }
+  }
+
+  @media (max-width: 350px) {
+    .sc-brand { display: none; }
   }
 
   @media (min-width: 480px) {
@@ -607,7 +674,10 @@
         <div class="stock-card" role="img" aria-label="국내주식 예시 카드: 09:05 포착, 예시 종목 A 국내주식, 포착가·오늘 시가·1차 방어선·주요 저항 구간 가격대 4칸과 미니 캔들 차트">
           <div class="sc-top">
             <span class="sc-badge">09:05 포착 · 예시</span>
-            <span class="sc-brand">INSIGHT DESK</span>
+            <span class="sc-topright">
+              <span class="sc-brand">INSIGHT DESK</span>
+              <span class="sc-example"><i aria-hidden="true"></i>예시 화면</span>
+            </span>
           </div>
           <div class="sc-name-row">
             <span class="sc-name">예시 종목 A</span>
@@ -629,39 +699,79 @@
               <!-- 09:05 포착 지점 -->
               <line x1="93" y1="90" x2="93" y2="122" stroke="#d4af37" stroke-width="1.3" stroke-dasharray="3 3" opacity="0.9"/>
               <!-- 캔들 -->
-              <line x1="18" y1="65" x2="18" y2="75" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="14" y="68" width="8" height="4.0" rx="1.6" fill="#f5d36c"/>
-              <line x1="33" y1="66" x2="33" y2="77" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="29" y="68" width="8" height="5.0" rx="1.6" fill="#61738c"/>
-              <line x1="48" y1="71" x2="48" y2="81" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="44" y="73" width="8" height="5.0" rx="1.6" fill="#61738c"/>
-              <line x1="63" y1="76" x2="63" y2="85" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="59" y="78" width="8" height="4.0" rx="1.6" fill="#61738c"/>
-              <line x1="78" y1="80" x2="78" y2="89" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="74" y="82" width="8" height="4.0" rx="1.6" fill="#61738c"/>
-              <line x1="93" y1="84" x2="93" y2="95" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="89" y="86" width="8" height="4.0" rx="1.6" fill="#61738c"/>
-              <line x1="108" y1="88" x2="108" y2="81" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="104" y="84" width="8" height="6.0" rx="1.6" fill="#f5d36c"/>
-              <line x1="123" y1="82" x2="123" y2="87" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="119" y="80" width="8" height="4.0" rx="1.6" fill="#f5d36c"/>
-              <line x1="138" y1="78" x2="138" y2="83" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="134" y="76" width="8" height="4.0" rx="1.6" fill="#f5d36c"/>
-              <line x1="153" y1="74" x2="153" y2="79" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="149" y="72" width="8" height="4.0" rx="1.6" fill="#f5d36c"/>
-              <line x1="168" y1="70" x2="168" y2="63" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="164" y="66" width="8" height="6.0" rx="1.6" fill="#f5d36c"/>
-              <line x1="183" y1="63" x2="183" y2="57" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="179" y="60" width="8" height="6.0" rx="1.6" fill="#f5d36c"/>
-              <line x1="198" y1="58" x2="198" y2="62" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="194" y="56" width="8" height="4.0" rx="1.6" fill="#f5d36c"/>
-              <line x1="213" y1="54" x2="213" y2="59" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="209" y="52" width="8" height="4.0" rx="1.6" fill="#f5d36c"/>
-              <line x1="228" y1="49" x2="228" y2="43" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="224" y="46" width="8" height="6.0" rx="1.6" fill="#f5d36c"/>
-              <line x1="243" y1="36" x2="243" y2="48" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="239" y="40" width="8" height="6.0" rx="1.6" fill="#f5d36c"/>
+              <g class="cx-c" style="--i:0">
+                <line x1="18" y1="65" x2="18" y2="75" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+                <rect x="14" y="68" width="8" height="4.0" rx="1.6" fill="#f5d36c"/>
+              </g>
+              <g class="cx-c" style="--i:1">
+                <line x1="33" y1="66" x2="33" y2="77" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
+                <rect x="29" y="68" width="8" height="5.0" rx="1.6" fill="#61738c"/>
+              </g>
+              <g class="cx-c" style="--i:2">
+                <line x1="48" y1="71" x2="48" y2="81" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
+                <rect x="44" y="73" width="8" height="5.0" rx="1.6" fill="#61738c"/>
+              </g>
+              <g class="cx-c" style="--i:3">
+                <line x1="63" y1="76" x2="63" y2="85" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
+                <rect x="59" y="78" width="8" height="4.0" rx="1.6" fill="#61738c"/>
+              </g>
+              <g class="cx-c" style="--i:4">
+                <line x1="78" y1="80" x2="78" y2="89" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
+                <rect x="74" y="82" width="8" height="4.0" rx="1.6" fill="#61738c"/>
+              </g>
+              <g class="cx-c" style="--i:5">
+                <line x1="93" y1="84" x2="93" y2="95" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
+                <rect x="89" y="86" width="8" height="4.0" rx="1.6" fill="#61738c"/>
+              </g>
+              <g class="cx-c" style="--i:6">
+                <line x1="108" y1="88" x2="108" y2="81" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+                <rect x="104" y="84" width="8" height="6.0" rx="1.6" fill="#f5d36c"/>
+              </g>
+              <g class="cx-c" style="--i:7">
+                <line x1="123" y1="82" x2="123" y2="87" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+                <rect x="119" y="80" width="8" height="4.0" rx="1.6" fill="#f5d36c"/>
+              </g>
+              <g class="cx-c" style="--i:8">
+                <line x1="138" y1="78" x2="138" y2="83" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+                <rect x="134" y="76" width="8" height="4.0" rx="1.6" fill="#f5d36c"/>
+              </g>
+              <g class="cx-c" style="--i:9">
+                <line x1="153" y1="74" x2="153" y2="79" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+                <rect x="149" y="72" width="8" height="4.0" rx="1.6" fill="#f5d36c"/>
+              </g>
+              <g class="cx-c" style="--i:10">
+                <line x1="168" y1="70" x2="168" y2="63" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+                <rect x="164" y="66" width="8" height="6.0" rx="1.6" fill="#f5d36c"/>
+              </g>
+              <g class="cx-c" style="--i:11">
+                <line x1="183" y1="63" x2="183" y2="57" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+                <rect x="179" y="60" width="8" height="6.0" rx="1.6" fill="#f5d36c"/>
+              </g>
+              <g class="cx-c" style="--i:12">
+                <line x1="198" y1="58" x2="198" y2="62" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+                <rect x="194" y="56" width="8" height="4.0" rx="1.6" fill="#f5d36c"/>
+              </g>
+              <g class="cx-c" style="--i:13">
+                <g class="cx-tick t1">
+                  <line x1="213" y1="54" x2="213" y2="59" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+                  <rect x="209" y="52" width="8" height="4.0" rx="1.6" fill="#f5d36c"/>
+                </g>
+              </g>
+              <g class="cx-c" style="--i:14">
+                <g class="cx-tick t2">
+                  <line x1="228" y1="49" x2="228" y2="43" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+                  <rect x="224" y="46" width="8" height="6.0" rx="1.6" fill="#f5d36c"/>
+                </g>
+              </g>
+              <g class="cx-c" style="--i:15">
+                <g class="cx-tick t3">
+                  <line x1="243" y1="36" x2="243" y2="48" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+                  <rect x="239" y="40" width="8" height="6.0" rx="1.6" fill="#f5d36c"/>
+                </g>
+              </g>
               <!-- 포착 마커 -->
+              <circle class="cx-ring" cx="93" cy="90" r="5"/>
+              <circle class="cx-ring r2" cx="93" cy="90" r="5"/>
               <circle cx="93" cy="90" r="4.5" fill="#f5d36c" stroke="#0a1220" stroke-width="2"/>
               <text x="98" y="122" font-size="10.5" font-weight="800" fill="#f5d36c">09:05</text>
             </svg>
@@ -681,7 +791,10 @@
         <div class="stock-card" role="img" aria-label="나스닥지수 선물 예시 카드: 22:30 포착, 나스닥 100 (NQ) 해외선물, 포착가·미 본장 시가·1차 방어선·주요 저항 구간 가격대 4칸과 미니 캔들 차트">
           <div class="sc-top">
             <span class="sc-badge">22:30 포착 · 예시</span>
-            <span class="sc-brand">INSIGHT DESK</span>
+            <span class="sc-topright">
+              <span class="sc-brand">INSIGHT DESK</span>
+              <span class="sc-example"><i aria-hidden="true"></i>예시 화면</span>
+            </span>
           </div>
           <div class="sc-name-row">
             <span class="sc-name">나스닥 100 (NQ)</span>
@@ -703,39 +816,79 @@
               <!-- 22:30 포착 지점 -->
               <line x1="198" y1="58" x2="198" y2="122" stroke="#d4af37" stroke-width="1.3" stroke-dasharray="3 3" opacity="0.9"/>
               <!-- 캔들 -->
-              <line x1="18" y1="76" x2="18" y2="86" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="14" y="78" width="8" height="5.0" rx="1.6" fill="#61738c"/>
-              <line x1="33" y1="79" x2="33" y2="90" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="29" y="82" width="8" height="7.0" rx="1.6" fill="#61738c"/>
-              <line x1="48" y1="84" x2="48" y2="94" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="44" y="86" width="8" height="6.0" rx="1.6" fill="#61738c"/>
-              <line x1="63" y1="82" x2="63" y2="93" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="59" y="84" width="8" height="7.0" rx="1.6" fill="#61738c"/>
-              <line x1="78" y1="76" x2="78" y2="90" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="74" y="79" width="8" height="9.0" rx="1.6" fill="#f5d36c"/>
-              <line x1="93" y1="68" x2="93" y2="82" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="89" y="71" width="8" height="7.0" rx="1.6" fill="#f5d36c"/>
-              <line x1="108" y1="58" x2="108" y2="74" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="104" y="62" width="8" height="8.0" rx="1.6" fill="#f5d36c"/>
-              <line x1="123" y1="52" x2="123" y2="64" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="119" y="55" width="8" height="6.0" rx="1.6" fill="#f5d36c"/>
-              <line x1="138" y1="50" x2="138" y2="60" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="134" y="52" width="8" height="5.0" rx="1.6" fill="#f5d36c"/>
-              <line x1="153" y1="54" x2="153" y2="66" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="149" y="57" width="8" height="7.0" rx="1.6" fill="#61738c"/>
-              <line x1="168" y1="58" x2="168" y2="70" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="164" y="61" width="8" height="6.0" rx="1.6" fill="#61738c"/>
-              <line x1="183" y1="56" x2="183" y2="68" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="179" y="59" width="8" height="6.0" rx="1.6" fill="#f5d36c"/>
-              <line x1="198" y1="44" x2="198" y2="62" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="194" y="48" width="8" height="10.0" rx="1.6" fill="#f5d36c"/>
-              <line x1="213" y1="36" x2="213" y2="50" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="209" y="40" width="8" height="7.0" rx="1.6" fill="#f5d36c"/>
-              <line x1="228" y1="30" x2="228" y2="44" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="224" y="34" width="8" height="8.0" rx="1.6" fill="#f5d36c"/>
-              <line x1="243" y1="28" x2="243" y2="42" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
-              <rect x="239" y="31" width="8" height="5.0" rx="1.6" fill="#f5d36c"/>
+              <g class="cx-c" style="--i:0">
+                <line x1="18" y1="76" x2="18" y2="86" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
+                <rect x="14" y="78" width="8" height="5.0" rx="1.6" fill="#61738c"/>
+              </g>
+              <g class="cx-c" style="--i:1">
+                <line x1="33" y1="79" x2="33" y2="90" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
+                <rect x="29" y="82" width="8" height="7.0" rx="1.6" fill="#61738c"/>
+              </g>
+              <g class="cx-c" style="--i:2">
+                <line x1="48" y1="84" x2="48" y2="94" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
+                <rect x="44" y="86" width="8" height="6.0" rx="1.6" fill="#61738c"/>
+              </g>
+              <g class="cx-c" style="--i:3">
+                <line x1="63" y1="82" x2="63" y2="93" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
+                <rect x="59" y="84" width="8" height="7.0" rx="1.6" fill="#61738c"/>
+              </g>
+              <g class="cx-c" style="--i:4">
+                <line x1="78" y1="76" x2="78" y2="90" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+                <rect x="74" y="79" width="8" height="9.0" rx="1.6" fill="#f5d36c"/>
+              </g>
+              <g class="cx-c" style="--i:5">
+                <line x1="93" y1="68" x2="93" y2="82" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+                <rect x="89" y="71" width="8" height="7.0" rx="1.6" fill="#f5d36c"/>
+              </g>
+              <g class="cx-c" style="--i:6">
+                <line x1="108" y1="58" x2="108" y2="74" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+                <rect x="104" y="62" width="8" height="8.0" rx="1.6" fill="#f5d36c"/>
+              </g>
+              <g class="cx-c" style="--i:7">
+                <line x1="123" y1="52" x2="123" y2="64" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+                <rect x="119" y="55" width="8" height="6.0" rx="1.6" fill="#f5d36c"/>
+              </g>
+              <g class="cx-c" style="--i:8">
+                <line x1="138" y1="50" x2="138" y2="60" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+                <rect x="134" y="52" width="8" height="5.0" rx="1.6" fill="#f5d36c"/>
+              </g>
+              <g class="cx-c" style="--i:9">
+                <line x1="153" y1="54" x2="153" y2="66" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
+                <rect x="149" y="57" width="8" height="7.0" rx="1.6" fill="#61738c"/>
+              </g>
+              <g class="cx-c" style="--i:10">
+                <line x1="168" y1="58" x2="168" y2="70" stroke="#61738c" stroke-width="1.6" opacity="0.85"/>
+                <rect x="164" y="61" width="8" height="6.0" rx="1.6" fill="#61738c"/>
+              </g>
+              <g class="cx-c" style="--i:11">
+                <line x1="183" y1="56" x2="183" y2="68" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+                <rect x="179" y="59" width="8" height="6.0" rx="1.6" fill="#f5d36c"/>
+              </g>
+              <g class="cx-c" style="--i:12">
+                <line x1="198" y1="44" x2="198" y2="62" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+                <rect x="194" y="48" width="8" height="10.0" rx="1.6" fill="#f5d36c"/>
+              </g>
+              <g class="cx-c" style="--i:13">
+                <g class="cx-tick t1">
+                  <line x1="213" y1="36" x2="213" y2="50" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+                  <rect x="209" y="40" width="8" height="7.0" rx="1.6" fill="#f5d36c"/>
+                </g>
+              </g>
+              <g class="cx-c" style="--i:14">
+                <g class="cx-tick t2">
+                  <line x1="228" y1="30" x2="228" y2="44" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+                  <rect x="224" y="34" width="8" height="8.0" rx="1.6" fill="#f5d36c"/>
+                </g>
+              </g>
+              <g class="cx-c" style="--i:15">
+                <g class="cx-tick t3">
+                  <line x1="243" y1="28" x2="243" y2="42" stroke="#f5d36c" stroke-width="1.6" opacity="0.85"/>
+                  <rect x="239" y="31" width="8" height="5.0" rx="1.6" fill="#f5d36c"/>
+                </g>
+              </g>
               <!-- 포착 마커 -->
+              <circle class="cx-ring" cx="198" cy="58" r="5"/>
+              <circle class="cx-ring r2" cx="198" cy="58" r="5"/>
               <circle cx="198" cy="58" r="4.5" fill="#f5d36c" stroke="#0a1220" stroke-width="2"/>
               <text x="203" y="122" font-size="10.5" font-weight="800" fill="#f5d36c">22:30</text>
             </svg>
