@@ -3,52 +3,54 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>인사이트 데스크 | 아침 1분, 오늘 시장에서 꼭 체크할 3가지 흐름</title>
-<meta name="description" content="복잡한 해외 뉴스를 매번 따로 찾기 어려운 분들을 위한 아침 장전 브리핑 예시 — 간밤 미국 증시·금리, 환율·원자재, 오늘 국내 주요 일정 3가지 흐름을 1분으로 정리">
-<meta name="theme-color" content="#07090d">
-<!-- 광고 픽셀(메타·구글) 삽입 자리 -->
-<!-- AD_PIXEL_PLACEHOLDER -->
+<title>인사이트 데스크 | 확인 안 된 정보방, 아직도 그대로 보시나요?</title>
+<meta name="description" content="출처 없는 문자와 단톡방 대신, 검증된 공개 데이터와 주요 일정만 시간 맞춰 정리해 드리는 전용 알림 데스크. 1분 체크리스트로 점검해 보세요.">
+<meta name="theme-color" content="#0b1220">
 <link rel="preconnect" href="https://cdn.jsdelivr.net">
 <link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" rel="stylesheet">
 <style>
   :root {
-    --bg: #07090d;
-    --panel: rgba(15, 19, 28, 0.94);
-    --panel-2: rgba(22, 27, 40, 0.90);
-    --border: rgba(255, 255, 255, 0.08);
+    --bg: #0b1220;
+    --bg-deep: #070c16;
+    --border: rgba(255, 255, 255, 0.09);
     --gold-border: rgba(212, 175, 55, 0.36);
     --gold: #d4af37;
     --gold-strong: #f5d36c;
-    --gold-dim: rgba(212, 175, 55, 0.12);
     --text: #f3f6fb;
-    --muted: #8b95a7;
-    --soft: #bcc6d4;
+    --muted: #8c98ad;
+    --soft: #bdc8d9;
+    --green: #4ade9f;
+    --green-border: rgba(74, 222, 159, 0.48);
+    --warn: #fb923c;
+    --warn-border: rgba(251, 146, 60, 0.52);
   }
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html { scroll-behavior: smooth; }
   body {
     font-family: 'Pretendard', 'Noto Sans CJK KR', 'Apple SD Gothic Neo', 'Malgun Gothic', sans-serif;
     background:
-      radial-gradient(900px 520px at 50% -10%, rgba(212, 175, 55, 0.20), transparent 62%),
-      radial-gradient(620px 420px at 95% 100%, rgba(212, 175, 55, 0.08), transparent 60%),
+      radial-gradient(1000px 560px at 50% -12%, rgba(212, 175, 55, 0.16), transparent 62%),
+      radial-gradient(720px 480px at 100% 108%, rgba(64, 120, 220, 0.10), transparent 62%),
       var(--bg);
     color: var(--text);
     min-height: 100vh;
-    padding: 0 0 36px;
     word-break: keep-all;
     overflow-wrap: break-word;
     font-size: 16px;
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
   }
-  .wrap { max-width: 520px; margin: 0 auto; padding: 12px 13px 0; display: flex; flex-direction: column; gap: 14px; }
+  .wrap {
+    max-width: 520px; margin: 0 auto; padding: 12px 14px 40px;
+    display: flex; flex-direction: column; gap: 16px;
+  }
 
   /* ===== 상단 브랜드 바 ===== */
   .topbar { display: flex; align-items: center; gap: 10px; padding: 6px 2px 2px; }
   .brand-mark {
     width: 42px; height: 42px; border-radius: 12px;
     background: linear-gradient(135deg, #f5d36c, #b88918);
-    color: #090b10; font-weight: 900; font-size: 15px; letter-spacing: -0.04em;
+    color: #0a0f18; font-weight: 900; font-size: 15px; letter-spacing: -0.04em;
     display: flex; align-items: center; justify-content: center;
     box-shadow: 0 6px 16px rgba(212, 175, 55, 0.32);
     flex-shrink: 0;
@@ -65,166 +67,758 @@
   }
 
   /* ===== 히어로 ===== */
-  .hero {
-    background: linear-gradient(160deg, rgba(22, 27, 40, 0.96), rgba(11, 14, 22, 0.98));
+  .hero { display: flex; flex-direction: column; gap: 14px; }
+  .hero-copy {
+    background: linear-gradient(160deg, rgba(20, 31, 53, 0.97), rgba(10, 16, 29, 0.99));
     border: 1px solid var(--gold-border);
     border-radius: 22px;
-    padding: 20px 18px 20px;
-    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(245, 211, 108, 0.16);
+    padding: 20px 18px 18px;
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(245, 211, 108, 0.14);
     position: relative; overflow: hidden;
   }
-  .hero::after {
-    content: ''; position: absolute; top: -60px; right: -60px; width: 200px; height: 200px;
+  .hero-copy::after {
+    content: ''; position: absolute; top: -60px; right: -60px; width: 210px; height: 210px;
     background: radial-gradient(circle, rgba(245, 211, 108, 0.16), transparent 70%);
     pointer-events: none;
   }
   .hero-kicker {
     position: relative; z-index: 1;
-    display: inline-block;
+    display: inline-flex; align-items: center; gap: 6px; align-self: flex-start;
     font-size: 12.5px; font-weight: 800; color: var(--gold-strong);
     background: rgba(212, 175, 55, 0.13);
     border: 1px solid rgba(212, 175, 55, 0.30);
     border-radius: 999px; padding: 5px 11px;
   }
+  .hero-kicker .k-dot {
+    width: 7px; height: 7px; border-radius: 50%; background: var(--gold-strong);
+    box-shadow: 0 0 0 3px rgba(245, 211, 108, 0.18);
+    animation: liveBlink 1.6s ease-in-out infinite;
+  }
   .headline {
     position: relative; z-index: 1;
-    font-size: 28px; font-weight: 900; line-height: 1.34; letter-spacing: -0.035em;
+    font-size: 26px; font-weight: 900; line-height: 1.34; letter-spacing: -0.035em;
     margin-top: 14px;
   }
   .headline .hl { color: var(--gold-strong); }
   .hero-desc {
     position: relative; z-index: 1;
-    font-size: 15.5px; line-height: 1.65; color: var(--soft);
-    margin-top: 10px;
+    font-size: 15px; line-height: 1.68; color: var(--soft);
+    margin-top: 12px;
   }
-  .hero-tags { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 14px; }
+  .hero-desc .desc-hl { color: #f4f7fb; font-weight: 800; }
+  .hero-tags { position: relative; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 13px; }
   .hero-tag {
     font-size: 12px; font-weight: 700; color: #d9e0ea;
     background: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(255, 255, 255, 0.10);
     border-radius: 999px; padding: 5px 10px;
   }
-  .hero-date {
+  .hero-actions {
     position: relative; z-index: 1;
-    font-size: 13px; font-weight: 700; color: #aab4c4;
-    margin-top: 14px; padding-top: 12px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    display: flex; flex-direction: column; gap: 9px; margin-top: 16px;
+  }
+  .hero-cta {
+    display: block; text-align: center; text-decoration: none;
+    border-radius: 15px; padding: 16px 14px;
+    font-size: 18px; font-weight: 900; letter-spacing: -0.02em;
+    background: linear-gradient(135deg, #f5d36c, #c7961e);
+    color: #0a0f18;
+    box-shadow: 0 10px 26px rgba(212, 175, 55, 0.30);
+  }
+  .hero-cta-sub-btn {
+    display: block; text-align: center; text-decoration: none;
+    border-radius: 15px; padding: 14px 14px;
+    font-size: 16px; font-weight: 800; letter-spacing: -0.02em;
+    color: var(--gold-strong);
+    background: rgba(212, 175, 55, 0.08);
+    border: 1px solid var(--gold-border);
+  }
+  .hero-cta-note {
+    position: relative; z-index: 1;
+    text-align: center; font-size: 12.5px; color: #a3aec0; margin-top: 2px;
   }
 
-  /* ===== 공통 섹션 헤드 ===== */
-  .sec { display: flex; flex-direction: column; gap: 12px; }
-  .sec-kicker { font-size: 12.5px; font-weight: 800; color: var(--gold-strong); letter-spacing: 0.01em; }
-  .sec-title { font-size: 22px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.35; margin-top: 4px; }
-  .sec-sub { font-size: 14px; color: var(--muted); line-height: 1.55; margin-top: 6px; }
-
-  /* ===== 체크 포인트 카드 ===== */
-  .point {
-    background: linear-gradient(160deg, rgba(22, 27, 40, 0.92), rgba(12, 16, 24, 0.96));
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 19px; padding: 17px 15px 16px;
-    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.30);
+  /* ===== 히어로 우측: 울리는 실시간 알림 데스크 폰 목업 ===== */
+  .hero-stage {
+    position: relative;
+    border-radius: 24px;
+    border: 1px solid var(--gold-border);
+    background:
+      radial-gradient(360px 360px at 50% 54%, rgba(212, 175, 55, 0.20), transparent 70%),
+      linear-gradient(165deg, rgba(20, 31, 53, 0.96), rgba(7, 12, 22, 0.99));
+    box-shadow: 0 18px 42px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(245, 211, 108, 0.14);
+    padding: 14px 12px 20px;
+    display: flex; flex-direction: column; align-items: center; gap: 10px;
+    overflow: hidden;
   }
-  .point-top { display: flex; align-items: center; gap: 10px; }
-  .p-num {
-    width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0;
-    background: linear-gradient(135deg, #f5d36c, #b88918);
-    color: #090b10; font-weight: 900; font-size: 16px; letter-spacing: -0.02em;
-    display: flex; align-items: center; justify-content: center;
-    box-shadow: 0 5px 14px rgba(212, 175, 55, 0.26);
-  }
-  .p-kicker { font-size: 11.5px; font-weight: 800; color: var(--gold-strong); letter-spacing: 0.04em; }
-  .p-title { font-size: 18.5px; font-weight: 900; letter-spacing: -0.025em; line-height: 1.3; margin-top: 1px; }
-  .p-lead { font-size: 15px; font-weight: 700; color: #dbe2ec; line-height: 1.55; margin-top: 12px; }
-  .p-list { list-style: none; margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
-  .p-list li {
-    position: relative; padding-left: 20px;
-    font-size: 14.5px; color: var(--soft); line-height: 1.58; font-weight: 500;
-  }
-  .p-list li::before {
-    content: ''; position: absolute; left: 2px; top: 7px;
-    width: 9px; height: 5px;
-    border-left: 2px solid var(--gold-strong); border-bottom: 2px solid var(--gold-strong);
-    transform: rotate(-45deg);
-  }
-
-  /* ===== 중간 전환(브릿지) 박스 ===== */
-  .bridge {
-    background: linear-gradient(165deg, rgba(38, 31, 12, 0.94), rgba(14, 16, 22, 0.98));
-    border: 1.5px solid rgba(245, 211, 108, 0.55);
-    border-radius: 22px; padding: 20px 17px 17px;
-    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(245, 211, 108, 0.20);
-    text-align: center;
-    position: relative; overflow: hidden;
-  }
-  .bridge::after {
-    content: ''; position: absolute; top: -70px; left: 50%; transform: translateX(-50%);
-    width: 260px; height: 200px;
-    background: radial-gradient(circle, rgba(245, 211, 108, 0.20), transparent 70%);
+  .stage-halo {
+    position: absolute; left: 50%; top: 54%; width: 420px; height: 420px;
+    transform: translate(-50%, -50%);
+    background: radial-gradient(circle, rgba(245, 211, 108, 0.20) 0%, rgba(245, 211, 108, 0.06) 38%, transparent 68%);
+    animation: haloPulse 3.2s ease-in-out infinite;
     pointer-events: none;
   }
-  .bridge-badge {
-    position: relative; z-index: 1;
-    display: inline-block;
-    font-size: 12px; font-weight: 800; color: var(--gold-strong);
-    background: rgba(212, 175, 55, 0.15);
-    border: 1px solid rgba(212, 175, 55, 0.34);
-    border-radius: 999px; padding: 5px 11px;
+  .stage-cap {
+    position: relative; z-index: 2;
+    display: flex; align-items: center; gap: 8px;
+    align-self: stretch; justify-content: center;
+    padding: 2px 2px 0;
   }
-  .bridge-title {
-    position: relative; z-index: 1;
-    font-size: 22px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.4;
-    margin-top: 12px;
-  }
-  .bridge-title .hl { color: var(--gold-strong); }
-  .bridge-desc {
-    position: relative; z-index: 1;
-    font-size: 14.5px; color: var(--soft); line-height: 1.6; margin-top: 9px;
-  }
-  .bridge-points {
-    position: relative; z-index: 1;
-    display: flex; flex-direction: column; gap: 8px;
-    margin-top: 14px; text-align: left;
-  }
-  .bp {
-    display: flex; align-items: flex-start; gap: 10px;
-    background: rgba(7, 9, 13, 0.42);
-    border: 1px solid rgba(245, 211, 108, 0.26);
-    border-radius: 13px; padding: 11px 12px;
-  }
-  .bp-ic {
-    width: 32px; height: 32px; border-radius: 10px; flex-shrink: 0;
+  .cap-bell {
+    width: 26px; height: 26px; border-radius: 8px; flex-shrink: 0;
     background: linear-gradient(135deg, #f5d36c, #b88918);
-    color: #090b10; display: flex; align-items: center; justify-content: center;
-    margin-top: 1px;
+    color: #14100a;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 12px rgba(212, 175, 55, 0.34);
+    animation: bellSwing 1.15s ease-in-out infinite;
   }
-  .bp-ic svg { width: 18px; height: 18px; display: block; }
-  .bp-text { font-size: 13.5px; color: #d5dce7; line-height: 1.55; font-weight: 600; }
-  .bp-text b { color: var(--gold-strong); font-weight: 900; font-size: 14.5px; letter-spacing: -0.01em; }
-  .cta {
-    position: relative; z-index: 1;
-    display: block; width: 100%; margin-top: 16px;
-    text-align: center; text-decoration: none;
-    border: none; cursor: pointer;
-    border-radius: 16px; padding: 19px 16px;
-    font-family: inherit;
-    font-size: 19px; font-weight: 900; letter-spacing: -0.02em;
+  .cap-bell svg { width: 14px; height: 14px; }
+  .cap-txt { font-size: 14px; font-weight: 900; letter-spacing: -0.01em; color: #f5f7fb; }
+  .cap-ex {
+    font-size: 10.5px; font-weight: 800; color: #0a0f18;
     background: linear-gradient(135deg, #f5d36c, #c7961e);
-    color: #090b10;
-    box-shadow: 0 10px 26px rgba(212, 175, 55, 0.34);
+    border-radius: 6px; padding: 2px 6px; letter-spacing: 0.02em;
+    margin-left: 2px;
+  }
+  .cap-live {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 10px; font-weight: 900; color: #ffd9d3;
+    background: rgba(255, 90, 78, 0.20);
+    border: 1px solid rgba(255, 90, 78, 0.62);
+    border-radius: 999px; padding: 3px 8px; letter-spacing: 0.05em;
+    animation: liveBadge 1.2s ease-in-out infinite;
+  }
+  .cap-live .lv-dot { width: 6px; height: 6px; border-radius: 50%; background: #ff5a4e; }
+
+  .phone { position: relative; z-index: 2; width: 340px; max-width: 100%; }
+  .vib {
+    position: absolute; top: 46%; width: 18px; height: 46px;
+    color: var(--gold-strong); opacity: 0.85;
+  }
+  .vib-l { left: -24px; animation: vibLeft 0.75s ease-in-out infinite; }
+  .vib-r { right: -24px; transform: scaleX(-1); animation: vibRight 0.75s ease-in-out infinite; }
+  .vib-ring {
+    position: absolute; left: 50%; top: 50%; width: 372px; height: 372px;
+    margin: -186px 0 0 -186px; border-radius: 62px;
+    border: 2px solid rgba(245, 211, 108, 0.7);
+    opacity: 0; pointer-events: none;
+    animation: ringFloat 2.4s ease-out infinite;
+  }
+  .vib-ring.r2 { animation-delay: 1.2s; }
+  .phone-frame {
+    position: relative;
+    border-radius: 46px;
+    padding: 10px;
+    background: linear-gradient(155deg, #4a5264 0%, #10151f 28%, #1c2330 66%, #3c4353 100%);
+    box-shadow:
+      0 30px 60px rgba(0, 0, 0, 0.62),
+      0 0 0 1px rgba(245, 211, 108, 0.42),
+      0 0 44px rgba(212, 175, 55, 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+  .phone-frame::before {
+    content: ''; position: absolute; left: -3px; top: 108px; width: 3px; height: 34px;
+    border-radius: 3px 0 0 3px; background: #2b323f;
+  }
+  .phone-frame::after {
+    content: ''; position: absolute; left: -3px; top: 152px; width: 3px; height: 54px;
+    border-radius: 3px 0 0 3px; background: #2b323f;
+  }
+  .phone-screen {
+    position: relative; overflow: hidden;
+    border-radius: 37px;
+    background:
+      radial-gradient(280px 200px at 80% 0%, rgba(212, 175, 55, 0.20), transparent 70%),
+      radial-gradient(260px 240px at 0% 100%, rgba(64, 120, 220, 0.14), transparent 70%),
+      #070c16;
+    padding-bottom: 8px;
+  }
+  .ph-status {
+    position: relative;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 11px 20px 4px;
+    height: 34px;
+  }
+  .ph-time { font-size: 12px; font-weight: 800; color: #f3f6fb; letter-spacing: 0.01em; }
+  .ph-island {
+    position: absolute; left: 50%; top: 8px; transform: translateX(-50%);
+    width: 82px; height: 22px; border-radius: 999px; background: #01030a;
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05);
+  }
+  .ph-sysicons { display: flex; align-items: center; gap: 5px; color: #f3f6fb; }
+  .ph-sysicons svg { height: 10px; width: auto; display: block; }
+
+  .ph-view { padding: 4px 12px 4px; display: flex; flex-direction: column; gap: 8px; }
+
+  .ph-head {
+    position: relative;
+    display: flex; align-items: center; gap: 9px;
+    padding: 2px 2px 4px;
+  }
+  .ph-logo {
+    width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0;
+    background: linear-gradient(135deg, #f5d36c, #b88918);
+    color: #0a0f18; font-weight: 900; font-size: 12.5px; letter-spacing: -0.04em;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 12px rgba(212, 175, 55, 0.34);
+  }
+  .ph-titlewrap { flex: 1; min-width: 0; }
+  .ph-name { font-size: 14px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.25; }
+  .ph-sub {
+    display: flex; align-items: center; gap: 5px;
+    font-size: 10.5px; font-weight: 700; color: var(--gold-strong); margin-top: 1px;
+  }
+  .ph-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: #ff6b5e;
+    box-shadow: 0 0 0 3px rgba(255, 107, 94, 0.20);
+    animation: liveBlink 1.2s ease-in-out infinite;
+  }
+  .ph-bell {
+    position: relative; width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+    margin-right: 4px;
+    background: rgba(212, 175, 55, 0.16);
+    border: 1px solid rgba(245, 211, 108, 0.55);
+    color: var(--gold-strong);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .ph-bell > svg { width: 17px; height: 17px; animation: bellSwing 0.9s ease-in-out infinite; }
+  .bell-ring {
+    position: absolute; inset: -1px; border-radius: 50%;
+    border: 1.5px solid rgba(245, 211, 108, 0.75);
+    animation: ringOut 1.8s ease-out infinite;
+    pointer-events: none;
+  }
+  .bell-ring.r2 { animation-delay: 0.9s; }
+  .bell-wave {
+    position: absolute; top: 50%; width: 12px; height: 22px;
+    color: var(--gold-strong); pointer-events: none;
+    animation: wavePulse 0.9s ease-in-out infinite;
+  }
+  .bell-wave.wl { right: 100%; margin-right: 1px; }
+  .bell-wave.wr { left: 100%; margin-left: 1px; transform: scaleX(-1); }
+
+  /* 푸시 알림 배너 */
+  .push-list { display: flex; flex-direction: column; gap: 7px; }
+  .push {
+    display: flex; gap: 9px; align-items: flex-start;
+    background: rgba(255, 255, 255, 0.075);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 16px;
+    padding: 9px 10px;
+  }
+  .push.new {
+    background: linear-gradient(150deg, rgba(212, 175, 55, 0.22), rgba(255, 255, 255, 0.06));
+    border-color: rgba(245, 211, 108, 0.66);
+    box-shadow: 0 0 24px rgba(212, 175, 55, 0.28);
+  }
+  .push.new.enter { animation: pushIn 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .push-ic {
+    width: 26px; height: 26px; border-radius: 8px; flex-shrink: 0;
+    background: linear-gradient(135deg, #f5d36c, #b88918);
+    color: #0a0f18; font-weight: 900; font-size: 9.5px; letter-spacing: -0.04em;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .push-body { min-width: 0; flex: 1; }
+  .push-meta { display: flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 700; color: #a8b3c5; letter-spacing: 0.01em; line-height: 1.35; }
+  .push.new .push-meta { color: #f0dc9a; }
+  .push-new-tag {
+    font-size: 8.5px; font-weight: 900; color: #fff; letter-spacing: 0.05em;
+    background: #ff5a4e; border-radius: 5px; padding: 1px 4px; line-height: 1.3;
+    animation: newBlink 1.05s ease-in-out infinite;
+  }
+  .push-title { font-size: 14px; font-weight: 900; letter-spacing: -0.02em; line-height: 1.35; margin-top: 2px; }
+  .push-text { font-size: 12px; font-weight: 600; color: #cfd8e6; line-height: 1.45; margin-top: 1px; }
+  .push.new .push-text { color: #f1f4fa; }
+
+  /* 폰 안: 실제 알림 카드 미니 재현 */
+  .desk-list { display: flex; flex-direction: column; gap: 8px; }
+  .desk-card {
+    position: relative;
+    background: linear-gradient(165deg, rgba(22, 33, 56, 0.95), rgba(10, 16, 29, 0.98));
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 16px;
+    padding: 10px 10px 9px;
+  }
+  .desk-card.live {
+    border-color: rgba(245, 211, 108, 0.52);
+    box-shadow: 0 0 22px rgba(212, 175, 55, 0.16);
+  }
+  .dc-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+  .dc-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    font-size: 10px; font-weight: 900; color: #0a0f18; letter-spacing: -0.01em;
+    background: linear-gradient(135deg, #f5d36c, #c7961e);
+    border-radius: 999px; padding: 3px 8px; white-space: nowrap;
+  }
+  .dc-badge .bd-dot { width: 5px; height: 5px; border-radius: 50%; background: #0a0f18; animation: liveBlink 1.3s ease-in-out infinite; }
+  .dc-lock {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 9.5px; font-weight: 800; color: var(--gold-strong);
+    background: rgba(212, 175, 55, 0.13);
+    border: 1px solid rgba(245, 211, 108, 0.42);
+    border-radius: 999px; padding: 3px 7px; white-space: nowrap;
+  }
+  .dc-lock svg { width: 9px; height: 9px; flex-shrink: 0; }
+  .dc-title-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: 7px; }
+  .dc-title { font-size: 17px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.2; color: #ffffff; white-space: nowrap; }
+  .dc-title .dc-code { font-size: 9.5px; font-weight: 800; color: #7f8b9e; letter-spacing: 0; margin-left: 3px; }
+  .dc-time { text-align: right; line-height: 1.15; }
+  .dc-time small { display: block; font-size: 8.5px; font-weight: 800; color: #93a0b4; letter-spacing: 0.01em; }
+  .dc-time b { font-size: 13px; font-weight: 900; color: #f5d36c; letter-spacing: -0.02em; }
+  .dc-oneline { font-size: 10.5px; font-weight: 700; color: #cfd8e6; line-height: 1.45; margin-top: 4px; }
+  .dc-oneline b { color: #ffffff; font-weight: 800; }
+  .dc-zones { display: flex; flex-direction: column; gap: 5px; margin-top: 7px; }
+  .dc-zone {
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    border-radius: 10px; padding: 6px 8px;
+  }
+  .dc-zone.ok { background: rgba(74, 222, 159, 0.10); border: 1px solid rgba(74, 222, 159, 0.45); }
+  .dc-zone.warn { background: rgba(251, 146, 60, 0.10); border: 1px solid rgba(251, 146, 60, 0.48); }
+  .dz-k { font-size: 9px; font-weight: 800; color: #a8b3c5; display: block; line-height: 1.3; }
+  .dz-v { font-size: 11.5px; font-weight: 900; color: #f6f8fc; letter-spacing: -0.01em; display: block; line-height: 1.3; }
+  .dz-pill { font-size: 9px; font-weight: 900; border-radius: 999px; padding: 2px 7px; white-space: nowrap; }
+  .dz-pill.ok { color: #8ee6c4; background: rgba(74, 222, 159, 0.18); border: 1px solid rgba(74, 222, 159, 0.55); }
+  .dz-pill.warn { color: #ffc79a; background: rgba(251, 146, 60, 0.18); border: 1px solid rgba(251, 146, 60, 0.58); }
+  .dc-reasons { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 7px; }
+  .dc-reasons .rs-label { font-size: 9px; font-weight: 800; color: #93a0b4; margin-right: 2px; }
+  .dc-reasons .rs-chip {
+    font-size: 9px; font-weight: 800; color: #f1df9f;
+    background: rgba(212, 175, 55, 0.12); border: 1px solid rgba(212, 175, 55, 0.32);
+    border-radius: 6px; padding: 2px 5px; line-height: 1.3;
+  }
+  .desk-card.mini { padding: 9px 10px 8px; }
+  .mini-row { display: flex; align-items: center; gap: 8px; }
+  .mini-ic { width: 24px; height: 24px; border-radius: 7px; flex-shrink: 0; background: rgba(212, 175, 55, 0.16); border: 1px solid rgba(245, 211, 108, 0.45); color: var(--gold-strong); display: flex; align-items: center; justify-content: center; }
+  .mini-ic svg { width: 12px; height: 12px; }
+  .mini-txt { min-width: 0; flex: 1; }
+  .mini-t { font-size: 12px; font-weight: 900; letter-spacing: -0.01em; line-height: 1.3; }
+  .mini-s { font-size: 10px; font-weight: 600; color: #a8b3c5; line-height: 1.35; }
+  .mini-lock { font-size: 9px; font-weight: 800; color: var(--gold-strong); border: 1px solid rgba(245, 211, 108, 0.42); background: rgba(212, 175, 55, 0.13); border-radius: 999px; padding: 2px 6px; white-space: nowrap; }
+
+  .masked {
+    display: inline-block;
+    filter: blur(3.6px);
+    opacity: 0.66;
+    user-select: none; -webkit-user-select: none; pointer-events: none;
+  }
+  .masked.line { display: block; width: 100%; overflow: hidden; white-space: nowrap; text-overflow: clip; }
+  .masked.short { width: 68%; }
+
+  .ph-foot {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 2px 4px 4px;
+    font-size: 10px; font-weight: 700; color: #7f8b9e;
+  }
+  .ph-foot .more { color: var(--gold-strong); font-weight: 800; }
+
+  /* ===== 공통 섹션 헤드 ===== */
+  .sec-kicker { font-size: 12.5px; font-weight: 800; color: var(--gold-strong); letter-spacing: 0.01em; }
+  .sec-title { font-size: 22px; font-weight: 900; letter-spacing: -0.03em; line-height: 1.35; margin-top: 4px; }
+  .sec-sub { font-size: 14.5px; color: var(--muted); line-height: 1.55; margin-top: 6px; }
+
+  /* ===== 알림 카드 미리보기 + 체크리스트 (한 섹션 / 데스크톱 2열) ===== */
+  .live-sec { display: flex; flex-direction: column; gap: 22px; scroll-margin-top: 12px; }
+  .live-col { display: flex; flex-direction: column; gap: 12px; }
+  .live-col#checklist { scroll-margin-top: 12px; }
+  .col-head { display: flex; flex-direction: column; }
+
+  /* 푸시 미니 배너 */
+  .push-mini {
+    display: flex; align-items: center; gap: 10px;
+    background: linear-gradient(150deg, rgba(212, 175, 55, 0.20), rgba(255, 255, 255, 0.05));
+    border: 1px solid rgba(245, 211, 108, 0.60);
+    border-radius: 14px; padding: 8px 11px;
+    box-shadow: 0 0 22px rgba(212, 175, 55, 0.18);
+  }
+  .push-mini.enter { animation: pushIn 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .push-mini .push-ic { width: 26px; height: 26px; font-size: 9.5px; }
+  .push-mini .push-title { display: inline; font-size: 13px; }
+  .push-mini .push-text { display: inline; margin-left: 6px; }
+  .push-mini .pm-line { margin-top: 1px; }
+
+  /* 실제 발송 카드 (Pro-Desk 카드 구조 재현) */
+  .alert-card {
+    position: relative;
+    background: linear-gradient(170deg, rgba(19, 29, 50, 0.98), rgba(8, 13, 24, 0.99));
+    border: 1px solid rgba(245, 211, 108, 0.42);
+    border-radius: 20px;
+    padding: 11px 12px 10px;
+    box-shadow: 0 16px 38px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(245, 211, 108, 0.12);
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .ac-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .ac-badge {
+    flex-shrink: 0;
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11.5px; font-weight: 900; color: #0a0f18; letter-spacing: -0.01em;
+    background: linear-gradient(135deg, #f5d36c, #c7961e);
+    border-radius: 999px; padding: 4px 10px; white-space: nowrap;
+    box-shadow: 0 4px 12px rgba(212, 175, 55, 0.28);
+  }
+  .ac-badge .bd-dot { width: 6px; height: 6px; border-radius: 50%; background: #0a0f18; animation: liveBlink 1.3s ease-in-out infinite; }
+  .ac-time { font-size: 10.5px; font-weight: 700; color: #93a0b4; text-align: right; line-height: 1.35; min-width: 0; }
+
+  .ac-status {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: rgba(74, 222, 159, 0.12);
+    border: 1px solid rgba(74, 222, 159, 0.48);
+    border-radius: 11px; padding: 5px 10px;
+  }
+  .ac-status .st-l { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 900; color: #8ee6c4; letter-spacing: -0.01em; }
+  .ac-status .st-l .st-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px rgba(74, 222, 159, 0.18); }
+  .ac-status .st-r { font-size: 10px; font-weight: 800; color: #a8e9cf; white-space: nowrap; }
+
+  .ac-title-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
+  .ac-title { font-size: 25px; font-weight: 900; letter-spacing: -0.04em; line-height: 1.05; color: #ffffff; white-space: nowrap; }
+  .ac-title .ac-code { font-size: 12px; font-weight: 800; color: #7f8b9e; letter-spacing: 0; margin-left: 5px; filter: blur(2.6px); }
+  .ac-val { text-align: right; line-height: 1.12; }
+  .ac-val small { display: block; font-size: 10px; font-weight: 800; color: var(--gold-strong); letter-spacing: 0.01em; }
+  .ac-val b { font-size: 22px; font-weight: 900; color: #ffffff; letter-spacing: -0.03em; }
+  .ac-oneline { font-size: 12.5px; font-weight: 800; color: #dfe6f1; line-height: 1.4; letter-spacing: -0.01em; }
+  .ac-oneline .hl { color: var(--gold-strong); }
+
+  .ac-panel {
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 13px; padding: 7px 10px 8px;
+    display: flex; flex-direction: column; gap: 5px;
+  }
+  .ac-ph { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .ac-ph .ph-t { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 900; letter-spacing: -0.02em; color: #f6f8fc; }
+  .ac-num {
+    width: 19px; height: 19px; border-radius: 6px; flex-shrink: 0;
+    background: linear-gradient(135deg, #f5d36c, #c7961e); color: #0a0f18;
+    font-size: 11px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center;
+  }
+  .ac-ph .ph-s { font-size: 9.5px; font-weight: 700; color: #8c98ad; white-space: nowrap; }
+
+  .ac-line-1 { display: flex; gap: 6px; font-size: 11px; font-weight: 600; color: #cfd8e6; line-height: 1.45; }
+  .ac-line-1 .ldot { flex-shrink: 0; width: 5px; height: 5px; border-radius: 50%; background: var(--gold); margin-top: 5px; }
+  .ac-line-1 b { color: #ffffff; font-weight: 800; }
+
+  .ac-rows { display: flex; flex-direction: column; gap: 4px; }
+  .ac-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 9px; padding: 5px 9px;
+  }
+  .ar-l { min-width: 0; display: flex; align-items: baseline; gap: 6px; }
+  .ar-k { flex-shrink: 0; font-size: 10px; font-weight: 800; color: #f1df9f; line-height: 1.35; white-space: nowrap; }
+  .ar-s { font-size: 11px; font-weight: 700; color: #dfe6f1; letter-spacing: -0.01em; line-height: 1.35; }
+  .ar-v { text-align: right; flex-shrink: 0; font-size: 11px; font-weight: 800; color: var(--gold-strong); white-space: nowrap; line-height: 1.35; }
+
+  .ac-zones { display: flex; flex-direction: column; gap: 5px; }
+  .ac-zone { display: flex; align-items: center; justify-content: space-between; gap: 8px; border-radius: 11px; padding: 5px 10px; }
+  .ac-zone.ok { background: rgba(74, 222, 159, 0.09); border: 1px solid rgba(74, 222, 159, 0.48); }
+  .ac-zone.warn { background: rgba(251, 146, 60, 0.09); border: 1px solid rgba(251, 146, 60, 0.5); }
+  .az-k { display: block; font-size: 9.5px; font-weight: 800; color: #a8b3c5; line-height: 1.3; }
+  .az-v { display: inline; font-size: 13px; font-weight: 900; color: #ffffff; letter-spacing: -0.02em; line-height: 1.35; margin-right: 6px; }
+  .az-sub { display: inline; font-size: 9.5px; font-weight: 700; color: #8c98ad; line-height: 1.35; }
+  .az-pill { flex-shrink: 0; font-size: 10.5px; font-weight: 900; border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+  .az-pill.ok { color: #8ee6c4; background: rgba(74, 222, 159, 0.18); border: 1px solid rgba(74, 222, 159, 0.58); }
+  .az-pill.warn { color: #ffc79a; background: rgba(251, 146, 60, 0.18); border: 1px solid rgba(251, 146, 60, 0.6); }
+
+  /* 게이지 (기억할 구간) */
+  .ac-gauge { position: relative; padding-top: 22px; }
+  .g-track {
+    position: relative; height: 12px; border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    overflow: visible;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
+  }
+  .g-track .gz { position: absolute; top: 0; bottom: 0; }
+  .gz.warn-soft { background: rgba(251, 146, 60, 0.30); border-radius: 999px 0 0 999px; }
+  .gz.warn { background: linear-gradient(180deg, #fb923c, #ea580c); }
+  .gz.ok-soft { background: rgba(74, 222, 159, 0.30); }
+  .gz.ok { background: linear-gradient(180deg, #4ade9f, #10b981); border-radius: 0 999px 999px 0; }
+  .g-pin { position: absolute; top: 0; left: 46%; transform: translateX(-50%); z-index: 3; }
+  .g-pin-label {
+    display: inline-block; white-space: nowrap;
+    background: #f5d36c; color: #0a0f18; font-size: 10.5px; font-weight: 900;
+    border-radius: 8px; padding: 2px 8px; letter-spacing: -0.01em;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  }
+  .g-pin-label::after {
+    content: ''; position: absolute; left: 50%; bottom: -4px; transform: translateX(-50%);
+    border: 5px solid transparent; border-top-color: #f5d36c; border-bottom: 0;
+  }
+  .g-labels { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; }
+  .gl { display: flex; flex-direction: column; gap: 0; }
+  .gl.right { text-align: right; align-items: flex-end; }
+  .gl-t { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 800; color: #cfd8e6; line-height: 1.35; }
+  .gl-t .gd { width: 8px; height: 8px; border-radius: 3px; display: inline-block; }
+  .gd.warn { background: #fb923c; }
+  .gd.ok { background: #4ade9f; }
+  .gl-v { font-size: 13px; font-weight: 900; letter-spacing: -0.02em; color: #ffffff; line-height: 1.3; }
+  .gl-sub { font-size: 9.5px; font-weight: 700; color: #8c98ad; line-height: 1.3; }
+
+  .ac-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 9.5px; font-weight: 700; color: #7f8b9e; line-height: 1.4; }
+  .ac-foot .then { color: var(--gold-strong); white-space: nowrap; }
+  .ac-lockbar {
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    background: rgba(212, 175, 55, 0.10);
+    border: 1px dashed rgba(245, 211, 108, 0.45);
+    border-radius: 10px; padding: 5px 10px;
+    font-size: 10px; font-weight: 800; color: var(--gold-strong); letter-spacing: -0.01em;
+  }
+  .ac-lockbar svg { width: 11px; height: 11px; flex-shrink: 0; }
+
+  /* ===== 1분 자가 체크리스트 ===== */
+  .ck-card {
+    background: linear-gradient(170deg, rgba(19, 29, 50, 0.97), rgba(10, 16, 29, 0.99));
+    border: 1px solid var(--gold-border);
+    border-radius: 20px; padding: 14px 12px 13px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(245, 211, 108, 0.10);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .ck-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 2px; }
+  .ck-top-label { font-size: 12.5px; font-weight: 800; color: #cfd8e6; letter-spacing: -0.01em; }
+  .ck-count { display: flex; align-items: baseline; gap: 3px; font-variant-numeric: tabular-nums; }
+  .ck-count b { font-size: 21px; font-weight: 900; color: var(--gold-strong); letter-spacing: -0.02em; line-height: 1; }
+  .ck-count span { font-size: 12px; font-weight: 800; color: #7f8b9e; }
+  .ck-bars { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; padding: 0 2px; }
+  .ck-bar { height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); transition: background 0.18s ease, box-shadow 0.18s ease; }
+  .ck-bar.on { background: linear-gradient(90deg, #f5d36c, #c7961e); box-shadow: 0 0 10px rgba(245, 211, 108, 0.35); }
+
+  .ck-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .ck-item {
+    position: relative; display: flex; align-items: flex-start; gap: 11px;
+    width: 100%; text-align: left; font-family: inherit; cursor: pointer;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 15px; padding: 12px 12px;
+    color: #dfe6f1; font-size: 14.5px; font-weight: 700; line-height: 1.5; letter-spacing: -0.01em;
+    transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, transform 0.1s ease;
+  }
+  .ck-item:active { transform: scale(0.992); }
+  .ck-item:hover { border-color: rgba(245, 211, 108, 0.42); }
+  .ck-box {
+    width: 24px; height: 24px; border-radius: 8px; flex-shrink: 0; margin-top: 1px;
+    background: rgba(6, 11, 20, 0.78);
+    border: 2px solid rgba(212, 175, 55, 0.5);
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.14s ease, border-color 0.14s ease;
+  }
+  .ck-box svg { width: 13px; height: 13px; color: #14100a; opacity: 0; transform: scale(0.6); transition: opacity 0.14s ease, transform 0.14s ease; }
+  .ck-num {
+    flex-shrink: 0; min-width: 20px; font-size: 11.5px; font-weight: 900; color: #8c98ad;
+    letter-spacing: 0.02em; margin-top: 3px;
+  }
+  .ck-item .ck-txt { flex: 1; min-width: 0; }
+  .ck-item.on {
+    background: linear-gradient(120deg, rgba(212, 175, 55, 0.17), rgba(212, 175, 55, 0.06));
+    border-color: rgba(245, 211, 108, 0.68);
+    color: #ffffff;
+  }
+  .ck-item.on .ck-box { background: #f5d36c; border-color: #f5d36c; }
+  .ck-item.on .ck-box svg { opacity: 1; transform: scale(1); }
+  .ck-item.on .ck-num { color: var(--gold-strong); }
+
+  .ck-result {
+    border-radius: 16px; padding: 13px 13px 13px;
+    background: rgba(7, 12, 22, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    display: flex; flex-direction: column; gap: 10px;
+    transition: border-color 0.2s ease, background 0.2s ease;
+  }
+  .ck-result[data-level="1"] { border-color: rgba(245, 211, 108, 0.40); background: rgba(212, 175, 55, 0.08); }
+  .ck-result[data-level="2"] { border-color: rgba(245, 211, 108, 0.68); background: linear-gradient(120deg, rgba(212, 175, 55, 0.16), rgba(7, 12, 22, 0.6)); }
+  .ck-res-head { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .ck-res-badge {
+    font-size: 10.5px; font-weight: 900; color: var(--gold-strong);
+    background: rgba(212, 175, 55, 0.14); border: 1px solid rgba(212, 175, 55, 0.32);
+    border-radius: 999px; padding: 3px 8px; white-space: nowrap;
+  }
+  .ck-res-tag { font-size: 11px; font-weight: 800; color: #93a0b4; }
+  .ck-res-text { font-size: 15.5px; font-weight: 800; color: #f3f6fb; line-height: 1.5; letter-spacing: -0.015em; }
+  .ck-cta {
+    display: block; text-align: center; text-decoration: none;
+    border-radius: 13px; padding: 14px 12px;
+    font-size: 16.5px; font-weight: 900; letter-spacing: -0.02em;
+    color: #0a0f18; background: linear-gradient(135deg, #f5d36c, #c7961e);
+    box-shadow: 0 8px 20px rgba(212, 175, 55, 0.26);
+  }
+  .ck-res-note { font-size: 11.5px; color: #8c98ad; text-align: center; line-height: 1.45; }
+
+  /* ===== 비교: 확인 안 된 정보방 vs 인사이트 데스크 ===== */
+  .vs-sec { display: flex; flex-direction: column; gap: 12px; }
+  .vs-card {
+    background: linear-gradient(170deg, rgba(19, 29, 50, 0.97), rgba(10, 16, 29, 0.99));
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 20px; padding: 14px 12px 12px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+  }
+  .vs-cols { display: none; }
+  .vs-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+  .vs-row {
+    display: grid; grid-template-columns: 1fr; gap: 9px;
+    padding: 13px 12px;
+    background: linear-gradient(100deg, rgba(255, 255, 255, 0.03), rgba(212, 175, 55, 0.08));
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 15px;
+  }
+  .vs-left { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+  .vs-cat {
+    font-size: 11px; font-weight: 900; color: var(--gold-strong);
+    background: rgba(212, 175, 55, 0.13); border: 1px solid rgba(212, 175, 55, 0.30);
+    border-radius: 6px; padding: 2px 7px; white-space: nowrap;
+  }
+  .vs-right { display: flex; align-items: flex-start; gap: 8px; }
+  .vs-mark {
+    width: 20px; height: 20px; border-radius: 50%; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+  }
+  .vs-mark svg { width: 10px; height: 10px; }
+  .vs-mark.no { background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14); color: #8a95a7; }
+  .vs-mark.yes { background: linear-gradient(135deg, #f5d36c, #c7961e); color: #14100a; box-shadow: 0 4px 12px rgba(212, 175, 55, 0.30); }
+  .vs-arrow { display: none; color: var(--gold); font-weight: 900; text-align: center; }
+  .vs-who {
+    font-size: 10.5px; font-weight: 800; letter-spacing: 0.02em;
+    color: #93a0b4; background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 5px; padding: 1px 5px; white-space: nowrap;
+  }
+  .vs-who.gold { color: var(--gold-strong); background: rgba(212, 175, 55, 0.12); border-color: rgba(212, 175, 55, 0.30); }
+  .vs-left .vs-txt { font-size: 14.5px; font-weight: 700; color: #8f9aab; letter-spacing: -0.01em; }
+  .vs-rbody { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+  .vs-rbody .vs-txt { font-size: 16px; font-weight: 900; color: #f6f8fc; letter-spacing: -0.02em; line-height: 1.42; }
+
+  /* ===== 신청 폼 ===== */
+  .form-sec { display: flex; flex-direction: column; gap: 12px; scroll-margin-top: 12px; }
+  .form-intro { display: flex; flex-direction: column; gap: 0; }
+  .form-steps { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+  .form-steps li { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--soft); line-height: 1.5; }
+  .step-num {
+    width: 22px; height: 22px; border-radius: 7px; flex-shrink: 0;
+    background: rgba(212, 175, 55, 0.16); border: 1px solid rgba(212, 175, 55, 0.34);
+    color: var(--gold-strong); font-size: 12px; font-weight: 900;
+    display: flex; align-items: center; justify-content: center; margin-top: 1px;
+  }
+  .form-card {
+    background: linear-gradient(170deg, rgba(20, 31, 53, 0.97), rgba(10, 16, 29, 0.99));
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 20px; padding: 17px 15px 16px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+  }
+  .q-block { margin-bottom: 15px; }
+  .q-label {
+    display: flex; align-items: center; gap: 7px; flex-wrap: wrap;
+    font-size: 15px; font-weight: 800; letter-spacing: -0.01em; margin-bottom: 7px;
+  }
+  .q-tag {
+    font-size: 11px; font-weight: 800; color: var(--gold-strong);
+    background: rgba(212, 175, 55, 0.13);
+    border: 1px solid rgba(212, 175, 55, 0.28);
+    border-radius: 6px; padding: 2px 6px;
+  }
+  .q-tag.opt { color: #9aa5b6; background: rgba(255, 255, 255, 0.05); border-color: rgba(255, 255, 255, 0.12); }
+  .inp {
+    width: 100%; font-family: inherit; font-size: 17px; font-weight: 600;
+    color: var(--text); background: rgba(6, 11, 20, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px; padding: 15px 13px;
+    outline: none; transition: border-color 0.15s ease;
+  }
+  .inp::placeholder { color: #6d7889; font-weight: 500; }
+  .inp:focus { border-color: var(--gold-strong); }
+  .chip-grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
+  .chip {
+    font-family: inherit; font-size: 15px; font-weight: 700; letter-spacing: -0.01em;
+    color: #cfd7e3; background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 12px; padding: 14px 8px; text-align: center; cursor: pointer;
+    transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  }
+  .chip.on {
+    color: var(--gold-strong);
+    background: rgba(212, 175, 55, 0.16);
+    border-color: var(--gold-strong);
+  }
+  .agree {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 13px; padding: 13px 12px; margin-bottom: 14px;
+  }
+  .agree-row { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+  .agree-row input {
+    -webkit-appearance: none; appearance: none;
+    width: 23px; height: 23px; flex-shrink: 0; margin-top: 1px; cursor: pointer;
+    background: rgba(6, 11, 20, 0.78);
+    border: 2px solid rgba(212, 175, 55, 0.55);
+    border-radius: 6px; position: relative;
+  }
+  .agree-row input:checked { background: #f5d36c; border-color: #f5d36c; }
+  .agree-row input:checked::after {
+    content: ''; position: absolute; left: 6px; top: 2px;
+    width: 6px; height: 11px;
+    border: solid #14100a; border-width: 0 3px 3px 0;
+    transform: rotate(45deg);
+  }
+  .agree-text { font-size: 14.5px; font-weight: 800; line-height: 1.45; letter-spacing: -0.01em; }
+  .agree-text .must { color: var(--gold-strong); }
+  .agree-detail { font-size: 12.5px; color: #8f9aab; line-height: 1.6; margin-top: 8px; padding-left: 32px; }
+  .submit-btn {
+    display: block; width: 100%;
+    font-family: inherit; font-size: 19px; font-weight: 900; letter-spacing: -0.02em;
+    color: #0a0f18; background: linear-gradient(135deg, #f5d36c, #c7961e);
+    border: none; border-radius: 16px; padding: 19px 14px; cursor: pointer;
+    box-shadow: 0 10px 26px rgba(212, 175, 55, 0.30);
     transition: transform 0.12s ease;
   }
-  .cta:active { transform: scale(0.985); }
-  .cta-sub {
-    position: relative; z-index: 1;
-    text-align: center; font-size: 12.5px; color: #a8b2c2; margin-top: 10px; line-height: 1.55;
-  }
+  .submit-btn:active { transform: scale(0.985); }
+  .submit-btn:disabled { opacity: 0.86; cursor: default; transform: none; }
+  .form-msg { display: none; margin-top: 11px; border-radius: 11px; padding: 11px 12px; font-size: 13.5px; font-weight: 700; line-height: 1.5; }
+  .form-msg.show { display: block; }
+  .form-msg.err { background: rgba(244, 63, 94, 0.12); border: 1px solid rgba(244, 63, 94, 0.36); color: #ffb3c0; }
+  .form-msg.ok { background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.36); color: #8ee6c4; }
+  .form-note { text-align: center; font-size: 12px; color: var(--muted); margin-top: 11px; line-height: 1.5; }
 
-  /* ===== 법적·위험 고지 ===== */
+  /* ===== 접수 확인 화면 ===== */
+  .done-card {
+    display: none;
+    background: linear-gradient(170deg, rgba(20, 31, 53, 0.97), rgba(10, 16, 29, 0.99));
+    border: 1px solid rgba(74, 222, 159, 0.45);
+    border-radius: 20px; padding: 26px 18px 22px;
+    box-shadow: 0 14px 34px rgba(0, 0, 0, 0.42);
+    text-align: center;
+  }
+  .done-card.show { display: block; }
+  .done-ic {
+    width: 62px; height: 62px; margin: 0 auto 14px; border-radius: 50%;
+    background: linear-gradient(135deg, #6ee7b3, #10b981);
+    color: #052e1f; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 10px 26px rgba(16, 185, 129, 0.34);
+  }
+  .done-ic svg { width: 30px; height: 30px; }
+  .done-title { font-size: 22px; font-weight: 900; letter-spacing: -0.03em; color: #f6f8fc; }
+  .done-sub { font-size: 14.5px; color: var(--soft); line-height: 1.6; margin-top: 8px; }
+  .done-sub b { color: #ffffff; font-weight: 800; }
+  .done-box {
+    margin-top: 16px; text-align: left;
+    background: rgba(7, 12, 22, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 14px; padding: 12px 13px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .done-row { display: flex; gap: 10px; font-size: 13.5px; line-height: 1.5; }
+  .done-k { flex-shrink: 0; width: 74px; color: #8c98ad; font-weight: 700; }
+  .done-v { flex: 1; min-width: 0; color: #e7ecf4; font-weight: 700; }
+  .done-tags { display: flex; flex-wrap: wrap; gap: 5px; }
+  .done-tag {
+    font-size: 12px; font-weight: 800; color: var(--gold-strong);
+    background: rgba(212, 175, 55, 0.13); border: 1px solid rgba(212, 175, 55, 0.30);
+    border-radius: 7px; padding: 3px 8px;
+  }
+  .done-note { font-size: 12.5px; color: var(--muted); margin-top: 14px; line-height: 1.55; }
+
+  /* ===== 서비스 안내 · 사업자 정보 ===== */
   .notice {
-    background: rgba(15, 19, 28, 0.92);
+    background: rgba(15, 23, 40, 0.92);
     border: 1px solid rgba(255, 255, 255, 0.085);
     border-radius: 18px; padding: 16px 14px 14px;
   }
+  .notice-label { font-size: 12px; font-weight: 800; color: var(--gold-strong); letter-spacing: 0.02em; margin-bottom: 6px; }
   .notice-lead { font-size: 14.5px; font-weight: 800; color: #e9eef6; line-height: 1.58; letter-spacing: -0.01em; }
   .notice-list { list-style: none; margin-top: 10px; display: flex; flex-direction: column; gap: 5px; }
   .notice-list li { position: relative; padding-left: 11px; font-size: 13px; color: #97a2b3; line-height: 1.58; }
@@ -237,8 +831,132 @@
   .footer-brand strong { font-size: 13px; font-weight: 800; color: #b6c0cf; letter-spacing: -0.01em; }
   .footer-brand span { display: block; font-size: 11.5px; color: #6f7a8c; margin-top: 3px; }
 
+  /* ===== 애니메이션 (울리는 느낌) ===== */
+  @keyframes liveBlink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.35; }
+  }
+  @keyframes newBlink {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.55; transform: scale(0.94); }
+  }
+  @keyframes liveBadge {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 90, 78, 0.0); }
+    50% { box-shadow: 0 0 0 4px rgba(255, 90, 78, 0.18); }
+  }
+  @keyframes bellSwing {
+    0%, 100% { transform: rotate(-10deg); }
+    25% { transform: rotate(9deg); }
+    50% { transform: rotate(-7deg); }
+    75% { transform: rotate(11deg); }
+  }
+  @keyframes ringOut {
+    0% { transform: scale(0.86); opacity: 0.9; }
+    100% { transform: scale(1.85); opacity: 0; }
+  }
+  @keyframes ringFloat {
+    0% { transform: scale(0.82); opacity: 0.9; }
+    100% { transform: scale(1.22); opacity: 0; }
+  }
+  @keyframes wavePulse {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 1; }
+  }
+  @keyframes pushIn {
+    0% { transform: translateY(-14px); opacity: 0; }
+    100% { transform: translateY(0); opacity: 1; }
+  }
+  @keyframes haloPulse {
+    0%, 100% { opacity: 0.72; transform: translate(-50%, -50%) scale(0.96); }
+    50% { opacity: 1; transform: translate(-50%, -50%) scale(1.04); }
+  }
+  @keyframes vibLeft {
+    0%, 100% { opacity: 0.25; transform: translateX(1px); }
+    50% { opacity: 0.95; transform: translateX(-2px); }
+  }
+  @keyframes vibRight {
+    0%, 100% { opacity: 0.95; transform: scaleX(-1) translateX(-2px); }
+    50% { opacity: 0.25; transform: scaleX(-1) translateX(1px); }
+  }
+
   @media (min-width: 480px) {
-    .headline { font-size: 30px; }
+    .headline { font-size: 29px; }
+    .hero-actions { flex-direction: row; }
+    .hero-cta { flex: 1.2; }
+    .hero-cta-sub-btn { flex: 1; }
+  }
+
+  /* ===== 데스크톱 레이아웃 (PC 시안) ===== */
+  @media (min-width: 960px) {
+    .wrap { max-width: 1080px; padding: 24px 28px 56px; gap: 30px; }
+    .topbar { padding: 4px 4px 0; }
+    .brand-mark { width: 46px; height: 46px; font-size: 16px; border-radius: 13px; }
+    .brand-name { font-size: 17px; }
+    .brand-sub { font-size: 10px; }
+
+    .hero { display: grid; grid-template-columns: 1.03fr 0.97fr; gap: 24px; align-items: stretch; }
+    .hero-copy { padding: 34px 32px 30px; border-radius: 26px; display: flex; flex-direction: column; justify-content: center; }
+    .hero-kicker { font-size: 13.5px; padding: 6px 13px; }
+    .headline { font-size: 41px; line-height: 1.28; margin-top: 18px; }
+    .hero-desc { font-size: 17px; margin-top: 15px; line-height: 1.66; }
+    .hero-tag { font-size: 13px; padding: 6px 12px; }
+    .hero-actions { margin-top: 22px; gap: 10px; }
+    .hero-cta { font-size: 19px; padding: 18px 16px; }
+    .hero-cta-sub-btn { font-size: 17px; padding: 17px 14px; }
+    .hero-cta-note { text-align: left; padding-left: 4px; margin-top: 4px; }
+
+    .hero-stage { padding: 14px 16px 18px; border-radius: 26px; justify-content: flex-start; gap: 8px; }
+    .stage-cap { justify-content: flex-start; padding: 0 4px; }
+    .cap-txt { font-size: 15px; }
+
+    .sec-title { font-size: 25px; }
+    .sec-sub { font-size: 15px; }
+
+    /* 알림 카드 미리보기 + 체크리스트 2열 */
+    .live-sec { display: grid; grid-template-columns: 0.98fr 1.02fr; gap: 26px; align-items: start; }
+    .live-col { gap: 8px; }
+    .col-head .sec-title { font-size: 22px; }
+    .col-head .sec-sub { font-size: 14px; margin-top: 4px; }
+    .alert-card { padding: 10px 12px 9px; gap: 5px; }
+    .push-mini { padding: 7px 11px; }
+    .ac-title { font-size: 23px; }
+    .ac-gauge { padding-top: 21px; }
+
+    /* 비교 */
+    .vs-sec-head { max-width: 760px; }
+    .vs-card { padding: 20px 22px 20px; border-radius: 24px; }
+    .vs-cols { display: grid; grid-template-columns: 0.62fr 0.92fr 50px 1.32fr; align-items: center; padding: 0 18px 10px; }
+    .vs-col-label { font-size: 13px; font-weight: 800; letter-spacing: 0.02em; }
+    .vs-col-label.left { color: var(--muted); }
+    .vs-col-label.right { color: var(--gold-strong); }
+    .vs-list { gap: 10px; }
+    .vs-row {
+      grid-template-columns: 0.62fr 0.92fr 50px 1.32fr; align-items: center; gap: 0;
+      padding: 16px 18px; border-radius: 16px;
+    }
+    .vs-left { flex-wrap: nowrap; }
+    .vs-left .vs-txt { font-size: 16px; font-weight: 600; color: #8f9aab; }
+    .vs-cat { display: none; }
+    .vs-right { align-items: center; }
+    .vs-rbody { flex-direction: row; align-items: center; gap: 0; }
+    .vs-rbody .vs-txt { font-size: 17px; line-height: 1.4; }
+    .vs-arrow { display: block; font-size: 18px; }
+    .vs-who { display: none; }
+    .vs-mark { width: 22px; height: 22px; margin-right: 9px; }
+    .vs-mark svg { width: 11px; height: 11px; }
+
+    /* 폼 */
+    .form-sec { display: grid; grid-template-columns: 0.86fr 1.14fr; gap: 30px; align-items: start; }
+    .form-intro { padding-top: 4px; }
+    .form-card, .done-card { margin-top: 0; }
+    .form-card { padding: 22px 20px 20px; border-radius: 22px; }
+    .q-label { font-size: 15.5px; }
+    .chip-grid { grid-template-columns: 1fr; }
+    .chip { padding: 15px 12px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; }
   }
 </style>
 <!-- Google tag (gtag.js) -->
@@ -278,111 +996,482 @@ src="https://www.facebook.com/tr?id=4558888844377885&ev=PageView&noscript=1"
       <div class="brand-name">인사이트 데스크</div>
       <div class="brand-sub">INSIGHTDESK.KR</div>
     </div>
-    <span class="top-badge">장전 리포트</span>
+    <span class="top-badge">실시간 알림 데스크</span>
   </header>
 
-  <!-- ===== 히어로 ===== -->
-  <section class="hero" aria-labelledby="briefTitle">
-    <span class="hero-kicker">아침 장전 브리핑 · 예시</span>
-    <h1 class="headline" id="briefTitle">아침 1분,<br><span class="hl">오늘 시장에서 꼭 체크할</span><br>3가지 흐름</h1>
-    <p class="hero-desc">복잡한 해외 뉴스를 매번 따로 찾기 어려운 분들을 위한 핵심 정리 예시입니다.</p>
-    <div class="hero-tags">
-      <span class="hero-tag">약 1분 읽기</span>
-      <span class="hero-tag">핵심 3가지</span>
-      <span class="hero-tag">특정 종목 권유 없음</span>
-    </div>
-    <div class="hero-date">12월 30일 (수) 장전 · 예시 화면</div>
-  </section>
-
-  <!-- ===== 체크 포인트 3카드 ===== -->
-  <section class="sec" aria-labelledby="pointSecTitle">
-    <div>
-      <div class="sec-kicker">체크 포인트 3</div>
-      <h2 class="sec-title" id="pointSecTitle">매일 아침 이 순서로 봅니다</h2>
-      <p class="sec-sub">수익률이나 종목 권유가 아닌, 시장 흐름을 읽기 위한 중립적인 정보 정리입니다.</p>
+  <!-- ===== 히어로 + 울리는 실시간 알림 데스크 폰 목업 ===== -->
+  <section class="hero" aria-labelledby="heroTitle">
+    <div class="hero-copy">
+      <span class="hero-kicker"><span class="k-dot" aria-hidden="true"></span>정보 점검 · 실시간 알림 데스크</span>
+      <h1 class="headline" id="heroTitle">확인 안 된 정보방,<br><span class="hl">아직도 그대로 보시나요?</span></h1>
+      <p class="hero-desc">출처 없는 문자와 단톡방 대신, <span class="desc-hl">검증된 공개 데이터와 주요 일정만 시간 맞춰 정리해 드리는 전용 알림 데스크</span>입니다.</p>
+      <div class="hero-tags">
+        <span class="hero-tag">출처 기준 정리</span>
+        <span class="hero-tag">기록 보관</span>
+        <span class="hero-tag">시간 맞춤 알림</span>
+      </div>
+      <div class="hero-actions">
+        <a class="hero-cta" href="#checklist">1분 체크리스트 해보기 →</a>
+        <a class="hero-cta-sub-btn" href="#apply-form">알림 데스크 신청</a>
+      </div>
+      <div class="hero-cta-note">버튼 한 번이면 4문항 점검이 끝납니다.</div>
     </div>
 
-    <article class="point" aria-labelledby="p1Title">
-      <div class="point-top">
-        <div class="p-num" aria-hidden="true">01</div>
-        <div>
-          <div class="p-kicker">CHECK 01</div>
-          <h3 class="p-title" id="p1Title">간밤 미국 증시 &amp; 금리</h3>
-        </div>
-      </div>
-      <p class="p-lead">지수와 금리 방향이 국내 아침 흐름에 주는 영향</p>
-      <ul class="p-list">
-        <li>미국 주요 3대 지수의 마감 방향과 변동 폭을 한 줄로 정리</li>
-        <li>미 국채 금리 움직임이 국내 성장주와 환율에 주는 부담 체크</li>
-      </ul>
-    </article>
-
-    <article class="point" aria-labelledby="p2Title">
-      <div class="point-top">
-        <div class="p-num" aria-hidden="true">02</div>
-        <div>
-          <div class="p-kicker">CHECK 02</div>
-          <h3 class="p-title" id="p2Title">환율 &amp; 원자재 변동</h3>
-        </div>
-      </div>
-      <p class="p-lead">원·달러 환율·유가·금 흐름 핵심 요약</p>
-      <ul class="p-list">
-        <li>원·달러 환율이 어느 방향으로 움직였는지, 수입 물가·외국인 수급 관점에서 확인</li>
-        <li>유가·금 가격 변화가 관련 업종에 주는 부담과 도움을 짧게 정리</li>
-      </ul>
-    </article>
-
-    <article class="point" aria-labelledby="p3Title">
-      <div class="point-top">
-        <div class="p-num" aria-hidden="true">03</div>
-        <div>
-          <div class="p-kicker">CHECK 03</div>
-          <h3 class="p-title" id="p3Title">오늘 국내 주요 일정</h3>
-        </div>
-      </div>
-      <p class="p-lead">눈여겨볼 업종 이슈와 변동성 체크 구간</p>
-      <ul class="p-list">
-        <li>장 전후 발표되는 국내외 지표와 주요 일정을 시간 순으로 정리</li>
-        <li>실적 발표·정책 뉴스 등 변동성이 커질 수 있는 구간을 미리 표시</li>
-      </ul>
-    </article>
-
-    <p class="sec-sub">※ 위 내용은 페이지 구성을 보여 드리기 위한 예시이며, 실제 브리핑 내용은 그날 시장 상황에 따라 달라집니다.</p>
-  </section>
-
-  <!-- ===== 중간 전환 박스 (→ /apply-ad) ===== -->
-  <section class="bridge" aria-labelledby="bridgeTitle">
-    <span class="bridge-badge">실시간 알림 · 당일 주목 종목 카드</span>
-    <h2 class="bridge-title" id="bridgeTitle">매일 아침 이 요약,<br><span class="hl">폰 푸시·텔레그램</span>으로<br>바로 받아보실래요?</h2>
-    <p class="bridge-desc">위 3가지를 매일 아침 한 장으로 정리해 보내 드립니다.</p>
-    <div class="bridge-points">
-      <div class="bp">
-        <span class="bp-ic" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg>
+    <!-- 울리는 실시간 알림 데스크 폰 목업 -->
+    <div class="hero-stage" role="img" aria-label="인사이트 데스크 실시간 알림 데스크 폰 화면 예시. 오전 08:30 오늘 주요 경제 일정 3건 푸시 알림과 달러·금리 발표 30분 전 알림이 울리고 있고, 신청 후 전용 알림 화면에서 열리는 알림 카드가 표시되어 있습니다.">
+      <div class="stage-halo" aria-hidden="true"></div>
+      <div class="stage-cap" aria-hidden="true">
+        <span class="cap-bell">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
         </span>
-        <span class="bp-text"><b>실시간 푸시 알림</b><br>장전·장중 중요 흐름이 뜨면 폰 푸시·텔레그램으로 바로 울려 드립니다.</span>
+        <span class="cap-txt">실시간 알림 데스크</span>
+        <span class="cap-live"><span class="lv-dot"></span>LIVE</span>
+        <span class="cap-ex">예시 화면</span>
       </div>
-      <div class="bp">
-        <span class="bp-ic" aria-hidden="true">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 15l4-4 3 3 5-6"/></svg>
-        </span>
-        <span class="bp-text"><b>당일 주목 종목 카드</b><br>국내주식·나스닥·코인 당일 주목 종목과 핵심 가격대를 한 장으로 정리합니다.</span>
+
+      <div class="phone">
+        <span class="vib-ring r1" aria-hidden="true"></span>
+        <span class="vib-ring r2" aria-hidden="true"></span>
+        <svg class="vib vib-l" viewBox="0 0 18 46" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <path d="M13 5c-5 8-5 28 0 36"/>
+          <path d="M5 13c-3 5-3 15 0 20"/>
+        </svg>
+        <svg class="vib vib-r" viewBox="0 0 18 46" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
+          <path d="M13 5c-5 8-5 28 0 36"/>
+          <path d="M5 13c-3 5-3 15 0 20"/>
+        </svg>
+
+        <div class="phone-frame">
+          <div class="phone-screen">
+            <div class="ph-status" aria-hidden="true">
+              <span class="ph-time">08:30</span>
+              <span class="ph-island"></span>
+              <span class="ph-sysicons">
+                <svg viewBox="0 0 18 12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="6" width="3" height="6" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+                <svg viewBox="0 0 16 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M1.5 4.2a9.5 9.5 0 0 1 13 0"/><path d="M4 7a6 6 0 0 1 8 0"/><circle cx="8" cy="10.2" r="1.2" fill="currentColor" stroke="none"/></svg>
+                <svg viewBox="0 0 26 12" fill="none"><rect x="0.8" y="0.8" width="21" height="10.4" rx="3" stroke="currentColor" stroke-width="1.4"/><rect x="2.8" y="2.8" width="15" height="6.4" rx="1.6" fill="currentColor"/><rect x="23.2" y="4" width="2" height="4" rx="1" fill="currentColor"/></svg>
+              </span>
+            </div>
+
+            <div class="ph-view">
+              <div class="ph-head">
+                <div class="ph-logo" aria-hidden="true">ID</div>
+                <div class="ph-titlewrap">
+                  <div class="ph-name">인사이트 데스크</div>
+                  <div class="ph-sub"><span class="ph-dot" aria-hidden="true"></span>실시간 알림 데스크 · LIVE</div>
+                </div>
+                <div class="ph-bell" aria-hidden="true">
+                  <svg class="bell-wave wl" viewBox="0 0 12 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 4C5 8 5 14 10 18"/></svg>
+                  <svg class="bell-wave wr" viewBox="0 0 12 22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 4C5 8 5 14 10 18"/></svg>
+                  <span class="bell-ring r1"></span>
+                  <span class="bell-ring r2"></span>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                </div>
+              </div>
+
+              <!-- 실시간 푸시 알림 배너 2건 -->
+              <div class="push-list">
+                <article class="push new" id="pushNew">
+                  <div class="push-ic" aria-hidden="true">ID</div>
+                  <div class="push-body">
+                    <div class="push-meta"><span class="push-new-tag">NEW</span> 인사이트 데스크 · 방금 전 · 오전 08:30</div>
+                    <div class="push-title">오늘 주요 경제 일정 3건</div>
+                    <div class="push-text">달러·금리 발표 30분 전 알림</div>
+                  </div>
+                </article>
+                <article class="push">
+                  <div class="push-ic" aria-hidden="true">ID</div>
+                  <div class="push-body">
+                    <div class="push-meta">인사이트 데스크 · 10분 전</div>
+                    <div class="push-title">발표 시간대 사전 안내</div>
+                    <div class="push-text">오늘 확인할 일정과 시간 순서 정리</div>
+                  </div>
+                </article>
+              </div>
+
+              <!-- 폰 안: 실제 알림 카드 축소판 -->
+              <div class="desk-list">
+                <article class="desk-card live">
+                  <div class="dc-head">
+                    <span class="dc-badge"><span class="bd-dot" aria-hidden="true"></span>오전 09:05 포착</span>
+                    <span class="dc-lock">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+                      신청 후 열림
+                    </span>
+                  </div>
+                  <div class="dc-title-row">
+                    <div class="dc-title">핵심 이슈 A<span class="dc-code masked">000000</span></div>
+                    <div class="dc-time"><small>포착 시각</small><b>오전 09:05</b></div>
+                  </div>
+                  <div class="dc-oneline">한 줄 핵심 — <b>달러·금리 발표 30분 전</b>, 오늘 주요 일정 3건</div>
+                  <div class="dc-zones">
+                    <div class="dc-zone ok">
+                      <span><span class="dz-k">주요 확인 구간</span><span class="dz-v">오전 08:30 ~ 09:05</span></span>
+                      <span class="dz-pill ok">확인 ✓</span>
+                    </div>
+                    <div class="dc-zone warn">
+                      <span><span class="dz-k">주의·변동 구간</span><span class="dz-v masked">발표 직후 10분</span></span>
+                      <span class="dz-pill warn">주의</span>
+                    </div>
+                  </div>
+                  <div class="dc-reasons">
+                    <span class="rs-label">선정 근거 3가지</span>
+                    <span class="rs-chip">공개 일정</span>
+                    <span class="rs-chip">공개 데이터</span>
+                    <span class="rs-chip">출처 보관</span>
+                  </div>
+                </article>
+
+                <article class="desk-card mini">
+                  <div class="mini-row">
+                    <span class="mini-ic" aria-hidden="true">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4M16 2v4M3 9h18M5 5h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/></svg>
+                    </span>
+                    <span class="mini-txt">
+                      <span class="mini-t">오늘 주요 경제 일정 3건</span>
+                      <span class="mini-s masked">08:30 달러·금리 발표 · 10:00 지표 · 11:30 연설</span>
+                    </span>
+                    <span class="mini-lock">신청 후 열림</span>
+                  </div>
+                </article>
+              </div>
+
+              <div class="ph-foot" aria-hidden="true">
+                <span>오늘 도착한 알림 2건</span>
+                <span class="more">전용 화면에서 전체 보기 ›</span>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
-    <a class="cta" id="bridgeCta" href="/apply-ad?src=bridge">무료 알림·브리핑 신청하기 →</a>
-    <div class="cta-sub">인사이트 데스크 · 글로벌 시황 &amp; 종목 체크 분석 도구<br>이름·연락처만 남기시면 담당자가 안내해 드립니다.</div>
   </section>
 
-  <!-- ===== 법적·위험 고지 ===== -->
-  <section class="notice" aria-label="투자 유의사항 및 사업자 안내">
-    <p class="notice-lead">본 서비스는 투자 권유나 수익을 보장하지 않는 정보 제공 및 분석 참고 도구입니다. 모든 투자 판단과 책임은 본인에게 있습니다.</p>
+  <!-- ===== 실제 발송되는 알림 카드 미리보기 + 1분 자가 체크리스트 ===== -->
+  <section class="live-sec" aria-label="실제 발송되는 알림 카드 미리보기와 1분 자가 체크리스트">
+
+    <!-- 좌: 실제 발송되는 알림 카드 -->
+    <div class="live-col" id="card-preview">
+      <div class="col-head">
+        <div class="sec-kicker">실제 발송되는 알림 카드</div>
+        <h2 class="sec-title">이런 카드가 시간 맞춰 도착합니다</h2>
+        <p class="sec-sub">공개 일정과 데이터를 기준으로 정리한 전용 알림 카드가 내 폰으로 바로 울립니다.</p>
+      </div>
+
+      <div class="push-mini enter" id="pushMini">
+        <div class="push-ic" aria-hidden="true">ID</div>
+        <div class="push-body">
+          <div class="push-meta"><span class="push-new-tag">NEW</span> 인사이트 데스크 · 방금 전 · 오전 08:30</div>
+          <div class="pm-line"><span class="push-title">오늘 주요 경제 일정 3건</span><span class="push-text">달러·금리 발표 30분 전 알림</span></div>
+        </div>
+      </div>
+
+      <article class="alert-card" aria-label="발송 알림 카드 예시. 오전 09:05 포착, 핵심 이슈 A, 선정 근거 3가지, 기억할 구간과 주요 확인 구간·주의·변동 구간이 표시되며 세부 수치는 신청 후 열립니다.">
+        <div class="ac-top">
+          <span class="ac-badge"><span class="bd-dot" aria-hidden="true"></span>오전 09:05 포착</span>
+          <span class="ac-time">인사이트 데스크 · 알림 카드 · 2026.12.31 09:05 기준</span>
+        </div>
+
+        <div class="ac-status">
+          <span class="st-l"><span class="st-dot" aria-hidden="true"></span>사전 알림 발송 완료 · 30분 전</span>
+          <span class="st-r">확인 구간 진입 전</span>
+        </div>
+
+        <div class="ac-title-row">
+          <div class="ac-title">핵심 이슈 A<span class="ac-code">000000</span></div>
+          <div class="ac-val"><small>포착 시각</small><b>오전 09:05</b></div>
+        </div>
+        <p class="ac-oneline">한 줄 핵심 — <span class="hl">달러·금리 발표 30분 전</span>, 먼저 챙겨볼 오늘 주요 일정 3건</p>
+
+        <div class="ac-panel">
+          <div class="ac-ph">
+            <span class="ph-t"><span class="ac-num">1</span>핵심 이슈 한 줄</span>
+            <span class="ph-s">오늘의 배경</span>
+          </div>
+          <div class="ac-line-1"><span class="ldot" aria-hidden="true"></span><span><b>공개 일정이 몰리는 시간대</b>를 한 장으로 정리 · 지난주 흐름은 <b>시간 순 기록</b>으로 보관</span></div>
+        </div>
+
+        <div class="ac-panel">
+          <div class="ac-ph">
+            <span class="ph-t"><span class="ac-num">2</span>선정 근거 3가지</span>
+            <span class="ph-s">공개 일정 · 공개 데이터</span>
+          </div>
+          <div class="ac-rows">
+            <div class="ac-row">
+              <span class="ar-l"><span class="ar-k">근거 ①</span><span class="ar-s">공개 기관 발표 일정 · 30분 전 알림</span></span>
+              <span class="ar-v masked">08:30 / 10:00 / 11:30</span>
+            </div>
+            <div class="ac-row">
+              <span class="ar-l"><span class="ar-k">근거 ②</span><span class="ar-s">공개 데이터 변동 폭 · 시간대 감지</span></span>
+              <span class="ar-v masked">전일 대비 3구간 비교</span>
+            </div>
+            <div class="ac-row">
+              <span class="ar-l"><span class="ar-k">근거 ③</span><span class="ar-s">교차 확인 · 출처 링크 함께 보관</span></span>
+              <span class="ar-v masked">3개 출처 일치 · 원문 링크</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ac-panel">
+          <div class="ac-ph">
+            <span class="ph-t"><span class="ac-num">3</span>기억할 구간</span>
+            <span class="ph-s">왼쪽 주의 구간 · 오른쪽 확인 구간</span>
+          </div>
+          <div class="ac-gauge">
+            <div class="g-pin"><span class="g-pin-label">오전 09:05 포착</span></div>
+            <div class="g-track">
+              <span class="gz warn-soft" style="left:0;width:18%"></span>
+              <span class="gz warn" style="left:18%;width:11%"></span>
+              <span class="gz ok-soft" style="left:29%;width:16%"></span>
+              <span class="gz ok" style="left:45%;width:10%"></span>
+            </div>
+            <div class="g-labels">
+              <div class="gl">
+                <span class="gl-t"><span class="gd warn"></span>주의·변동 구간</span>
+                <span class="gl-v masked">08:00 ~ 08:30</span>
+              </div>
+              <div class="gl right">
+                <span class="gl-t">주요 확인 구간<span class="gd ok"></span></span>
+                <span class="gl-v masked">08:30 ~ 09:05</span>
+              </div>
+            </div>
+          </div>
+          <div class="ac-zones">
+            <div class="ac-zone ok">
+              <span><span class="az-k">오늘 먼저 확인할 구간 · 발표 30분 전 알림 도착</span><span class="az-v">오전 08:30 ~ 09:05</span><span class="az-sub">기준 시각 오전 09:05</span></span>
+              <span class="az-pill ok">확인 ✓</span>
+            </div>
+            <div class="ac-zone warn">
+              <span><span class="az-k">변동이 큰 주의 구간 · 숫자가 크게 움직이는 시간대</span><span class="az-v masked">발표 직후 10분</span><span class="az-sub">여유 있게 확인</span></span>
+              <span class="az-pill warn">주의</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="ac-lockbar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
+          흐린 수치·명칭은 신청 후 전용 알림 화면에서 열립니다
+        </div>
+
+        <div class="ac-foot">
+          <span>※ 공개 일정·데이터 기준 정리 · 개별 상품 권유 아님</span>
+          <span class="then">전체 보기 ›</span>
+        </div>
+      </article>
+    </div>
+
+    <!-- 우: 1분 자가 체크리스트 -->
+    <div class="live-col" id="checklist">
+      <div class="col-head">
+        <div class="sec-kicker">1분 자가 체크리스트</div>
+        <h2 class="sec-title">지금 내 정보 습관, 1분이면 점검 끝납니다</h2>
+        <p class="sec-sub">해당되는 항목을 눌러 보세요. 체크한 개수에 따라 지금 필요한 안내가 바로 바뀝니다.</p>
+      </div>
+
+      <div class="ck-card">
+        <div class="ck-top">
+          <span class="ck-top-label">해당된다면 눌러 주세요</span>
+          <span class="ck-count" aria-live="polite"><b id="ckCountNum">0</b><span>/ 4</span></span>
+        </div>
+        <div class="ck-bars" aria-hidden="true">
+          <span class="ck-bar"></span>
+          <span class="ck-bar"></span>
+          <span class="ck-bar"></span>
+          <span class="ck-bar"></span>
+        </div>
+
+        <ul class="ck-list" id="ckList">
+          <li>
+            <button type="button" class="ck-item" aria-pressed="false">
+              <span class="ck-box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>
+              <span class="ck-num" aria-hidden="true">01</span>
+              <span class="ck-txt">출처나 기준이 불분명한 문자·안내방을 받아 본 적이 있다</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="ck-item" aria-pressed="false">
+              <span class="ck-box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>
+              <span class="ck-num" aria-hidden="true">02</span>
+              <span class="ck-txt">정보가 언제, 어떤 근거로 정리됐는지 기록이 남지 않는다</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="ck-item" aria-pressed="false">
+              <span class="ck-box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>
+              <span class="ck-num" aria-hidden="true">03</span>
+              <span class="ck-txt">환율·금리·주요 발표 일정을 늘 지나고 나서야 확인한다</span>
+            </button>
+          </li>
+          <li>
+            <button type="button" class="ck-item" aria-pressed="false">
+              <span class="ck-box" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>
+              <span class="ck-num" aria-hidden="true">04</span>
+              <span class="ck-txt">쏟아지는 광고성 메시지가 피곤해서 핵심만 받아 보고 싶다</span>
+            </button>
+          </li>
+        </ul>
+
+        <div class="ck-result" id="ckResult" data-level="0" aria-live="polite">
+          <div class="ck-res-head">
+            <span class="ck-res-badge" id="ckResBadge">점검 결과 · 0개</span>
+            <span class="ck-res-tag" id="ckResTag">아직 체크한 항목이 없어요</span>
+          </div>
+          <p class="ck-res-text" id="ckResText">기본 점검을 완료했어요. 더 깔끔한 일정·데이터 알림을 받아 보세요.</p>
+          <a class="ck-cta" href="#apply-form">전용 알림 데스크 신청하기 →</a>
+          <div class="ck-res-note">이름과 휴대폰 번호만 남기시면 됩니다.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== 핵심 비교: 확인 안 된 정보방 vs 인사이트 데스크 ===== -->
+  <section class="vs-sec" aria-labelledby="vsTitle">
+    <div class="vs-sec-head">
+      <div class="sec-kicker">확인 안 된 정보방 vs 인사이트 데스크</div>
+      <h2 class="sec-title" id="vsTitle">같은 정보라도, 기준이 있으면 다릅니다</h2>
+      <p class="sec-sub">어디서 왔는지, 언제 닿는지, 얼마나 깔끔한지 — 세 가지로 비교해 보세요.</p>
+    </div>
+    <div class="vs-card">
+      <div class="vs-cols" aria-hidden="true">
+        <div class="vs-col-label left">구분</div>
+        <div class="vs-col-label left">확인 안 된 정보방</div>
+        <div></div>
+        <div class="vs-col-label right">인사이트 데스크</div>
+      </div>
+      <ol class="vs-list">
+        <li class="vs-row">
+          <div class="vs-left">
+            <span class="vs-cat">출처·근거</span>
+            <span class="vs-who">확인 안 된 정보방</span>
+            <span class="vs-mark no" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></span>
+            <span class="vs-txt">출처 불명·단발성 메시지</span>
+          </div>
+          <div class="vs-arrow" aria-hidden="true">→</div>
+          <div class="vs-right">
+            <span class="vs-mark yes" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>
+            <span class="vs-rbody">
+              <span class="vs-who gold">인사이트 데스크</span>
+              <span class="vs-txt">공개 일정·데이터 기준 + 기록 보관</span>
+            </span>
+          </div>
+        </li>
+        <li class="vs-row">
+          <div class="vs-left">
+            <span class="vs-cat">속도·타이밍</span>
+            <span class="vs-who">확인 안 된 정보방</span>
+            <span class="vs-mark no" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></span>
+            <span class="vs-txt">이미 퍼진 뒤 뒷북 전달</span>
+          </div>
+          <div class="vs-arrow" aria-hidden="true">→</div>
+          <div class="vs-right">
+            <span class="vs-mark yes" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>
+            <span class="vs-rbody">
+              <span class="vs-who gold">인사이트 데스크</span>
+              <span class="vs-txt">주요 발표·변동 시간대 사전 알림</span>
+            </span>
+          </div>
+        </li>
+        <li class="vs-row">
+          <div class="vs-left">
+            <span class="vs-cat">관리 방식</span>
+            <span class="vs-who">확인 안 된 정보방</span>
+            <span class="vs-mark no" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></span>
+            <span class="vs-txt">스팸·혼란스러운 연락</span>
+          </div>
+          <div class="vs-arrow" aria-hidden="true">→</div>
+          <div class="vs-right">
+            <span class="vs-mark yes" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg></span>
+            <span class="vs-rbody">
+              <span class="vs-who gold">인사이트 데스크</span>
+              <span class="vs-txt">필요한 시간에만 울리는 전용 데스크</span>
+            </span>
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ===== 알림 데스크 신청 폼 (자체 폼 → POST /api/ad-lead) ===== -->
+  <section class="form-sec" id="apply-form" aria-labelledby="formTitle">
+    <div class="form-intro">
+      <div class="sec-kicker">알림 데스크 신청</div>
+      <h2 class="sec-title" id="formTitle">전용 알림 데스크로<br>깔끔하게 받아 보기</h2>
+      <p class="sec-sub">이름과 휴대폰 번호만 남겨 주시면, 확인 후 순차적으로 안내해 드립니다.</p>
+      <ul class="form-steps">
+        <li><span class="step-num" aria-hidden="true">1</span><span>이름과 휴대폰 번호를 입력합니다.</span></li>
+        <li><span class="step-num" aria-hidden="true">2</span><span>받고 싶은 알림 항목을 고릅니다. (여러 개 선택 가능)</span></li>
+        <li><span class="step-num" aria-hidden="true">3</span><span>접수 확인 후, 전용 알림 데스크 이용 방법을 안내해 드립니다.</span></li>
+      </ul>
+    </div>
+
+    <form class="form-card" id="applyForm" novalidate>
+      <input type="hidden" id="srcInput" name="src" value="">
+
+      <div class="q-block">
+        <label class="q-label" for="custName">이름 <span class="q-tag">필수</span></label>
+        <input class="inp" type="text" id="custName" name="name" placeholder="성함을 입력해 주세요" autocomplete="name">
+      </div>
+
+      <div class="q-block">
+        <label class="q-label" for="custPhone">휴대폰 번호 <span class="q-tag">필수</span></label>
+        <input class="inp" type="tel" id="custPhone" name="phone" inputmode="tel" placeholder="010-0000-0000" autocomplete="tel">
+      </div>
+
+      <div class="q-block">
+        <div class="q-label" id="interestLabel">관심 항목 <span class="q-tag opt">선택 · 여러 개 가능</span></div>
+        <div class="chip-grid" role="group" aria-labelledby="interestLabel">
+          <button type="button" class="chip" aria-pressed="false">체크리스트 + 알림 데스크</button>
+          <button type="button" class="chip" aria-pressed="false">주요 일정·환율·지표 알림</button>
+          <button type="button" class="chip" aria-pressed="false">글로벌 이슈 1분 요약</button>
+        </div>
+      </div>
+
+      <div class="agree">
+        <label class="agree-row" for="agreePrivacy">
+          <input type="checkbox" id="agreePrivacy">
+          <span class="agree-text">개인정보 수집·이용 및 알림 데스크 안내 연락에 동의합니다. <span class="must">(필수)</span></span>
+        </label>
+        <div class="agree-detail">
+          수집 항목 : 이름, 휴대폰 번호, 관심 항목<br>
+          수집 목적 : 알림 데스크 신청 확인 및 안내 연락<br>
+          보유 기간 : 동의일로부터 90일 또는 안내 종료 시까지<br>
+          동의를 거부하실 수 있으며, 거부 시 신청이 제한됩니다.
+        </div>
+      </div>
+
+      <button class="submit-btn" type="submit">알림 데스크 신청하기</button>
+      <div class="form-msg" id="formMsg" role="status" aria-live="polite"></div>
+      <p class="form-note">입력하신 정보는 알림 데스크 신청 확인 및 안내 목적으로만 사용됩니다.</p>
+    </form>
+
+    <!-- 접수 확인 화면 -->
+    <div class="done-card" id="doneCard" role="status" aria-live="polite" hidden>
+      <div class="done-ic" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7"/></svg>
+      </div>
+      <div class="done-title">접수 확인</div>
+      <p class="done-sub"><b id="doneName">고객님</b>, 알림 데스크 신청이 접수되었습니다.<br>확인 후 순차적으로 안내해 드리겠습니다.</p>
+      <div class="done-box">
+        <div class="done-row"><span class="done-k">신청자</span><span class="done-v" id="doneNameRow">-</span></div>
+        <div class="done-row"><span class="done-k">연락처</span><span class="done-v" id="donePhoneRow">-</span></div>
+        <div class="done-row"><span class="done-k">관심 항목</span><span class="done-v"><span class="done-tags" id="doneTags"></span></span></div>
+      </div>
+      <p class="done-note">이 화면을 닫으셔도 접수 내용은 그대로 저장됩니다.<br>추가로 궁금한 점은 info@insightdesk.kr 로 문의해 주세요.</p>
+    </div>
+  </section>
+
+  <!-- ===== 서비스 안내 · 사업자 정보 ===== -->
+  <section class="notice" aria-label="서비스 안내 및 사업자 정보">
+    <div class="notice-label">서비스 안내</div>
+    <p class="notice-lead">본 서비스는 공개 경제 일정과 데이터 정리 도구 안내이며, 개별 상품 권유나 법률·민원 대행을 하지 않습니다.</p>
     <ul class="notice-list">
-      <li>제공되는 시장 정보와 분석 카드는 참고 자료이며, 특정 종목의 매수·매도를 권유하지 않습니다.</li>
-      <li>시장 상황과 데이터 제공 사정에 따라 안내 내용이 달라질 수 있습니다.</li>
-      <li>지난 흐름이 앞으로의 결과를 보장하지 않습니다.</li>
+      <li>공개된 보도와 기관 발표 자료를 바탕으로 정리하며, 사정에 따라 내용이 달라질 수 있습니다.</li>
+      <li>특정 업체나 상품을 소개하거나 이용을 유도하지 않습니다.</li>
+      <li>예시 화면의 일부 항목은 신청 후 전용 화면에서 확인하실 수 있습니다.</li>
+      <li>원하실 때 언제든 알림 수신을 중단하실 수 있습니다.</li>
     </ul>
     <div class="biz">
-      <div class="biz-row"><span class="biz-k">상호</span><span class="biz-v">주식회사 에이치케이컴퍼니 (HK Company co.,Ltd)</span></div>
+      <div class="biz-row"><span class="biz-k">상호</span><span class="biz-v">(주)에이치케이컴퍼니 (HK Company co.,Ltd)</span></div>
       <div class="biz-row"><span class="biz-k">사업자등록번호</span><span class="biz-v">124-87-60251</span></div>
       <div class="biz-row"><span class="biz-k">대표자</span><span class="biz-v">고권일</span></div>
       <div class="biz-row"><span class="biz-k">문의</span><span class="biz-v">info@insightdesk.kr</span></div>
@@ -398,13 +1487,185 @@ src="https://www.facebook.com/tr?id=4558888844377885&ev=PageView&noscript=1"
 
 <script>
 (function () {
-  // 신청 페이지로 넘길 유입처(?src=) — 이미 있으면 그대로 유지, 없으면 bridge
-  var cta = document.getElementById('bridgeCta');
-  try {
-    var raw = new URLSearchParams(window.location.search).get('src') || '';
-    var clean = raw.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 24);
-    cta.href = '/apply-ad?src=' + encodeURIComponent(clean || 'bridge');
-  } catch (err) { /* 기본 href 유지 */ }
+  /* ---------- 알림이 다시 울리는 느낌 (슬라이드인 재생) ---------- */
+  var pushNew = document.getElementById('pushNew');
+  var pushMini = document.getElementById('pushMini');
+  function replayPush() {
+    [pushNew, pushMini].forEach(function (el) {
+      if (!el) return;
+      el.classList.remove('enter');
+      void el.offsetWidth;
+      el.classList.add('enter');
+    });
+  }
+  replayPush();
+  setInterval(replayPush, 4200);
+
+  /* ---------- 1분 자가 체크리스트 ---------- */
+  var ckItems = Array.prototype.slice.call(document.querySelectorAll('.ck-item'));
+  var ckBars = Array.prototype.slice.call(document.querySelectorAll('.ck-bar'));
+  var ckCountNum = document.getElementById('ckCountNum');
+  var ckResult = document.getElementById('ckResult');
+  var ckResBadge = document.getElementById('ckResBadge');
+  var ckResTag = document.getElementById('ckResTag');
+  var ckResText = document.getElementById('ckResText');
+
+  var CK_COPY = {
+    0: {
+      level: '0',
+      tag: '아직 체크한 항목이 없어요',
+      text: '기본 점검을 완료했어요. 더 깔끔한 일정·데이터 알림을 받아 보세요.'
+    },
+    1: {
+      level: '1',
+      tag: '가볍게 점검할 항목이 있어요',
+      text: '체크하신 {N}가지, 기준이 분명한 알림 도구로 정리할 수 있습니다.'
+    },
+    2: {
+      level: '2',
+      tag: '바꿀 타이밍이에요',
+      text: '체크하신 {N}가지! 확인 안 된 정보방 대신 기록이 남는 전용 데스크로 바꿀 타이밍이에요.'
+    }
+  };
+
+  function levelOf(n) {
+    if (n === 0) return 0;
+    if (n <= 2) return 1;
+    return 2;
+  }
+
+  function updateChecklist() {
+    var n = ckItems.filter(function (el) { return el.classList.contains('on'); }).length;
+    ckCountNum.textContent = String(n);
+    ckBars.forEach(function (bar, i) { bar.classList.toggle('on', i < n); });
+    var lv = levelOf(n);
+    var copy = CK_COPY[lv];
+    ckResult.setAttribute('data-level', copy.level);
+    ckResBadge.textContent = '점검 결과 · ' + n + '개';
+    ckResTag.textContent = copy.tag;
+    ckResText.textContent = copy.text.replace('{N}', String(n));
+  }
+
+  ckItems.forEach(function (item) {
+    item.addEventListener('click', function () {
+      var on = item.classList.toggle('on');
+      item.setAttribute('aria-pressed', on ? 'true' : 'false');
+      updateChecklist();
+    });
+  });
+  updateChecklist();
+
+  /* ---------- 신청 폼 ---------- */
+  var form = document.getElementById('applyForm');
+  var msg = document.getElementById('formMsg');
+  var submitBtn = form.querySelector('.submit-btn');
+  var submitting = false;
+  var chips = Array.prototype.slice.call(document.querySelectorAll('.chip'));
+  var doneCard = document.getElementById('doneCard');
+
+  chips.forEach(function (chip) {
+    chip.addEventListener('click', function () {
+      var on = chip.classList.toggle('on');
+      chip.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  });
+
+  function show(text, kind) {
+    msg.textContent = text;
+    msg.className = 'form-msg show ' + kind;
+  }
+
+  function maskName(name) {
+    var chars = Array.from(name);
+    if (chars.length <= 1) return chars.join('') + '님';
+    if (chars.length === 2) return chars[0] + '○님';
+    return chars[0] + '○○' + chars[chars.length - 1] + '님';
+  }
+
+  function maskPhone(phone) {
+    var d = phone.replace(/\D/g, '');
+    if (d.length < 7) return phone;
+    return d.slice(0, 3) + '-' + d.slice(3, d.length - 4).replace(/\d/g, '*') + '-' + d.slice(-4);
+  }
+
+  function showDone(name, phone, picked) {
+    document.getElementById('doneName').textContent = maskName(name);
+    document.getElementById('doneNameRow').textContent = maskName(name);
+    document.getElementById('donePhoneRow').textContent = maskPhone(phone);
+    var tags = document.getElementById('doneTags');
+    tags.innerHTML = '';
+    var list = picked.length ? picked : ['알림 데스크 전체 안내'];
+    list.forEach(function (label) {
+      var span = document.createElement('span');
+      span.className = 'done-tag';
+      span.textContent = label;
+      tags.appendChild(span);
+    });
+    form.style.display = 'none';
+    doneCard.hidden = false;
+    doneCard.classList.add('show');
+    try { doneCard.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (err) { /* noop */ }
+  }
+
+  // 유입처(?src=) 자동 수집 — 없으면 기본값 gdn2
+  var DEFAULT_SRC = 'gdn2';
+  var srcInput = document.getElementById('srcInput');
+  function readSrc() {
+    try {
+      var raw = new URLSearchParams(window.location.search).get('src') || '';
+      var clean = raw.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 24);
+      if (clean) srcInput.value = clean;
+    } catch (err) { /* 구형 브라우저는 기본값으로 진행 */ }
+    if (!srcInput.value) srcInput.value = DEFAULT_SRC;
+    return srcInput.value;
+  }
+  readSrc();
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (submitting) return;
+    var src = readSrc();
+    var name = document.getElementById('custName').value.trim();
+    var phone = document.getElementById('custPhone').value.trim();
+    var agreed = document.getElementById('agreePrivacy').checked;
+
+    if (!name) return show('이름을 입력해 주세요.', 'err');
+    if (phone.replace(/\D/g, '').length < 9) return show('휴대폰 번호를 정확히 입력해 주세요.', 'err');
+    if (!agreed) return show('개인정보 수집·이용 및 알림 데스크 안내 연락에 동의해 주세요.', 'err');
+
+    var picked = chips.filter(function (c) { return c.classList.contains('on'); })
+                      .map(function (c) { return c.textContent.trim(); });
+
+    submitting = true;
+    submitBtn.disabled = true;
+    submitBtn.textContent = '신청 중...';
+    msg.className = 'form-msg';
+
+    fetch('/api/ad-lead', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: name, phone: phone, interests: picked, src: src, consent: true })
+    }).then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (data) {
+        return { ok: res.ok && !!(data && data.ok), error: (data && data.error) || '' };
+      });
+    }).then(function (result) {
+      if (result.ok) {
+        if (typeof fbq === 'function') fbq('track', 'Lead');
+        showDone(name, phone, picked);
+        return;
+      }
+      show(result.error || '접수에 실패했습니다. 잠시 후 다시 시도해 주세요.', 'err');
+      submitBtn.disabled = false;
+      submitBtn.textContent = '알림 데스크 신청하기';
+      submitting = false;
+    }).catch(function () {
+      show('네트워크 오류로 접수하지 못했습니다. 잠시 후 다시 시도해 주세요.', 'err');
+      submitBtn.disabled = false;
+      submitBtn.textContent = '알림 데스크 신청하기';
+      submitting = false;
+    });
+  });
 })();
 </script>
 </body>
