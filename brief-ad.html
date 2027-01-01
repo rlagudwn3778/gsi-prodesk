@@ -1295,6 +1295,7 @@ src="https://www.facebook.com/tr?id=4558888844377885&ev=PageView&noscript=1"
         return;
       }
       try { if (typeof fbq === 'function') fbq('track', 'Lead'); } catch (err) { /* noop */ }
+      try { if (typeof gtag === 'function') gtag('event', 'conversion', { send_to: 'AW-18665536423/i65vCLDSg9odEKf3tcRF' }); } catch (err) { /* noop */ }
       var hadQuota = quota.loaded;
       if (hadQuota) {
         quota.count = quota.count + 1;

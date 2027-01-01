@@ -1339,6 +1339,7 @@ src="https://www.facebook.com/tr?id=4558888844377885&ev=PageView&noscript=1"
     }).then(function (result) {
       if (result.ok) {
         if (typeof fbq === 'function') fbq('track', 'Lead');
+        try { if (typeof gtag === 'function') gtag('event', 'conversion', { send_to: 'AW-18665536423/i65vCLDSg9odEKf3tcRF' }); } catch (err) { /* noop */ }
         show('신청이 접수되었습니다! 담당자가 확인 후 순차적으로 안내드리겠습니다.', 'ok');
         submitBtn.textContent = '접수 완료';
         submitBtn.disabled = true;
