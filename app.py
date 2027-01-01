@@ -1454,10 +1454,12 @@ def _meta_leadgen_process(payload, via="meta_webhook"):
                 pass
 
         # 캡틴 산타봇 DM 1줄 알림 (실패해도 저장은 성공 처리)
+        # 캡틴 본인 번호(테스트 제출)이면 앞에 [테스트] 를 붙여 실DB와 혼동되지 않게 한다.
         tg_ok = False
         try:
+            tg_tag = "[테스트] " if normalize_phone_digits(phone_fmt) == "01088115875" else ""
             tg_ok, _tg_reason = _master_telegram_send(
-                "[광고 DB 신규] " + name + " / " + phone_fmt + " / " + (interests_str or "미선택") + " / " + _ad_lead_src_label(src)
+                tg_tag + "[광고 DB 신규] " + name + " / " + phone_fmt + " / " + (interests_str or "미선택") + " / " + _ad_lead_src_label(src)
             )
         except Exception:
             tg_ok = False
