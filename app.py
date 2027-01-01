@@ -1337,7 +1337,7 @@ def _meta_graph_fetch_lead(leadgen_id):
             f"https://graph.facebook.com/{ver}/{leadgen_id}",
             params={
                 "access_token": token,
-                "fields": "id,created_time,form_id,ad_id,adgroup_id,campaign_id,is_organic,platform,field_data",
+                "fields": "id,created_time,form_id,ad_id,adset_id,campaign_id,is_organic,platform,field_data",
             },
             timeout=8,
         )
