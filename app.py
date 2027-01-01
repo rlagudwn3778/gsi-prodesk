@@ -481,6 +481,22 @@ def get_db():
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_ad_leads_created_at ON ad_leads (created_at)"
     )
+    # 2027-01-01 메타 인스턴트 양식 실시간 웹훅(leadgen) — leadgen_id 기준 idempotent 저장용 컬럼.
+    # 기존 행은 빈 문자열 기본값으로 무손실 마이그레이션.
+    ad_lead_cols = {r[1] for r in conn.execute("PRAGMA table_info(ad_leads)").fetchall()}
+    for _col, _ddl in (
+        ("leadgen_id", "TEXT NOT NULL DEFAULT ''"),
+        ("form_id", "TEXT NOT NULL DEFAULT ''"),
+        ("platform", "TEXT NOT NULL DEFAULT ''"),
+        ("ad_id", "TEXT NOT NULL DEFAULT ''"),
+        ("campaign_id", "TEXT NOT NULL DEFAULT ''"),
+        ("received_via", "TEXT NOT NULL DEFAULT ''"),
+    ):
+        if _col not in ad_lead_cols:
+            conn.execute(f"ALTER TABLE ad_leads ADD COLUMN {_col} {_ddl}")
+    conn.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS idx_ad_leads_leadgen_id ON ad_leads (leadgen_id) WHERE leadgen_id <> ''"
+    )
     conn.commit()
     return conn
 
@@ -1157,6 +1173,12 @@ def master_ad_leads():
                 "userAgent": r["user_agent"],
                 "ip": r["ip"],
                 "createdAt": r["created_at"],
+                "leadgenId": r["leadgen_id"] if "leadgen_id" in r.keys() else "",
+                "formId": r["form_id"] if "form_id" in r.keys() else "",
+                "platform": r["platform"] if "platform" in r.keys() else "",
+                "adId": r["ad_id"] if "ad_id" in r.keys() else "",
+                "campaignId": r["campaign_id"] if "campaign_id" in r.keys() else "",
+                "receivedVia": r["received_via"] if "received_via" in r.keys() else "",
             }
             for r in rows
         ],
@@ -1191,6 +1213,310 @@ def master_ad_leads_delete():
     finally:
         conn.close()
     return jsonify(ok=True, deletedCount=deleted, remaining=remaining)
+
+
+# ===== 메타(인스타·페북) 인스턴트 양식 실시간 웹훅 (2027-01-01) =====
+# - GET  /api/meta/leadgen-webhook : Meta Webhook 검증 (hub.verify_token == env META_VERIFY_TOKEN)
+# - POST /api/meta/leadgen-webhook :
+#     (a) Meta 직접 구독: X-Hub-Signature-256 == HMAC-SHA256(env META_APP_SECRET, raw body)
+#     (b) Make.com / Zapier / 직접 호출: 헤더 X-Webhook-Secret == env META_WEBHOOK_SECRET (또는 ?secret=)
+#   → leadgen_id 기준 idempotent(ad_leads.leadgen_id UNIQUE)로 저장(src='meta_form_kr')
+#     → 부족한 상세(이름·전화·관심사)는 Graph API(env META_PAGE_ACCESS_TOKEN)로 조회
+#     → 캡틴 산타봇 DM(MASTER_TELEGRAM_CHAT_ID) 1줄 즉시 발송.
+#   ※ 시크릿·토큰은 Render 환경변수에서만 읽고 로그·응답에 절대 싣지 않는다.
+META_LEADGEN_SRC = "meta_form_kr"
+META_LEADGEN_FIELD_NAMES = {
+    "id", "leadgen_id", "created_time", "form_id", "ad_id", "adgroup_id", "adset_id",
+    "campaign_id", "is_organic", "platform", "page_id", "name", "full_name", "fullname",
+    "first_name", "last_name", "phone", "phone_number", "phone_no", "email", "lead_status",
+    "interests", "interest", "src", "이름", "전화번호", "관심분야", "성함", "연락처",
+}
+
+
+def _meta_env(name):
+    return (os.environ.get(name) or "").strip()
+
+
+def _meta_leadgen_phone_fmt(raw):
+    """+821075514480 / p:+82... / 01075514480 → 010-7551-4480 (표시용)."""
+    s = str(raw or "").strip()
+    if s.lower().startswith("p:"):
+        s = s[2:].strip()
+    digits = normalize_phone_digits(s)
+    if digits.startswith("82") and len(digits) in (12, 13):
+        digits = "0" + digits[2:]
+    if re.fullmatch(r"010\d{8}", digits):
+        return f"{digits[:3]}-{digits[3:7]}-{digits[7:]}"
+    return s[:24]
+
+
+def _meta_leadgen_parse_field_data(field_data):
+    """Graph API field_data([{name, values:[...]}]) → (이름, 전화번호, 관심사 응답 목록)."""
+    name = ""
+    phone = ""
+    answers = []
+    for f in field_data or []:
+        if not isinstance(f, dict):
+            continue
+        key = str(f.get("name") or "").strip()
+        vals = [str(v).strip() for v in (f.get("values") or []) if str(v).strip()]
+        if not vals:
+            continue
+        val = ", ".join(vals)
+        kl = key.lower().replace(" ", "_")
+        if not name and (kl in ("full_name", "name", "fullname") or "이름" in key or "성함" in key):
+            name = val
+        elif not phone and (kl in ("phone_number", "phone", "phone_no") or "phone" in kl or "전화" in key or "연락처" in key):
+            phone = val
+        elif kl in ("email", "e-mail") or "이메일" in key:
+            continue
+        else:
+            answers.append(val)
+    return name, phone, answers
+
+
+def _meta_leadgen_created_at(created_time):
+    """Meta created_time(epoch 초) 또는 ISO 문자열 → KST ISO(초). 실패 시 현재 시각."""
+    ct = created_time
+    try:
+        if isinstance(ct, (int, float)) or (isinstance(ct, str) and re.fullmatch(r"\d{9,12}", ct.strip())):
+            return datetime.fromtimestamp(int(float(ct)), KST).isoformat(timespec="seconds")
+        if isinstance(ct, str) and ct.strip():
+            dt = datetime.fromisoformat(ct.strip().replace("Z", "+00:00"))
+            if dt.tzinfo is None:
+                dt = dt.replace(tzinfo=KST)
+            return dt.astimezone(KST).isoformat(timespec="seconds")
+    except Exception:
+        pass
+    return datetime.now(KST).isoformat(timespec="seconds")
+
+
+def _meta_graph_fetch_lead(leadgen_id):
+    """Graph API 로 리드 상세 조회. 반환 (dict|None, error). 토큰은 로그·응답에 남기지 않는다."""
+    token = _meta_env("META_PAGE_ACCESS_TOKEN")
+    if not token:
+        return None, "no_page_token"
+    ver = _meta_env("META_GRAPH_VERSION") or "v23.0"
+    try:
+        resp = requests.get(
+            f"https://graph.facebook.com/{ver}/{leadgen_id}",
+            params={
+                "access_token": token,
+                "fields": "id,created_time,form_id,ad_id,adgroup_id,campaign_id,is_organic,platform,field_data",
+            },
+            timeout=8,
+        )
+    except Exception as e:
+        return None, f"graph_request_failed:{type(e).__name__}"
+    if resp.status_code != 200:
+        return None, f"graph_http_{resp.status_code}"
+    try:
+        data = resp.json()
+    except Exception:
+        return None, "graph_bad_json"
+    if not isinstance(data, dict) or data.get("error"):
+        return None, "graph_error"
+    return data, ""
+
+
+def _meta_leadgen_extract_events(payload):
+    """Meta 웹훅(object=page, entry[].changes[].value) → value 목록. Make/Zapier/직접 호출 JSON → [payload]."""
+    out = []
+    if isinstance(payload, dict) and isinstance(payload.get("payload"), (dict, list)) and payload.get("object") is None:
+        payload = payload["payload"]
+    if isinstance(payload, list):
+        items = payload
+    elif isinstance(payload, dict) and isinstance(payload.get("entry"), list) and (payload.get("object") == "page" or not payload.get("leadgen_id")):
+        for entry in payload["entry"]:
+            if not isinstance(entry, dict):
+                continue
+            changes = entry.get("changes")
+            if isinstance(changes, list) and changes:
+                for ch in changes:
+                    val = ch.get("value") if isinstance(ch, dict) else None
+                    if isinstance(val, dict) and (val.get("leadgen_id") or val.get("field_data") or val.get("name")):
+                        out.append(val)
+            elif isinstance(entry.get("leadgen_id"), str):
+                out.append(entry)
+        return out
+    else:
+        items = [payload]
+    for it in items:
+        if isinstance(it, dict):
+            out.append(it)
+    return out
+
+
+def _meta_leadgen_process(payload, via="meta_webhook"):
+    """웹훅 payload 를 처리해 leadgen_id 별 결과 목록을 반환한다.
+    status: created | duplicate | fetch_failed | invalid"""
+    events = _meta_leadgen_extract_events(payload)
+    results = []
+    for ev in events:
+        leadgen_id = str(ev.get("leadgen_id") or ev.get("id") or "").strip()[:64]
+        if leadgen_id.startswith("l:"):
+            leadgen_id = leadgen_id[2:]
+        form_id = str(ev.get("form_id") or "").strip()[:32]
+        if form_id.startswith("f:"):
+            form_id = form_id[2:]
+
+        # 1) 중복(재전송) 체크 — leadgen_id 기준 idempotent
+        if leadgen_id:
+            conn = get_db()
+            try:
+                row = conn.execute("SELECT id FROM ad_leads WHERE leadgen_id = ?", (leadgen_id,)).fetchone()
+            finally:
+                conn.close()
+            if row:
+                results.append({"leadgenId": leadgen_id, "status": "duplicate", "id": row["id"]})
+                continue
+
+        # 2) payload 안에 이미 상세가 있으면 사용, 없으면 Graph API 조회
+        name = ""
+        phone = ""
+        answers = []
+        if isinstance(ev.get("field_data"), list):
+            name, phone, answers = _meta_leadgen_parse_field_data(ev.get("field_data"))
+        if not name:
+            name = str(ev.get("full_name") or ev.get("name") or ev.get("이름") or "").strip()
+        if not phone:
+            phone = str(ev.get("phone_number") or ev.get("phone") or ev.get("전화번호") or "").strip()
+        raw_interests = ev.get("interests") if ev.get("interests") is not None else (ev.get("interest") or ev.get("관심분야"))
+        if raw_interests is not None:
+            if isinstance(raw_interests, list):
+                answers += [str(x).strip() for x in raw_interests if str(x).strip()]
+            elif str(raw_interests).strip():
+                answers.append(str(raw_interests).strip())
+        if not answers:
+            # Make/Zapier 등에서 질문 답변을 최상위 키로 풀어 보낸 경우
+            for k, v in ev.items():
+                if str(k).lower().replace(" ", "_") in META_LEADGEN_FIELD_NAMES:
+                    continue
+                if isinstance(v, str) and v.strip():
+                    answers.append(v.strip())
+
+        platform = str(ev.get("platform") or "").strip()[:16]
+        ad_id = str(ev.get("ad_id") or "").strip()[:48]
+        campaign_id = str(ev.get("campaign_id") or "").strip()[:48]
+        created_time = ev.get("created_time")
+
+        if (not name or not phone) and leadgen_id:
+            data, err = _meta_graph_fetch_lead(leadgen_id)
+            if data is None:
+                results.append({"leadgenId": leadgen_id, "status": "fetch_failed", "error": err})
+                continue
+            g_name, g_phone, g_answers = _meta_leadgen_parse_field_data(data.get("field_data"))
+            name = name or g_name
+            phone = phone or g_phone
+            if not answers:
+                answers = g_answers
+            form_id = form_id or str(data.get("form_id") or "").strip()[:32]
+            platform = platform or str(data.get("platform") or "").strip()[:16]
+            ad_id = ad_id or str(data.get("ad_id") or "").strip()[:48]
+            campaign_id = campaign_id or str(data.get("campaign_id") or "").strip()[:48]
+            created_time = created_time if created_time is not None else data.get("created_time")
+
+        name = re.sub(r"\s+", " ", name).strip()[:40]
+        phone_fmt = _meta_leadgen_phone_fmt(phone)
+        interests = []
+        for item in answers[:AD_LEAD_INTERESTS_CAP]:
+            s = re.sub(r"\s+", " ", str(item or "")).strip()[:40]
+            if s and s not in interests:
+                interests.append(s)
+        if not name or not phone_fmt:
+            results.append({"leadgenId": leadgen_id, "status": "invalid", "error": "missing name/phone"})
+            continue
+
+        src = META_LEADGEN_SRC
+        created_at = _meta_leadgen_created_at(created_time)
+        interests_str = ", ".join(interests)
+
+        conn = get_db()
+        try:
+            cur = conn.execute(
+                "INSERT INTO ad_leads (name, phone, interests, src, user_agent, ip, created_at, "
+                "leadgen_id, form_id, platform, ad_id, campaign_id, received_via) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (name, phone_fmt, interests_str, src, f"meta-webhook:{via}"[:300], (get_client_ip() or "")[:64], created_at,
+                 leadgen_id, form_id, platform, ad_id, campaign_id, via[:24]),
+            )
+            conn.commit()
+            lead_row_id = cur.lastrowid
+        except sqlite3.IntegrityError:
+            # 동시 재전송 레이스 — 이미 들어간 것으로 처리
+            conn.close()
+            results.append({"leadgenId": leadgen_id, "status": "duplicate"})
+            continue
+        finally:
+            try:
+                conn.close()
+            except Exception:
+                pass
+
+        # 캡틴 산타봇 DM 1줄 알림 (실패해도 저장은 성공 처리)
+        tg_ok = False
+        try:
+            tg_ok, _tg_reason = _master_telegram_send(
+                "[광고 DB 신규] " + name + " / " + phone_fmt + " / " + (interests_str or "미선택") + " / " + _ad_lead_src_label(src)
+            )
+        except Exception:
+            tg_ok = False
+
+        results.append({"leadgenId": leadgen_id, "status": "created", "id": lead_row_id, "telegram": bool(tg_ok)})
+    return results
+
+
+@app.get("/api/meta/leadgen-webhook")
+def meta_leadgen_webhook_verify():
+    """Meta Webhook 검증: hub.mode=subscribe & hub.verify_token == META_VERIFY_TOKEN → hub.challenge 그대로 반환."""
+    expected = _meta_env("META_VERIFY_TOKEN")
+    mode = request.args.get("hub.mode", "")
+    token = request.args.get("hub.verify_token", "")
+    challenge = request.args.get("hub.challenge", "")
+    if expected and mode == "subscribe" and token and hmac.compare_digest(token, expected):
+        return app.response_class(challenge, mimetype="text/plain")
+    return jsonify(ok=False, error="forbidden"), 403
+
+
+@app.post("/api/meta/leadgen-webhook")
+def meta_leadgen_webhook_receive():
+    """Meta Leadgen Webhook / Make·Zapier POST 수신.
+    - Meta 직접: X-Hub-Signature-256 (HMAC-SHA256, META_APP_SECRET) 검증
+    - Make/Zapier/직접: X-Webhook-Secret 헤더(또는 ?secret=) == META_WEBHOOK_SECRET
+    """
+    raw = request.get_data(cache=True) or b""
+    app_secret = _meta_env("META_APP_SECRET")
+    shared_expected = _meta_env("META_WEBHOOK_SECRET")
+    sig = (request.headers.get("X-Hub-Signature-256") or "").strip()
+    shared = (request.headers.get("X-Webhook-Secret") or request.args.get("secret") or "").strip()
+    sig_ok = False
+    if app_secret and sig.startswith("sha256="):
+        mac = hmac.new(app_secret.encode("utf-8"), raw, hashlib.sha256).hexdigest()
+        sig_ok = hmac.compare_digest("sha256=" + mac, sig)
+    shared_ok = bool(shared_expected) and bool(shared) and hmac.compare_digest(shared, shared_expected)
+    if not (sig_ok or shared_ok):
+        return jsonify(ok=False, error="forbidden"), 403
+
+    payload = request.get_json(silent=True)
+    if payload is None:
+        try:
+            payload = json.loads(raw.decode("utf-8"))
+        except Exception:
+            return jsonify(ok=False, error="invalid json"), 400
+
+    via = "meta_webhook" if sig_ok else "shared_secret"
+    try:
+        results = _meta_leadgen_process(payload, via=via)
+    except Exception as e:
+        app.logger.warning("meta leadgen webhook processing error: %s", type(e).__name__)
+        return jsonify(ok=False, error="processing error"), 500
+
+    failed = [r for r in results if r.get("status") == "fetch_failed"]
+    body = jsonify(ok=not failed, received=len(results), results=results)
+    if failed:
+        # Meta 가 같은 leadgen_id 로 재시도한다. (Ad_leads 에는 아직 저장 전 → 재시도 시 정상 처리)
+        return body, 500
+    return body
 
 
 # 영문 초단축 유입 링크: /yt · /ig · /blog · /tg → /apply?src=<code>
