@@ -104,7 +104,8 @@ def get_db():
             updated_at TEXT NOT NULL,
             display_name TEXT NOT NULL DEFAULT '',
             phone_last4 TEXT NOT NULL DEFAULT '',
-            ib_email TEXT NOT NULL DEFAULT ''
+            ib_email TEXT NOT NULL DEFAULT '',
+            vip_until TEXT NOT NULL DEFAULT ''
         )
         """
     )
@@ -118,6 +119,9 @@ def get_db():
         conn.execute("ALTER TABLE licenses ADD COLUMN phone_last4 TEXT NOT NULL DEFAULT ''")
     if "ib_email" not in cols:
         conn.execute("ALTER TABLE licenses ADD COLUMN ib_email TEXT NOT NULL DEFAULT ''")
+    # 2027-01-01: 전달 100랏+ 달성 고객 VIP 유지 기간(YYYY-MM-DD, KST 포함일까지). 빈 값 = 기간 유지 없음
+    if "vip_until" not in cols:
+        conn.execute("ALTER TABLE licenses ADD COLUMN vip_until TEXT NOT NULL DEFAULT ''")
     # 목표 랏수는 전 고객 100.0 고정 (기존 30/50 등도 일괄 100.0 — 누적 랏수 cur_lots 는 보존)
     conn.execute("UPDATE licenses SET goal_lots = 100.0 WHERE goal_lots IS NULL OR goal_lots != 100.0")
     conn.execute(
@@ -538,6 +542,29 @@ def _master_customer_guard(data=None):
     return False, (jsonify(ok=False, error="캡틴 마스터 비밀번호가 필요합니다."), 401)
 
 
+def _vip_until_valid(vip_until):
+    """vip_until 이 빈 값 또는 YYYY-MM-DD(실제 있는 날짜)인지."""
+    v = str(vip_until or "").strip()
+    if not v:
+        return True
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", v):
+        return False
+    try:
+        datetime.strptime(v, "%Y-%m-%d")
+    except ValueError:
+        return False
+    return True
+
+
+def _vip_until_active(vip_until, today_kst=None):
+    """vip_until(YYYY-MM-DD, KST 포함일까지)이 오늘까지 유효하면 True. 빈 값·형식 오류는 False."""
+    v = str(vip_until or "").strip()
+    if not v or not _vip_until_valid(v):
+        return False
+    today = today_kst or datetime.now(KST).strftime("%Y-%m-%d")
+    return today <= v
+
+
 def row_to_dict(row, include_private=False):
     now = datetime.now(KST)
     exp = datetime.fromisoformat(row["expires_at"])
@@ -558,6 +585,8 @@ def row_to_dict(row, include_private=False):
         custom_ind = {}
     keys = row.keys()
     cur_lots = float(row["cur_lots"] or 0.0)
+    vip_until = (row["vip_until"] or "") if "vip_until" in keys else ""
+    vip_by_until = _vip_until_active(vip_until, now.strftime("%Y-%m-%d"))
     out = {
         "uid": row["uid"],
         "staffName": row["staff_name"],
@@ -567,7 +596,8 @@ def row_to_dict(row, include_private=False):
         "customInd": custom_ind,
         "goalLots": 100.0,
         "curLots": cur_lots,
-        "vip": cur_lots >= 100.0,
+        "vip": (cur_lots >= 100.0) or vip_by_until,
+        "vipUntil": vip_until,
         "expiresAt": exp.strftime("%Y-%m-%d %H:%M"),
         "remHours": max(0, rem_sec // 3600),
         "locked": locked,
@@ -2247,6 +2277,7 @@ def admin_toggle():
 def master_set_lots():
     """마스터 전용 랏수 반영 API (IB 자동 동기화 스크립트가 호출).
     body: {uid} 또는 {ibEmail} 또는 {items:[{uid|ibEmail, curLots}]}, curLots 필수.
+    선택: vipUntil (YYYY-MM-DD 또는 "") — 함께 보내면 VIP 유지 기한도 같이 저장한다(기존 호출 100% 호환).
     """
     data = request.get_json(silent=True) or {}
     allowed, denied = _master_customer_guard(data)
@@ -2275,11 +2306,25 @@ def master_set_lots():
             cur_lots = max(0.0, float(raw))
         except Exception:
             return {"ok": False, "uid": row["uid"], "error": "curLots 숫자가 아닙니다."}
-        conn.execute(
-            "UPDATE licenses SET cur_lots = ?, goal_lots = 100.0, updated_at = ? WHERE uid = ?",
-            (cur_lots, now_iso, row["uid"]),
-        )
-        return {"ok": True, "uid": row["uid"], "curLots": cur_lots, "goalLots": 100.0, "vip": cur_lots >= 100.0}
+        has_vip_until = ("vipUntil" in item) or ("vip_until" in item)
+        vip_until = (row["vip_until"] or "") if "vip_until" in row.keys() else ""
+        if has_vip_until:
+            raw_vu = item.get("vipUntil") if "vipUntil" in item else item.get("vip_until")
+            vip_until = str(raw_vu or "").strip()
+            if vip_until and not _vip_until_valid(vip_until):
+                return {"ok": False, "uid": row["uid"], "error": "vipUntil 은 YYYY-MM-DD 형식이어야 합니다."}
+        if has_vip_until:
+            conn.execute(
+                "UPDATE licenses SET cur_lots = ?, goal_lots = 100.0, vip_until = ?, updated_at = ? WHERE uid = ?",
+                (cur_lots, vip_until, now_iso, row["uid"]),
+            )
+        else:
+            conn.execute(
+                "UPDATE licenses SET cur_lots = ?, goal_lots = 100.0, updated_at = ? WHERE uid = ?",
+                (cur_lots, now_iso, row["uid"]),
+            )
+        return {"ok": True, "uid": row["uid"], "curLots": cur_lots, "goalLots": 100.0,
+                "vip": (cur_lots >= 100.0) or _vip_until_active(vip_until, now_iso[:10]), "vipUntil": vip_until}
 
     now_iso = datetime.now(KST).isoformat()
     conn = get_db()
@@ -2297,6 +2342,59 @@ def master_set_lots():
     conn.close()
     if res.get("ok"):
         log_activity("MASTER", "캡틴(마스터)", "랏수 자동 반영", f"{res['uid']} → {res['curLots']:.1f} Lot")
+        return jsonify({**res, "ok": True})
+    status = 404 if res.get("error") == "not found" else 400
+    return jsonify(res), status
+
+
+@app.post("/api/master/set_vip_until")
+def master_set_vip_until():
+    """마스터 전용 VIP 유지 기한(vip_until, YYYY-MM-DD 또는 "") 설정 API.
+    body: {uid, vipUntil} 또는 {items:[{uid, vipUntil}]}. 직원 403 · 미인증 401.
+    cur_lots 는 건드리지 않는다.
+    """
+    data = request.get_json(silent=True) or {}
+    allowed, denied = _master_customer_guard(data)
+    if not allowed:
+        return denied
+
+    def _apply_vu(conn, item, now_iso):
+        if not isinstance(item, dict):
+            return {"ok": False, "error": "잘못된 요청 형식입니다."}
+        uid = str(item.get("uid") or "").strip()
+        if not uid:
+            return {"ok": False, "error": "uid가 필요합니다."}
+        row = conn.execute("SELECT * FROM licenses WHERE uid = ?", (uid,)).fetchone()
+        if row is None:
+            return {"ok": False, "uid": uid, "error": "not found"}
+        raw_vu = item.get("vipUntil") if "vipUntil" in item else item.get("vip_until")
+        vip_until = str(raw_vu or "").strip()
+        if vip_until and not _vip_until_valid(vip_until):
+            return {"ok": False, "uid": row["uid"], "error": "vipUntil 은 YYYY-MM-DD 형식이어야 합니다."}
+        conn.execute(
+            "UPDATE licenses SET vip_until = ?, updated_at = ? WHERE uid = ?",
+            (vip_until, now_iso, row["uid"]),
+        )
+        cur_lots = float(row["cur_lots"] or 0.0)
+        return {"ok": True, "uid": row["uid"], "curLots": cur_lots, "vipUntil": vip_until,
+                "vip": (cur_lots >= 100.0) or _vip_until_active(vip_until, now_iso[:10])}
+
+    now_iso = datetime.now(KST).isoformat()
+    conn = get_db()
+    items = data.get("items")
+    if isinstance(items, list):
+        results = [_apply_vu(conn, it, now_iso) for it in items]
+        conn.commit()
+        conn.close()
+        ok_n = sum(1 for r in results if r.get("ok"))
+        log_activity("MASTER", "캡틴(마스터)", "VIP 유지 기한 설정", f"{ok_n}/{len(results)}건")
+        return jsonify(ok=True, updated=ok_n, results=results)
+    res = _apply_vu(conn, data, now_iso)
+    if res.get("ok"):
+        conn.commit()
+    conn.close()
+    if res.get("ok"):
+        log_activity("MASTER", "캡틴(마스터)", "VIP 유지 기한 설정", f"{res['uid']} → {res['vipUntil'] or '-'}")
         return jsonify({**res, "ok": True})
     status = 404 if res.get("error") == "not found" else 400
     return jsonify(res), status
@@ -7915,9 +8013,9 @@ def inbox_alerts_read():
 
 
 def _customer_report_level_id(auth):
-    """고객 진단 일일 한도 등급: VIP(100랏+) Lv.3 3회 / 거래회원(curLots>0) Lv.2 2회 / 회원 Lv.1 1회."""
+    """고객 진단 일일 한도 등급: VIP(100랏+ 또는 vip_until 유효) Lv.3 3회 / 거래회원(curLots>0) Lv.2 2회 / 회원 Lv.1 1회."""
     cur = float(auth.get("curLots") or 0.0)
-    if cur >= 100.0:
+    if auth.get("vip") or cur >= 100.0:
         return "Lv.3"
     if cur > 0:
         return "Lv.2"

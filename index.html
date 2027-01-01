@@ -2270,6 +2270,7 @@ let state = {
   viewCount: 45, viewOffset: 0, _winStart: 0,
   showTpSl: localStorage.getItem('gsi_show_tpsl') !== '0',
   curLots: 68.0, goalLots: 100.0, quote: null,
+  vip: false, vipUntil: '',
   customerActive: false,
   customPresets: [], locked: false,
   staffId: localStorage.getItem('gsi_sid') || '',
@@ -2475,9 +2476,12 @@ async function checkLicense() {
     updatePushBtnVis();
     state.curLots = d.curLots;
     state.goalLots = d.goalLots;
-    // 실제 고객 등급은 DB 누적 랏수로 고정한다(VIP 100랏 이상만 Lv.3, 비VIP는 Lv.1).
+    // VIP 판정: 서버가 내려주는 vip(100랏+ 또는 vip_until 유효)를 최우선으로 따른다.
+    state.vip = (d.vip === true) || (Number(d.curLots) >= 100.0);
+    state.vipUntil = d.vipUntil || '';
+    // 실제 고객 등급은 서버 VIP 판정으로 고정한다(VIP 만 Lv.3, 비VIP는 Lv.1).
     // 고객이 등급 버튼·로컬스토리지로 2·3위를 임의 해제하지 못하게 한다.
-    state.radarLevel = (Number(d.curLots) >= 100.0) ? 'Lv.3' : 'Lv.1';
+    state.radarLevel = state.vip ? 'Lv.3' : 'Lv.1';
     try { localStorage.setItem('gsi_radar_level', state.radarLevel); } catch (e) {}
     const days = Math.floor(d.remHours / 24);
     const hrs = d.remHours % 24;
@@ -3492,7 +3496,7 @@ function isVipToolsUnlocked() {
   if (isPreviewMode()) return state.gradePreview === 'vip';
   if (isMasterRadarAllowed()) return state.gradePreview === 'vip';
   if (isAuthenticatedStaff()) return true;
-  if (state.uid) return isActiveCustomerView() && (Number(state.curLots) || 0) >= 100.0;
+  if (state.uid) return isActiveCustomerView() && (state.vip === true || (Number(state.curLots) || 0) >= 100.0);
   return false;
 }
 
@@ -3527,11 +3531,11 @@ function updateLotsUI() {
   const goal = Math.max(1, Number(state.goalLots) || 100);
   const cur = Number(state.curLots) || 0;
   const pct = Math.min(100, (cur / goal) * 100);
-  const isVip = cur >= 100.0;
+  const isVip = state.vip === true || cur >= 100.0;
   document.getElementById('curLotsTxt').textContent = cur.toFixed(1);
   document.getElementById('goalLotsTxt').textContent = goal.toFixed(1);
   document.getElementById('progFill').style.width = pct + '%';
-  document.getElementById('lotStatus').textContent = isVip ? '목표 달성 · VIP' : `목표까지 ${(goal - cur).toFixed(1)} Lot`;
+  document.getElementById('lotStatus').textContent = isVip ? ((cur < 100.0 && state.vipUntil) ? `VIP 유지 중 · ${state.vipUntil}까지` : '목표 달성 · VIP') : `목표까지 ${(goal - cur).toFixed(1)} Lot`;
   // 상단 등급·월간 유지량 카드(#custGradeCard): 활성 고객 + 마스터/미리보기에서 표시.
   // 실제 고객 화면(state.uid)에서는 하단 중복 카드(#lotCardBottom)를 숨기고, 미리보기 토글은 절대 노출하지 않는다.
   const isCustomer = !!state.uid;
@@ -3959,7 +3963,7 @@ function custDisplayLabel(it) {
   const nm = (it.displayName && String(it.displayName).trim()) ? String(it.displayName).trim() : it.uid;
   return it.phoneLast4 ? `${nm} (${it.phoneLast4})` : nm;
 }
-function isVipCustomer(it) { return Number(it.curLots || 0) >= 100.0; }
+function isVipCustomer(it) { return it.vip === true || Number(it.curLots || 0) >= 100.0; }
 
 async function loadCustomerList() {
   if (state.preview) {
@@ -4050,6 +4054,7 @@ function renderCustomerList() {
         </div>
         <div style="display:flex; gap:4px; align-items:center; flex-wrap:wrap; justify-content:flex-end;">
           ${vip ? '<span class="badge gold" style="font-size:10px;">👑 VIP</span>' : ''}
+          ${(vip && it.vipUntil && Number(it.curLots || 0) < 100.0) ? `<span style="font-size:9.5px; color:var(--gold-strong); font-weight:700;">VIP 유지 ~${escHtml(it.vipUntil)}</span>` : ''}
           ${masterBtns}
         </div>
       </div>
