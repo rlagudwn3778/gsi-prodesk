@@ -581,6 +581,41 @@ def _vip_until_active(vip_until, today_kst=None):
     return today <= v
 
 
+def _vip_until_expiry_end(vip_until):
+    """vip_until(YYYY-MM-DD, KST 포함일)의 끝 시각(그날 23:59:59+09:00) isoformat. 빈 값·형식 오류면 None."""
+    v = str(vip_until or "").strip()
+    if not v or not _vip_until_valid(v):
+        return None
+    end = datetime.strptime(v, "%Y-%m-%d").replace(hour=23, minute=59, second=59, tzinfo=KST)
+    return end.isoformat()
+
+
+def _vip_until_expiry_bump(expires_at, vip_until):
+    """vip_until 을 설정할 때 계정 이용기간(expires_at)이 vip_until 끝(23:59:59 KST)보다 짧으면
+    그 끝 시각으로 연장할 새 expires_at isoformat 을 돌려준다. 이미 같거나 길면 None(절대 줄이지 않음)."""
+    end_iso = _vip_until_expiry_end(vip_until)
+    if not end_iso:
+        return None
+    try:
+        cur = datetime.fromisoformat(str(expires_at or ""))
+    except ValueError:
+        return None
+    if cur.tzinfo is None:
+        cur = cur.replace(tzinfo=KST)
+    return end_iso if cur < datetime.fromisoformat(end_iso) else None
+
+
+def _fmt_expires(expires_at):
+    """expires_at isoformat → 표시용 'YYYY-MM-DD HH:MM' (row_to_dict 와 동일 형식, KST 기준)."""
+    try:
+        exp = datetime.fromisoformat(str(expires_at or ""))
+    except ValueError:
+        return str(expires_at or "")
+    if exp.tzinfo is None:
+        exp = exp.replace(tzinfo=KST)
+    return exp.astimezone(KST).strftime("%Y-%m-%d %H:%M")
+
+
 def row_to_dict(row, include_private=False):
     now = datetime.now(KST)
     exp = datetime.fromisoformat(row["expires_at"])
@@ -2641,18 +2676,27 @@ def master_set_lots():
             vip_until = str(raw_vu or "").strip()
             if vip_until and not _vip_until_valid(vip_until):
                 return {"ok": False, "uid": row["uid"], "error": "vipUntil 은 YYYY-MM-DD 형식이어야 합니다."}
+        bump = None
         if has_vip_until:
             conn.execute(
                 "UPDATE licenses SET cur_lots = ?, goal_lots = 100.0, vip_until = ?, updated_at = ? WHERE uid = ?",
                 (cur_lots, vip_until, now_iso, row["uid"]),
             )
+            # 2027-01-01: vipUntil 을 함께 저장할 때 계정 이용기간이 vipUntil 23:59:59(KST)보다 짧으면 그 끝까지 연장(줄이지는 않음). locked 는 그대로.
+            bump = _vip_until_expiry_bump(row["expires_at"], vip_until)
+            if bump:
+                conn.execute(
+                    "UPDATE licenses SET expires_at = ?, updated_at = ? WHERE uid = ?",
+                    (bump, now_iso, row["uid"]),
+                )
         else:
             conn.execute(
                 "UPDATE licenses SET cur_lots = ?, goal_lots = 100.0, updated_at = ? WHERE uid = ?",
                 (cur_lots, now_iso, row["uid"]),
             )
         return {"ok": True, "uid": row["uid"], "curLots": cur_lots, "goalLots": 100.0,
-                "vip": (cur_lots >= 100.0) or _vip_until_active(vip_until, now_iso[:10]), "vipUntil": vip_until}
+                "vip": (cur_lots >= 100.0) or _vip_until_active(vip_until, now_iso[:10]), "vipUntil": vip_until,
+                "expiresAt": _fmt_expires(bump or row["expires_at"]), "expiresExtended": bool(bump)}
 
     now_iso = datetime.now(KST).isoformat()
     conn = get_db()
@@ -2703,9 +2747,17 @@ def master_set_vip_until():
             "UPDATE licenses SET vip_until = ?, updated_at = ? WHERE uid = ?",
             (vip_until, now_iso, row["uid"]),
         )
+        # 2027-01-01: vipUntil 기한이 계정 이용기간(expires_at)보다 길면 계정도 vipUntil 23:59:59(KST)까지 연장(이미 길면 유지). locked 는 그대로.
+        bump = _vip_until_expiry_bump(row["expires_at"], vip_until)
+        if bump:
+            conn.execute(
+                "UPDATE licenses SET expires_at = ?, updated_at = ? WHERE uid = ?",
+                (bump, now_iso, row["uid"]),
+            )
         cur_lots = float(row["cur_lots"] or 0.0)
         return {"ok": True, "uid": row["uid"], "curLots": cur_lots, "vipUntil": vip_until,
-                "vip": (cur_lots >= 100.0) or _vip_until_active(vip_until, now_iso[:10])}
+                "vip": (cur_lots >= 100.0) or _vip_until_active(vip_until, now_iso[:10]),
+                "expiresAt": _fmt_expires(bump or row["expires_at"]), "expiresExtended": bool(bump)}
 
     now_iso = datetime.now(KST).isoformat()
     conn = get_db()
