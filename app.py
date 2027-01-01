@@ -1067,6 +1067,12 @@ def brief_ad_page():
     return _ad_landing_page_response("brief-ad.html")
 
 
+# 개인정보처리방침 (Meta 앱 설정의 개인정보처리방침 URL · 광고 랜딩 공용)
+@app.get("/privacy")
+def privacy_page():
+    return _ad_landing_page_response("privacy.html")
+
+
 # /brief-ad 상단 '오늘 하루 선착순 30명' 게이지용 공개 카운터.
 # 개인정보 0건 — 오늘(KST) ad_leads 접수 건수와 정원/잔여만 반환한다.
 BRIEF_AD_DAILY_CAP = 30
@@ -1111,10 +1117,30 @@ AD_LEAD_SRC_LABELS = {
 }
 
 
-def _ad_lead_src_label(src):
+# UA 문자열로 실제 유입 앱 판별(표시 전용). 앱 토큰을 먼저 보고, 그다음 모바일/PC 웹을 가른다.
+AD_LEAD_UA_APP_RULES = (
+    (("fb_iab", "fban", "fbav", "fbios", "fb4a"), "페이스북 앱"),
+    (("instagram",), "인스타 앱"),
+    (("youtube",), "유튜브 앱"),
+    (("kakaotalk",), "카카오톡"),
+    (("naver",), "네이버 앱"),
+)
+
+
+def _ad_lead_direct_label(user_agent):
+    low = str(user_agent or "").lower()
+    for tokens, app_name in AD_LEAD_UA_APP_RULES:
+        if any(t in low for t in tokens):
+            return "직접(" + app_name + ")"
+    if any(t in low for t in ("mobile", "android", "iphone", "ipad", "ipod")):
+        return "직접(모바일 웹)"
+    return "직접(PC 웹)"
+
+
+def _ad_lead_src_label(src, user_agent=""):
     s = str(src or "").strip().lower()
-    if not s:
-        return "직접"
+    if not s or s == "direct":
+        return _ad_lead_direct_label(user_agent)
     if s in AD_LEAD_SRC_LABELS:
         return AD_LEAD_SRC_LABELS[s]
     for prefix, label in (("meta", "인스타"), ("gdn", "배너"), ("demandgen", "디맨드젠"), ("dable", "데이블")):
@@ -1170,7 +1196,7 @@ def submit_ad_lead():
     # 마스터 개인 텔레그램 1줄 알림 시도 — 실패해도 접수 자체는 성공 처리
     try:
         _master_telegram_send(
-            "[광고 DB 신규] " + name + " / " + phone_raw + " / " + (interests_str or "미선택") + " / " + _ad_lead_src_label(src)
+            "[광고 DB 신규] " + name + " / " + phone_raw + " / " + (interests_str or "미선택") + " / " + _ad_lead_src_label(src, ua)
         )
     except Exception:
         pass
