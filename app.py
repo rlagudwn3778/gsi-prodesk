@@ -1017,6 +1017,31 @@ def _ad_lead_sanitize_src(raw):
     return AD_LEAD_SRC_RE.sub("", str(raw or "").strip().lower())[:24]
 
 
+# 광고 유입코드(src) → 캡틴 알림용 쉬운 한글 라벨 5종. DB 저장값·URL 파라미터(src)는 원본 코드 그대로 유지.
+AD_LEAD_SRC_LABELS = {
+    "meta_form_kr": "인스타",
+    "meta_form_en": "인스타",
+    "meta": "인스타",
+    "gdn2": "배너",
+    "gdn": "배너",
+    "demandgen": "디맨드젠",
+    "dable": "데이블",
+    "direct": "직접",
+}
+
+
+def _ad_lead_src_label(src):
+    s = str(src or "").strip().lower()
+    if not s:
+        return "직접"
+    if s in AD_LEAD_SRC_LABELS:
+        return AD_LEAD_SRC_LABELS[s]
+    for prefix, label in (("meta", "인스타"), ("gdn", "배너"), ("demandgen", "디맨드젠"), ("dable", "데이블")):
+        if s.startswith(prefix):
+            return label
+    return "기타"
+
+
 @app.post("/api/ad-lead")
 def submit_ad_lead():
     """/apply-ad 신청 폼 접수 → ad_leads 전용 테이블(기존 applications·직원 배분과 무관)."""
@@ -1064,7 +1089,7 @@ def submit_ad_lead():
     # 마스터 개인 텔레그램 1줄 알림 시도 — 실패해도 접수 자체는 성공 처리
     try:
         _master_telegram_send(
-            "[광고 DB 신규] " + name + " / " + phone_raw + " / " + (interests_str or "미선택") + " / " + (src or "유입없음")
+            "[광고 DB 신규] " + name + " / " + phone_raw + " / " + (interests_str or "미선택") + " / " + _ad_lead_src_label(src)
         )
     except Exception:
         pass
