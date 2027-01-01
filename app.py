@@ -986,6 +986,29 @@ def brief_ad_page():
     return _ad_landing_page_response("brief-ad.html")
 
 
+# /brief-ad 상단 '오늘 하루 선착순 30명' 게이지용 공개 카운터.
+# 개인정보 0건 — 오늘(KST) ad_leads 접수 건수와 정원/잔여만 반환한다.
+BRIEF_AD_DAILY_CAP = 30
+
+
+@app.get("/api/brief-ad/quota")
+def brief_ad_quota():
+    now_kst = datetime.now(KST)
+    start = now_kst.replace(hour=0, minute=0, second=0, microsecond=0)
+    end = start + timedelta(days=1)
+    conn = get_db()
+    try:
+        today_count = conn.execute(
+            "SELECT COUNT(*) FROM ad_leads WHERE created_at >= ? AND created_at < ?",
+            (start.isoformat(timespec="seconds"), end.isoformat(timespec="seconds")),
+        ).fetchone()[0]
+    finally:
+        conn.close()
+    today_count = int(today_count or 0)
+    cap = BRIEF_AD_DAILY_CAP
+    return jsonify(ok=True, todayCount=today_count, cap=cap, remaining=max(0, cap - today_count))
+
+
 AD_LEAD_SRC_RE = re.compile(r"[^a-z0-9_-]")
 AD_LEAD_INTERESTS_CAP = 6
 
