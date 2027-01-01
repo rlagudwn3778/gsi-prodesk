@@ -1296,7 +1296,7 @@ def _meta_graph_fetch_lead(leadgen_id):
     token = _meta_env("META_PAGE_ACCESS_TOKEN")
     if not token:
         return None, "no_page_token"
-    ver = _meta_env("META_GRAPH_VERSION") or "v23.0"
+    ver = _meta_env("META_GRAPH_VERSION") or "v27.0"
     try:
         resp = requests.get(
             f"https://graph.facebook.com/{ver}/{leadgen_id}",
