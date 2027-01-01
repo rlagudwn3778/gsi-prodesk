@@ -1129,8 +1129,8 @@ src="https://www.facebook.com/tr?id=4558888844377885&ev=PageView&noscript=1"
     return d.slice(0, 3) + '-' + d.slice(3, d.length - 4).replace(/\d/g, '*') + '-' + d.slice(-4);
   }
 
-  /* ---------- 유입 코드(?src=) — 없으면 기본값 gdn ---------- */
-  var DEFAULT_SRC = 'gdn';
+  /* ---------- 유입 코드(?src=) — 없으면 기본값 direct ---------- */
+  var DEFAULT_SRC = 'direct';
   function readSrc() {
     var raw = '';
     try { raw = new URLSearchParams(window.location.search).get('src') || ''; } catch (err) { /* noop */ }
